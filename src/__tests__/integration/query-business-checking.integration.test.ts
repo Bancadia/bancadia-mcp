@@ -147,9 +147,10 @@ describe('query_business_checking — real local Supabase', () => {
       }
       const mercury = results.find((r) => r.listing_slug === KNOWN_SLUGS.mercury)
       expect(mercury).toMatchObject({ apy_max: null, apy_default: null })
-      // Karat is interest-bearing since bancadia-db migration 091 (its values are in APY_EXPECTED).
+      // Karat's checking account itself is not interest-bearing, but apy_max (1%) is reachable
+      // through its Automated Tax Planning account (its values are in APY_EXPECTED).
       const karat = results.find((r) => r.listing_slug === 'karat-business-checking')
-      expect(karat).toMatchObject({ interest_bearing: true })
+      expect(karat).toMatchObject({ interest_bearing: false })
     })
 
     it('apy_min filters on apy_max, not apy_default (found/bluevine have default < 0.02 <= max)', async () => {
