@@ -644,8 +644,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -710,7 +710,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -721,7 +721,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -732,7 +732,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -743,16 +743,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -1720,8 +1728,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -1786,7 +1794,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -1797,7 +1805,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -1808,7 +1816,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -1819,16 +1827,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -3023,8 +3039,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -3089,7 +3105,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -3100,7 +3116,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -3111,7 +3127,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -3122,16 +3138,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -4093,8 +4117,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -4159,7 +4183,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -4170,7 +4194,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -4181,7 +4205,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -4192,16 +4216,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -5169,8 +5201,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -5235,7 +5267,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -5246,7 +5278,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -5257,7 +5289,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -5268,16 +5300,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -5936,6 +5976,138 @@
    ],
    "target_industries": [
     "content_creator_solopreneur"
+   ],
+   "tax_integration_available": true,
+   "virtual_cards_available": true
+  },
+  {
+   "accounting_integration_available": true,
+   "ach_debit_block_available": false,
+   "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
+   "apy_default": 0,
+   "apy_max": 0.04,
+   "apy_tiers": null,
+   "atm_fee_reimbursement": false,
+   "atm_fee_reimbursement_limit": null,
+   "atm_network": "MoneyPass",
+   "available_states": [
+    "ALL"
+   ],
+   "bill_pay_available": true,
+   "cash_deposit_available": true,
+   "cash_deposit_fee_per_100": 0,
+   "check_writing_available": true,
+   "corporate_card_available": false,
+   "daily_debit_limit": null,
+   "deposit_insurance_extended": true,
+   "deposit_insurance_extended_limit": 3000000,
+   "deposit_insurance_limit": 250000,
+   "entity_types_accepted": [
+    "sole_prop",
+    "llc",
+    "partnership",
+    "s_corp",
+    "c_corp",
+    "nonprofit"
+   ],
+   "expense_integration_available": true,
+   "free_domestic_wires_per_month": null,
+   "free_transactions_per_month": null,
+   "incoming_domestic_wire_fee": 0,
+   "incoming_international_wire_fee": 15,
+   "institution": {
+    "display_name": "Lili",
+    "institution_type": "fintech",
+    "logo_url": null,
+    "support_email": "support@lili.co",
+    "website_url": "https://lili.co/"
+   },
+   "institution_name": "Lili App Inc.",
+   "insurance_type": "fdic",
+   "interest_bearing": false,
+   "is_verified": true,
+   "last_modified": "<ts>",
+   "last_verified": "<ts>",
+   "listing_slug": "lili-business-checking",
+   "minimum_opening_deposit": 0,
+   "monthly_cash_deposit_limit": 5000,
+   "monthly_fee": 0,
+   "monthly_fee_waiver_condition": null,
+   "multicurrency_support": false,
+   "outgoing_domestic_wire_fee": 15,
+   "outgoing_international_wire_fee": 25,
+   "overdraft_line_of_credit_available": false,
+   "overdraft_protection_available": true,
+   "per_transaction_fee_after_limit": null,
+   "physical_debit_card_available": true,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 15,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Lili Pro",
+     "sort_order": 1,
+     "source_url": "https://lili.co/plans"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 35,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Lili Smart",
+     "sort_order": 2,
+     "source_url": "https://lili.co/plans"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 55,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Lili Premium",
+     "sort_order": 3,
+     "source_url": "https://lili.co/plans"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Lili Core",
+     "sort_order": 0,
+     "source_url": "https://lili.co/plans"
+    }
+   ],
+   "positive_pay_available": false,
+   "product_name": "Lili Business Checking",
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
+   "remote_deposit_capture": true,
+   "rtp_network": null,
+   "rtp_supported": false,
+   "sub_accounts_supported": true,
+   "target_business_profiles": [
+    "bootstrapped_solopreneur",
+    "side_hustle"
+   ],
+   "target_industries": [
+    "content_creator_solopreneur",
+    "small_business_digital_first"
    ],
    "tax_integration_available": true,
    "virtual_cards_available": true
@@ -6934,8 +7106,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -7000,7 +7172,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -7011,7 +7183,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -7022,7 +7194,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -7033,16 +7205,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
@@ -8461,8 +8641,8 @@
    "accounting_integration_available": true,
    "ach_debit_block_available": false,
    "application_url": "https://bancadia.com/go/lili/business-checking?src=mcp&qr=<qr>",
-   "apy_default": null,
-   "apy_max": null,
+   "apy_default": 0,
+   "apy_max": 0.04,
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
@@ -8493,87 +8673,72 @@
    "general_features": [
     {
      "category": "account_management",
-     "description": "Business credit ecosystem accessible alongside checking: a line of credit up to $250,000 with fast approval and no impact to personal credit score, additional flexible financing (including SBA and term loans), and an optional BusinessBuild credit-building program run in collaboration with Dun & Bradstreet (first month free, then $18/month for 3 months, then $30/month; not available to sole proprietorships or non-U.S. citizens). These are adjacent lending products, not features of the checking account itself.",
+     "description": "All plans: open a Lili Savings account (separate from checking; all checking APY is earned here). Variable tiered APY, effective Jan 13, 2026: 2.25% on balances up to and including $500,000; 4.00% on balances over $500,000 up to and including $1,000,000; no interest on any portion over $1,000,000. Minimum $0.01 to earn interest.",
      "value": null
     },
     {
      "category": "account_management",
-     "description": "Every Lili plan, including the free Core plan, includes access to a linked Lili Savings account with a variable, tiered APY: 2.25% APY on balances up to and including $500,000, and 4.00% APY on the portion of the balance from $500,000 up to and including $1,000,000. There is no minimum balance requirement and no lockup period; interest accrues daily from the first dollar. This savings account is a separate linked product from the checking account and is not itself part of this checking listing's interest fields.",
-     "value": null
-    },
-    {
-     "category": "account_management",
-     "description": "No overdraft fees or non-sufficient funds fees are charged on any plan. Transactions that would overdraw the account are generally declined rather than processed with a fee, unless the account holder is enrolled in BalanceUp (Pro, Smart, and Premium plans only — see plan-scoped feature rows below).",
+     "description": "Business credit through partners: line of credit up to $250,000, SBA and term loans. Underwriting required; not a Lili bank product.",
      "value": null
     },
     {
      "category": "cards_and_atm",
-     "description": "Fee-free debit card withdrawals at 40,000+ in-network MoneyPass ATMs nationwide. Out-of-network (non-MoneyPass) domestic ATM transactions cost $2.50; international ATM transactions cost $5.00 and international balance inquiries cost $2.50. The ATM owner may charge an additional surcharge on top of Lili's fee.",
+     "description": "Lili Visa debit card. No foreign transaction, in-network ATM or inactivity fees. Per cardholder: ATM and cash back $1,000/day; purchases $15,000/day.",
      "value": null
     },
     {
      "category": "cards_and_atm",
-     "description": "Lili Visa® Debit Card, issued as a digital card instantly upon signup with a physical card to follow, available to the primary account owner and each ultimate beneficial owner (UBO) with full account access. No foreign transaction fee is charged on debit card purchases made outside the U.S.",
+     "description": "MoneyPass network ATMs free. Out-of-network domestic $2.50; international $5.00; international balance inquiry $2.50. ATM owner may add a surcharge.",
      "value": null
     },
     {
      "category": "cash_handling",
-     "description": "Lili does not charge a fee for cash deposits made at participating retail locations (90,000+ including Walmart, CVS, Walgreens and 7-Eleven). The retail partner may charge its own service fee at the register, typically up to $4.95 per transaction depending on the location; that fee is set by the retailer, not Lili, and is not a Lili fee. Cash deposit limits vary by retailer.",
-     "value": null
-    },
-    {
-     "category": "cash_handling",
-     "description": "Reported by third-party coverage, not stated on a Lili page: cash deposits are capped at $1,500 per day and $5,000 per month. Lili's own help article says: \"Cash deposit limits vary by retailer.\"",
+     "description": "Cash deposits at 90,000+ retailers (Walmart, CVS, Walgreens, 7-Eleven) with the debit card. Lili fee $0; retailer fee up to $4.95. Limits per cardholder: $1,500/day, $3,500/week, $5,000/month. Retailer limits: $20 minimum, usually $500-$1,000 per transaction.",
      "value": null
     },
     {
      "category": "online_banking",
-     "description": "Live customer support available 7 days a week, plus 24/7 automated smart assistance.",
+     "description": "Multiple team logins and accountant access on all plans, including Core.",
      "value": null
     },
     {
      "category": "online_banking",
-     "description": "Web and mobile app banking with team access controls: business owners can invite team members and accountants with role-based, granular permission levels (e.g. bookkeeping-only access, payment approval access, full administrator access) without sharing login credentials.",
+     "description": "Web and mobile app. Roles: Owner, Administrator, Manager, Accountant, each with an individual login and 2FA.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Checks can be mailed to vendors and suppliers directly through the Lili Bill Pay dashboard.",
+     "description": "Domestic wires in and out via app. Outgoing $15, incoming free. Inbound unlimited; outbound counts toward the combined $150,000/day, $500,000/month limit.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "International wires are available to legal entity customers (LLCs, corporations, and partnerships) in 130+ currencies to 32+ supported countries. Outgoing international wires cost $25 to send in USD, plus an additional 1% conversion fee on amounts sent in a non-USD currency. Incoming international wires cost $15. Payments typically arrive within 1-5 business days and integrate with Lili Bill Pay for automatic transaction categorization.",
+     "description": "International wires to and from select countries, legal entity customers only (LLCs, corporations, partnerships; not sole props). Fees: $15 incoming; $25 outgoing; see fee rows for more details.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Outgoing domestic wire transfers cost a flat $15 per transfer regardless of amount, sent via the Lili web or mobile app. Incoming domestic wires are free.",
+     "description": "Mail paper checks to payees from the app. $3.00 per check; limits $25,000 per check, $100,000/month.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Same-day ACH (marketed by Lili as \"Express ACH\") is available for faster transfers at a fee of 1.50% of the transaction amount, with a $0.50 minimum and $20 maximum fee per transfer.",
+     "description": "Mobile check deposit by phone camera. Up to $50,000/month; lower limits may apply. No fee.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Standard ACH transfers are free with no per-transaction fee. An early-payment feature allows certain incoming ACH payments to post up to two days before the standard settlement date.",
+     "description": "Same Day ACH: same-day settlement if submitted before 2:15 pm ET. Fee 1.5% ($0.50 min, $20 max); counts toward outbound limits.",
+     "value": null
+    },
+    {
+     "category": "payment_rails",
+     "description": "Standard ACH free. Inbound from linked external account $5,000/month; direct deposits unlimited. Outbound ACH and wires combined $150,000/day and $500,000/month; higher limits on request for legal entities (not sole props or Core). Direct deposit may post up to 2 days early, not guaranteed.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "50+ business integrations including QuickBooks, Xero, Gusto, Stripe, Square, and Shopify for accounting, payroll, and ecommerce synchronization.",
-     "value": null
-    },
-    {
-     "category": "platform_integrations",
-     "description": "Built-in invoicing software to create, send, and track invoices, and automated transaction categorization for bookkeeping.",
-     "value": null
-    },
-    {
-     "category": "platform_integrations",
-     "description": "Integrates with FreshBooks for invoicing and accounting.",
+     "description": "Daily transaction sync with QuickBooks Online and Xero. Also integrates with Stripe, Square, Shopify (payments) and FreshBooks (invoicing). Account numbers work with Gusto, Rippling, ADP, Paychex, OnPay, TriNet for payroll funding.",
      "value": null
     }
    ],
@@ -8645,7 +8810,7 @@
      "amount": 1.5,
      "amount_description": "1.50% of the transaction amount, with a $0.50 minimum and $20 maximum fee",
      "eligibility_criteria": null,
-     "fee_type": "other",
+     "fee_type": "same_day_ach",
      "tiers": null,
      "waivable": false,
      "waiver_condition": null
@@ -8659,14 +8824,27 @@
       {
        "amount": 2.5,
        "channel": "domestic",
-       "description": "Out-of-network (non-MoneyPass) ATM transaction in the U.S.: $2.50 per transaction; ATM owner surcharges may apply separately"
-      },
-      {
-       "amount": 5,
-       "channel": "international",
-       "description": "International ATM transaction: $5.00 per transaction; international balance inquiry $2.50; ATM owner surcharges may apply separately"
+       "description": "Out-of-network (non-MoneyPass) domestic ATM: $2.50 per transaction; owner surcharge may apply"
       }
      ],
+     "waivable": false,
+     "waiver_condition": null
+    },
+    {
+     "amount": 20,
+     "amount_description": null,
+     "eligibility_criteria": null,
+     "fee_type": "other",
+     "tiers": null,
+     "waivable": false,
+     "waiver_condition": null
+    },
+    {
+     "amount": 3,
+     "amount_description": null,
+     "eligibility_criteria": null,
+     "fee_type": "check_payment",
+     "tiers": null,
      "waivable": false,
      "waiver_condition": null
     },
@@ -8719,7 +8897,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Core",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -8728,37 +8906,32 @@
      "features": [
       {
        "category": "account_management",
-       "description": "BalanceUp — free overdraft protection covering up to $200 in debit card purchase overdrafts, with no fee charged. Requires at least $500 in qualifying monthly deposits to enroll; any negative balance must be resolved within 30 days.",
+       "description": "BalanceUp: discretionary opt-in overdraft coverage for debit card purchases only (not ATM or cash back). Limit is dynamic, $0 to $200 maximum. No fee.",
        "value": 200
       },
       {
        "category": "account_management",
-       "description": "Tax savings: automatically allocate funds towards tax payments. Not available on the free Lili Core plan.",
+       "description": "Tax Bucket: automatically allocates a percentage of each deposit into a separate checking sub-account for tax payments. Not on Core.",
        "value": null
       },
       {
        "category": "cards_and_atm",
-       "description": "Cardholders can earn cashback at participating merchants through Visa SavingsEdge.",
+       "description": "Cashback at participating merchants through Visa SavingsEdge; enrollment required. Pro, Smart and Premium only; not available on Core.",
        "value": null
       },
       {
        "category": "cards_and_atm",
-       "description": "Exclusive Lili Visa® Metal Debit Card.",
+       "description": "Lili Visa Metal debit card (Premium).",
        "value": null
       },
       {
        "category": "online_banking",
-       "description": "Multi-user account access, allowing more than one team member to actively use the account (beyond the role-based invited-access permissions available on every plan).",
-       "value": null
-      },
-      {
-       "category": "online_banking",
-       "description": "Priority customer support with a dedicated account specialist, available 7 days a week.",
+       "description": "Premium: front-of-line support with a dedicated specialist, 7 days a week.",
        "value": null
       },
       {
        "category": "platform_integrations",
-       "description": "Accounting Suite add-on: predictive/automated bookkeeping transaction categorization, enhanced profit & loss and cash flow reporting, unlimited invoicing with payment tracking, and bill management with auto-scanning. Core and Pro plans include only basic expense categorization, receipt attachment, and quarterly/annual expense reports.",
+       "description": "Accounting software, bookkeeping and tax tools: predictive transaction categorization (Lili AI), receipt capture with notes, on-demand profit and loss and cash flow reports, unlimited invoicing with status tracking, reminders and instant payment acceptance, bill management with auto-scan and instant pay, sync of external bank and card transactions, and Tax Bucket tax savings.",
        "value": null
       }
      ],
@@ -8768,7 +8941,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Premium",
      "sort_order": 3,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -8777,27 +8950,22 @@
      "features": [
       {
        "category": "account_management",
-       "description": "BalanceUp — free overdraft protection covering up to $200 in debit card purchase overdrafts, with no fee charged. Requires at least $500 in qualifying monthly deposits to enroll; any negative balance must be resolved within 30 days.",
+       "description": "BalanceUp: discretionary opt-in overdraft coverage for debit card purchases only (not ATM or cash back). Limit is dynamic, $0 to $200 maximum. No fee.",
        "value": 200
       },
       {
        "category": "account_management",
-       "description": "Tax savings: automatically allocate funds towards tax payments. Not available on the free Lili Core plan.",
+       "description": "Tax Bucket: automatically allocates a percentage of each deposit into a separate checking sub-account for tax payments. Not on Core.",
        "value": null
       },
       {
        "category": "cards_and_atm",
-       "description": "Cardholders can earn cashback at participating merchants through Visa SavingsEdge.",
-       "value": null
-      },
-      {
-       "category": "online_banking",
-       "description": "Multi-user account access, allowing more than one team member to actively use the account (beyond the role-based invited-access permissions available on every plan).",
+       "description": "Cashback at participating merchants through Visa SavingsEdge; enrollment required. Pro, Smart and Premium only; not available on Core.",
        "value": null
       },
       {
        "category": "platform_integrations",
-       "description": "Accounting Suite add-on: predictive/automated bookkeeping transaction categorization, enhanced profit & loss and cash flow reporting, unlimited invoicing with payment tracking, and bill management with auto-scanning. Core and Pro plans include only basic expense categorization, receipt attachment, and quarterly/annual expense reports.",
+       "description": "Accounting software, bookkeeping and tax tools: predictive transaction categorization (Lili AI), receipt capture with notes, on-demand profit and loss and cash flow reports, unlimited invoicing with status tracking, reminders and instant payment acceptance, bill management with auto-scan and instant pay, sync of external bank and card transactions, and Tax Bucket tax savings.",
        "value": null
       }
      ],
@@ -8807,7 +8975,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Smart",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     },
     {
      "apy": null,
@@ -8816,17 +8984,22 @@
      "features": [
       {
        "category": "account_management",
-       "description": "BalanceUp — free overdraft protection covering up to $200 in debit card purchase overdrafts, with no fee charged. Requires at least $500 in qualifying monthly deposits to enroll; any negative balance must be resolved within 30 days.",
+       "description": "BalanceUp: discretionary opt-in overdraft coverage for debit card purchases only (not ATM or cash back). Limit is dynamic, $0 to $200 maximum. No fee.",
        "value": 200
       },
       {
        "category": "account_management",
-       "description": "Tax savings: automatically allocate funds towards tax payments. Not available on the free Lili Core plan.",
+       "description": "Tax Bucket: automatically allocates a percentage of each deposit into a separate checking sub-account for tax payments. Not on Core.",
        "value": null
       },
       {
        "category": "cards_and_atm",
-       "description": "Cardholders can earn cashback at participating merchants through Visa SavingsEdge.",
+       "description": "Cashback at participating merchants through Visa SavingsEdge; enrollment required. Pro, Smart and Premium only; not available on Core.",
+       "value": null
+      },
+      {
+       "category": "platform_integrations",
+       "description": "Expense and tax tools: categorize expenses into tax categories, attach receipts and notes, quarterly and annual expense reports, and Tax Bucket tax savings. No invoicing, bill management or predictive bookkeeping.",
        "value": null
       }
      ],
@@ -8836,16 +9009,24 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Lili Pro",
      "sort_order": 1,
-     "source_url": null
+     "source_url": "https://lili.co/plans"
     }
    ],
    "positive_pay_available": false,
    "product_name": "Lili Business Checking",
-   "promotions": [],
+   "promotions": [
+    {
+     "bonus_amount": 0,
+     "condition_description": "Discounted plan price for the first 3 months: Pro $9 (reg. $15), Smart $21 (reg. $35), Premium $33 (reg. $55) per month. Paid plans also start with a 30-day free trial. Core is $0.",
+     "expiry_date": null,
+     "minimum_deposit": null,
+     "promo_url": "https://lili.co/plans"
+    }
+   ],
    "remote_deposit_capture": true,
    "rtp_network": null,
    "rtp_supported": false,
-   "sub_accounts_supported": false,
+   "sub_accounts_supported": true,
    "target_business_profiles": [
     "bootstrapped_solopreneur",
     "side_hustle"
