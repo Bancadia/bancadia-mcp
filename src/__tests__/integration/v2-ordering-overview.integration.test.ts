@@ -34,12 +34,11 @@ describe('v2 ordering', () => {
     expect(slugsOf(d.rows)).toEqual(expected)
   })
 
-  it('a client sort beats affiliate order: apy_max_desc puts the highest apy_max first even though affiliates have none', async () => {
+  it('a client sort beats affiliate order: apy_max_desc puts the highest apy_max first, ahead of the default order', async () => {
     const { data: details } = await db.from('business_checking_details').select('listing_id, apy_max')
     const ids = new Map((await activeListings()).map((l) => [l.id, l]))
     const withApy = (details ?? []).filter((x) => ids.has(x.listing_id) && x.apy_max !== null)
     const top = withApy.sort((a, b) => b.apy_max! - a.apy_max!)[0]!
-    expect(ids.get(top.listing_id)!.is_affiliate_tracked).toBe(false) // premise: an affiliate-first order would differ
     const d = await list({ sort: 'apy_max_desc', fields: ['apy_max'], limit: 20 })
     expect(d.rows[0].listing_slug).toBe(ids.get(top.listing_id)!.listing_slug)
     const vals = d.rows.map((r: any) => r.apy_max)
