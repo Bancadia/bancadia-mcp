@@ -353,13 +353,13 @@ describe('schema contract: business_checking_details apy split', () => {
     expect(error).toBeNull()
   })
 
-  it('every seeded APY pair satisfies apy_default <= apy_max, and non-interest-bearing listings have neither (except Karat: 1% via its ATP account, Lili: 4% via its savings account)', () => {
+  it('every seeded APY pair satisfies apy_default <= apy_max, and non-interest-bearing listings have neither (except Karat: 1% via its ATP account, Lili: 4% via its savings account, Novo: 2% via its savings account)', () => {
     for (const a of raw.accounts) {
       const d = raw.details.get(a.id)!
       if (d.interest_bearing) {
         expect(d.apy_max, a.listing_slug).not.toBeNull()
         expect(Number(d.apy_default ?? 0), a.listing_slug).toBeLessThanOrEqual(Number(d.apy_max))
-      } else if (!['karat-business-checking', 'lili-business-checking'].includes(a.listing_slug)) {
+      } else if (!['karat-business-checking', 'lili-business-checking', 'novo-business-checking'].includes(a.listing_slug)) {
         expect(d.apy_max, a.listing_slug).toBeNull()
         expect(d.apy_default, a.listing_slug).toBeNull()
       }

@@ -155,9 +155,9 @@ describe('query_business_checking — real local Supabase', () => {
 
     it('apy_min filters on apy_max, not apy_default (found/bluevine have default < 0.02 <= max)', async () => {
       const slugs = apyScoped(await run({ apy_min: 0.02 }))
-      // ramp sits exactly on the threshold, so this also proves gte is inclusive.
+      // ramp and novo sit exactly on the threshold, so this also proves gte is inclusive.
       expect(slugs.sort()).toEqual(
-        [KNOWN_SLUGS.ramp, KNOWN_SLUGS.found, KNOWN_SLUGS.bluevine].sort()
+        [KNOWN_SLUGS.ramp, KNOWN_SLUGS.found, KNOWN_SLUGS.bluevine, KNOWN_SLUGS.novo].sort()
       )
     })
 
@@ -171,7 +171,7 @@ describe('query_business_checking — real local Supabase', () => {
       const results = await run({ apy_min: 0.0001 })
       const slugs = results.map((r) => r.listing_slug)
       // The non-interest-bearing checking listings have NULL apy_max.
-      for (const slug of [KNOWN_SLUGS.mercury, KNOWN_SLUGS.novo, KNOWN_SLUGS.chase, KNOWN_SLUGS.citibank]) {
+      for (const slug of [KNOWN_SLUGS.mercury, KNOWN_SLUGS.chase, KNOWN_SLUGS.citibank]) {
         expect(slugs).not.toContain(slug)
       }
       expect(apyScoped(results).sort()).toEqual([...APY_SLUGS].sort())
