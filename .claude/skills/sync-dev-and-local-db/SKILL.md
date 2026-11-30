@@ -40,6 +40,8 @@ node scripts/local/sync-listing.mjs --all --yes
 3. It can take minutes: one HTTP call per row, with backoff on 429 (honors `Retry-After`, 6 retries). If it ends in `-> 429`, wait a minute and re-run; it converges because it diffs against current dev.
 4. If the verify step reports a mismatch, re-run once.
 
+The script also copies global vocab first: missing enum values and missing `limit_key_vocab` slugs are added to dev before any listing is synced (otherwise features using a new limit key fail with a 422 foreign-key error).
+
 Limits to tell the user if relevant: the listing must already exist in dev (matched by slug); `listing_status`, publish schedule and verification flags are not synced; changed child rows are deleted and recreated so their dev UUIDs change.
 
 ### If the script fails with 401 or 403 (expired or wrong token)

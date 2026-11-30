@@ -43,12 +43,12 @@ describe('v2 fees_by_type', () => {
   })
 
   it('plan resolution: default gives the default plan rows; plan Grow (any case) gives the Grow row', async () => {
-    const def = bank(await fees({ fee_types: ['monthly_maintenance'], slugs: [K.relay] }), K.relay).fees
+    const def = bank(await fees({ fee_types: ['same_day_ach'], slugs: [K.relay] }), K.relay).fees
     expect(def).toHaveLength(1)
-    expect(def[0]).toMatchObject({ plan: 'all plans', amount: 0 })
-    const grow = bank(await fees({ fee_types: ['monthly_maintenance'], slugs: [K.relay], plan: 'gRoW' }), K.relay).fees
+    expect(def[0]).toMatchObject({ plan: 'Starter', amount: 1 })
+    const grow = bank(await fees({ fee_types: ['same_day_ach'], slugs: [K.relay], plan: 'gRoW' }), K.relay).fees
     expect(grow).toHaveLength(1)
-    expect(grow[0]).toMatchObject({ plan: 'Grow', amount: 30 })
+    expect(grow[0]).toMatchObject({ plan: 'Grow', amount: 0.5 })
   })
 
   it('a plan the bank does not have silently falls back to its plan-less rows', async () => {
