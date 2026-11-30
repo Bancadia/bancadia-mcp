@@ -215,5 +215,12 @@ export const integrationUpdateSchema = z.strictObject(integrationFields)
 export const ENUM_RESOURCES = ['details', 'fees', 'features', 'promotions', 'plan-tiers', 'target-segments', 'integrations', 'sources']
 export const enumValueSchema = z.strictObject({ value: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/) })
 
+export const limitKeySchema = z.strictObject({
+  slug: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/),
+  label: z.string().trim().min(1),
+  unit: z.string().trim().min(1),
+  description: z.string().nullable().optional(),
+})
+
 export const pick = (row: Record<string, unknown> | null | undefined, cols: string[]) =>
   row ? Object.fromEntries(cols.filter((k) => k in row).map((k) => [k, row[k]])) : row

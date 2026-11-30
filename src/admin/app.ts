@@ -10,7 +10,7 @@ import { problem, type ProblemStatus } from '../rest/problem'
 import { authenticateAdmin, type Actor } from './auth'
 import {
   ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INTEGRATION_COLUMNS, RESOURCES, columnsOf, createSchema,
-  detailsSchema, enumValueSchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
+  detailsSchema, enumValueSchema, limitKeySchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
   type ResourceName,
 } from './resources'
 
@@ -146,6 +146,21 @@ admin.get('/', async (c) => {
 admin.get('/vocab/integrations', async (c) => {
   const { data, error } = await db(c).from('integration_vocab').select('slug, label, kind').order('slug')
   return error ? dbFail(c, error) : ok(c, data)
+})
+
+admin.get('/vocab/limit-keys', async (c) => {
+  const { data, error } = await db(c).from('limit_key_vocab').select('slug, label, unit, description').order('slug')
+  return error ? dbFail(c, error) : ok(c, data)
+})
+
+// plain insert (not upsert): an existing slug is a 409, and slugs are never edited or deleted
+admin.post('/vocab/limit-keys', async (c) => {
+  const parsed = await body(c, limitKeySchema)
+  if ('res' in parsed) return parsed.res
+  const { data, error } = await db(c).from('limit_key_vocab').insert(parsed.data).select('slug, label, unit, description').single()
+  if (error) return dbFail(c, error)
+  console.info(`admin limit key added slug=${parsed.data.slug} actor=${c.get('actor').label}`)
+  return ok(c, data, 201)
 })
 
 admin.get('/enums/:resource', async (c) => {

@@ -141,6 +141,22 @@ describe('admin API reads (real schema: every selected column must exist)', () =
   })
 })
 
+describe.runIf(LOCAL)('limit key vocabulary', () => {
+  const slug = `it_key_${rand().slice(0, 8)}`
+  afterAll(async () => {
+    await db.from('limit_key_vocab').delete().eq('slug', slug)
+  })
+
+  it('lists, adds (201) and rejects a duplicate (409)', async () => {
+    const post = () => api('/vocab/limit-keys', { method: 'POST', token: WRITE_TOKEN, body: body({ slug, label: 'IT key', unit: 'usd' }) })
+    const res = await post()
+    expect(res.status).toBe(201)
+    expect((await j(res)).data).toEqual({ slug, label: 'IT key', unit: 'usd', description: null })
+    expect((await post()).status).toBe(409)
+    expect((await j(await api('/vocab/limit-keys'))).data.map((r: { slug: string }) => r.slug)).toContain(slug)
+  })
+})
+
 describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', () => {
   let id: string
   const slug = `it-admin-${rand().slice(0, 12)}`
