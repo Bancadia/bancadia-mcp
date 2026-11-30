@@ -79,11 +79,11 @@ describe('v2 integrations filters', () => {
   it('possible_matches is present only with an integrations filter, equals the DB result, and lists banks not in rows', async () => {
     const plain = await list()
     expect('possible_matches' in plain).toBe(false)
-    const d = await list({ integrations_any: ['stripe'] })
-    const direct = await rpc('list_business_checking', { p_filters: { integrations_any: ['stripe'] }, p_limit: 20, p_offset: 0 })
+    const d = await list({ integrations_any: ['wise'] })
+    const direct = await rpc('list_business_checking', { p_filters: { integrations_any: ['wise'] }, p_limit: 20, p_offset: 0 })
     expect(Array.isArray(d.possible_matches)).toBe(true)
     expect(d.possible_matches.map(({ application_url, ...p }: any) => p)).toEqual(direct.possible_matches.map(({ application_url, ...p }: any) => p))
-    expect(d.possible_matches.length).toBeGreaterThan(0) // Ramp mentions Stripe in untagged text
+    expect(d.possible_matches.length).toBeGreaterThan(0) // banks mention Wise in untagged text
     for (const p of d.possible_matches) {
       expect(Object.keys(p).sort()).toEqual(['application_url', 'name', 'slug', 'snippet'])
       expect(slugs(d)).not.toContain(p.slug)
@@ -102,9 +102,9 @@ describe('v2 integrations filters', () => {
 
 // Proves: min_limits uses >= on any plan, reports the best qualifying value and its plan, and rejects unknown keys.
 describe('v2 min_limits', () => {
-  async function bestSubAccounts() {
+  async function bestFor(key: string) {
     const act = new Map((await activeListings()).map((l) => [l.id, l.listing_slug]))
-    const { data } = await db.from('business_deposit_account_features').select('listing_id, value, limit_key').eq('limit_key', 'sub_accounts')
+    const { data } = await db.from('business_deposit_account_features').select('listing_id, value, limit_key').eq('limit_key', key)
     const best = new Map<string, number>()
     for (const f of data ?? []) {
       const s = act.get(f.listing_id)
@@ -112,6 +112,7 @@ describe('v2 min_limits', () => {
     }
     return best
   }
+  const bestSubAccounts = () => bestFor('sub_accounts')
 
   it('sub_accounts >= 12 matches exactly the listings whose best sub_accounts value is >= 12 (table cross-check)', async () => {
     const best = await bestSubAccounts()
@@ -148,6 +149,22 @@ describe('v2 min_limits', () => {
     const subs = slugs(await list({ min_limits: { sub_accounts: 12 } }))
     const cash = slugs(await list({ min_limits: { free_cash_deposit_usd: 5000 } }))
     expect(slugs(both).sort()).toEqual(subs.filter((s) => cash.includes(s)).sort())
+  })
+
+  it('rtp_send_limit_usd matches exactly the listings whose best RTP send cap is >= the threshold (table cross-check)', async () => {
+    const best = await bestFor('rtp_send_limit_usd')
+    expect(best.size).toBeGreaterThan(0)
+    for (const t of [100000, 350000, 350001]) {
+      const expected = [...best].filter(([, v]) => v >= t).map(([s]) => s).sort()
+      expect(slugs(await list({ min_limits: { rtp_send_limit_usd: t } })).sort()).toEqual(expected)
+    }
+  })
+
+  it('pinned: Ramp RTP send cap is 350000 (all plans); one dollar above excludes it', async () => {
+    const d = await list({ min_limits: { rtp_send_limit_usd: 350000 } })
+    const ramp = d.rows.find((r: any) => r.listing_slug === 'ramp-business-checking')
+    expect(ramp.matched_limits[0]).toMatchObject({ key: 'rtp_send_limit_usd', value: 350000, plan: 'all plans' })
+    expect(slugs(await list({ min_limits: { rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
   })
 
   it('an unknown key is an invalid-params error listing the valid keys', async () => {
