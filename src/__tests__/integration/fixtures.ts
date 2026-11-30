@@ -42,6 +42,8 @@ export const APY_EXPECTED = {
   [KNOWN_SLUGS.bluevine]: { apy_default: 0.013, apy_max: 0.033 },
   // Karat became interest-bearing again (bancadia-db migration 091): checking 0.00% default, 1.00% max.
   'karat-business-checking': { apy_default: 0, apy_max: 0.01 },
+  // Novo is interest-bearing in prod data: checking 0.00% default, 2.00% max.
+  [KNOWN_SLUGS.novo]: { apy_default: 0, apy_max: 0.02 },
 } as const
 
 export const APY_SLUGS: string[] = Object.keys(APY_EXPECTED)
@@ -104,7 +106,7 @@ export const REST_FILTER_CASES: Array<{ name: string; query: string; mcp: Record
   { name: 'cash_deposit_available=true', query: 'cash_deposit_available=true', mcp: { cash_deposit_available: true },
     slugs: [K.bluevine, K.citibank, K.found, K.chase, K.grasshopper, K.lili, K.relay] }, // grasshopper since migration 088
   { name: 'free_transactions_min=20', query: 'free_transactions_min=20', mcp: { free_transactions_min: 20 }, slugs: [K.citibank, K.chase] },
-  { name: 'apy_min=0.02', query: 'apy_min=0.02', mcp: { apy_min: 0.02 }, slugs: [K.ramp, K.found, K.bluevine, K.lili] },
+  { name: 'apy_min=0.02', query: 'apy_min=0.02', mcp: { apy_min: 0.02 }, slugs: [K.ramp, K.found, K.bluevine, K.lili, K.novo] },
   { name: 'rtp_network=fednow', query: 'rtp_network=fednow', mcp: { rtp_network: 'fednow' }, slugs: [K.found, K.grasshopper] },
   { name: 'rtp_network=both', query: 'rtp_network=both', mcp: { rtp_network: 'both' }, slugs: [K.mercury] },
   { name: 'combo: fee 0 + interest_bearing + nonprofit', query: 'monthly_fee_max=0&interest_bearing=true&entity_types_accepted=nonprofit',

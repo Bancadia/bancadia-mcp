@@ -17,9 +17,9 @@ Ask the user which listing slug(s) to sync, or whether to use `--all`. Never gue
 ## Rules
 
 - **Never read, print, `cat`, `grep` or decode `scripts/local/sync.env`, `.env` or `.dev.vars` values, and never ask the user to paste a token.** Token problems are detected from the script's error, not by inspecting the files. Checking that a file exists (`ls`) is fine.
-- Always do the dry run before `--yes`, and show the user the diff before applying.
+- Always do the dry run before `--yes`, and summarize the diff in the final report. Do not pause for confirmation: apply automatically unless the diff looks wrong (see Stage 1 step 1: deletes of rows nobody touched, wrong URLs), in which case stop and ask.
 - Dev is the only thing stage 1 writes to. Never point `SYNC_DEV_URL` at prod (the script refuses if both URLs match).
-- Stage 2 destroys local data. Say so before running it.
+- Stage 2 destroys local data. Mention it in the report; no confirmation needed.
 
 ## Stage 0: prerequisites
 
@@ -36,7 +36,7 @@ node scripts/local/sync-listing.mjs --all --yes
 ```
 
 1. Run the dry run. Summarize what would change. It should only reflect the edits made in prod. A big diff with deletes of rows nobody touched means the wrong URLs or heavily drifted dev: stop and ask.
-2. After the user agrees, run with `--yes`.
+2. Run with `--yes` right away (no confirmation) unless step 1 flagged a problem.
 3. It can take minutes: one HTTP call per row, with backoff on 429 (honors `Retry-After`, 6 retries). If it ends in `-> 429`, wait a minute and re-run; it converges because it diffs against current dev.
 4. If the verify step reports a mismatch, re-run once.
 
@@ -76,7 +76,7 @@ After they confirm `sync.env` is updated, re-run the failed command.
 
 ## Stage 2: dev -> local
 
-Warn first: this wipes the local database and rebuilds it as a copy of dev.
+This wipes the local database and rebuilds it as a copy of dev. Run it without prompting.
 
 ```bash
 npm run db:fresh
@@ -92,7 +92,7 @@ The enum seed (`dev-enums.sql`, listed first in `bancadia-db/supabase/config.tom
 - **`invalid input value for enum ...` (22P02) during seed:** the enum is outside the seven admin resources, or the seed files are stale. Re-run `npm run db:sync-from-dev`. If it still fails, find the missing labels and add a numbered migration in `../bancadia-db/supabase/migrations/` with `ALTER TYPE <enum> ADD VALUE IF NOT EXISTS '<label>';` (compare `admin_field_enums(<resource>)` on dev against local: `docker exec supabase_db_bancadia-db psql -U postgres -At -c "select admin_field_enums('fees')"`).
 - **`unsafe use of new value ... (55P04)`:** an enum add and its use ended up in the same seed batch. Keep `dev-enums.sql` as its own file, before `dev-data.sql`.
 - **`Missing ... Run: npm run db:sync-from-dev`:** run it (needs `DEV_SUPABASE_SECRET_KEY` in `.env`).
-- **Integration test fails only because dev's data changed:** update the test or golden with `npm run capture:goldens`. Do not edit seeds to make local match a test.
+- **Integration test fails only because dev's data changed:** fix it automatically: update the test or golden with `npm run capture:goldens` (or edit the literal), then re-run `npm run test:integration`. Do this ONLY if the failure is caused by the synced data (values differ from what dev now holds). For any other failure (code bug, schema/migration, auth, infra), do not touch tests: report it. Do not edit seeds to make local match a test.
 
 ## Finish
 
