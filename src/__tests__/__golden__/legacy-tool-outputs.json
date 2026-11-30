@@ -1085,7 +1085,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -1102,10 +1102,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -1134,8 +1136,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -2169,7 +2205,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -2186,10 +2222,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -2218,8 +2256,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -3470,6 +3542,120 @@
    ],
    "tax_integration_available": false,
    "virtual_cards_available": true
+  },
+  {
+   "accounting_integration_available": true,
+   "ach_debit_block_available": true,
+   "application_url": "https://bancadia.com/go/mercury/business-banking?src=mcp&qr=<qr>",
+   "apy_default": null,
+   "apy_max": null,
+   "apy_tiers": null,
+   "atm_fee_reimbursement": false,
+   "atm_fee_reimbursement_limit": null,
+   "atm_network": null,
+   "available_states": [
+    "ALL"
+   ],
+   "bill_pay_available": true,
+   "cash_deposit_available": false,
+   "cash_deposit_fee_per_100": null,
+   "check_writing_available": true,
+   "corporate_card_available": true,
+   "daily_debit_limit": 3000,
+   "deposit_insurance_extended": true,
+   "deposit_insurance_extended_limit": 5000000,
+   "deposit_insurance_limit": 250000,
+   "entity_types_accepted": [
+    "llc",
+    "s_corp",
+    "c_corp",
+    "partnership",
+    "sole_prop",
+    "nonprofit"
+   ],
+   "expense_integration_available": false,
+   "free_domestic_wires_per_month": null,
+   "free_transactions_per_month": null,
+   "incoming_domestic_wire_fee": 0,
+   "incoming_international_wire_fee": 0,
+   "institution": {
+    "display_name": "Mercury",
+    "institution_type": "neobank",
+    "logo_url": null,
+    "support_email": "support@mercury.com",
+    "website_url": "https://mercury.com/"
+   },
+   "institution_name": "Mercury Technologies, Inc",
+   "insurance_type": "fdic",
+   "interest_bearing": false,
+   "is_verified": true,
+   "last_modified": "<ts>",
+   "last_verified": "<ts>",
+   "listing_slug": "mercury-business-banking",
+   "minimum_opening_deposit": 0,
+   "monthly_cash_deposit_limit": null,
+   "monthly_fee": 0,
+   "monthly_fee_waiver_condition": null,
+   "multicurrency_support": true,
+   "outgoing_domestic_wire_fee": 0,
+   "outgoing_international_wire_fee": 0,
+   "overdraft_line_of_credit_available": false,
+   "overdraft_protection_available": false,
+   "per_transaction_fee_after_limit": null,
+   "physical_debit_card_available": true,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
+   "product_name": "Mercury Business Banking",
+   "promotions": [],
+   "remote_deposit_capture": true,
+   "rtp_network": "both",
+   "rtp_supported": true,
+   "sub_accounts_supported": true,
+   "target_business_profiles": [
+    "early_stage_startup",
+    "vc_backed"
+   ],
+   "target_industries": [
+    "ecommerce",
+    "saas_tech",
+    "professional_services"
+   ],
+   "tax_integration_available": false,
+   "virtual_cards_available": true
   }
  ],
  "query:state_ny": [
@@ -4558,7 +4744,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -4575,10 +4761,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -4607,8 +4795,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -5642,7 +5864,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -5659,10 +5881,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -5691,8 +5915,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -6391,7 +6649,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -6408,10 +6666,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -6440,8 +6700,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -7547,7 +7841,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -7564,10 +7858,12 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -7596,8 +7892,42 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -9049,7 +9379,7 @@
    "apy_tiers": null,
    "atm_fee_reimbursement": false,
    "atm_fee_reimbursement_limit": null,
-   "atm_network": "Allpoint",
+   "atm_network": null,
    "available_states": [
     "ALL"
    ],
@@ -9066,145 +9396,132 @@
     "llc",
     "s_corp",
     "c_corp",
-    "partnership"
+    "partnership",
+    "sole_prop",
+    "nonprofit"
    ],
    "expense_integration_available": false,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "general_features": [
     {
      "category": "account_management",
-     "description": "Multiple named checking sub-accounts within a single entity; create accounts for payroll, AP, AR, operations, and more; automated distribution rules supported across sub-accounts",
+     "description": "Business checking and savings accounts on all plans; no monthly fees, overdraft penalties or minimum balances; up to $5M FDIC insurance via partner banks and sweep networks; Mercury Personal banking access included.",
      "value": null
     },
     {
      "category": "account_management",
-     "description": "No overdraft fees or penalties; Mercury does not charge any fee when an account is overdrawn",
-     "value": null
-    },
-    {
-     "category": "account_management",
-     "description": "Open up to 100 checking accounts and 100 savings accounts with unique account numbers at no additional cost.",
+     "description": "Up to 100 checking and 100 savings accounts, each with its own account number, at no extra cost; auto-transfer rules move funds between them.",
      "value": 100
     },
     {
-     "category": "account_management",
-     "description": "User-level permissions: grant employees and bookkeepers access only to the accounts and functions they need; preset or customizable roles supported",
+     "category": "cards_and_atm",
+     "description": "IO Mastercard credit card: $0 annual fee; unlimited 1.5% cashback. Daily repayment terms until balances reach $15K, then 30-day terms available.",
      "value": null
     },
     {
      "category": "cards_and_atm",
-     "description": "IO Mastercard corporate credit card available; issued by Patriot Bank, N.A., Member FDIC; earns 1.5% cashback on all credit spend (requires $15K Mercury balance minimum; limitations apply); $0 annual fee",
+     "description": "Physical Mastercard debit card: $0; per-card spend limits and merchant locks. ATM withdrawals up to $1,000 per card and $3,000 per day across all cards; Mastercard-network chip ATMs only; ATM operator fees may apply.",
      "value": null
     },
     {
      "category": "cards_and_atm",
-     "description": "Physical Mastercard debit card included at no cost; issued by Choice Financial Group and Column N.A., Members FDIC; supports customizable per-card spend limits and merchant-locked restrictions",
+     "description": "Virtual debit cards with custom spend limits and merchant locks.",
      "value": null
     },
     {
-     "category": "cards_and_atm",
-     "description": "Virtual cards available immediately upon account opening; create multiple virtual cards per account each with individual spend limits, merchant locks, and customizable controls",
-     "value": null
-    },
-    {
-     "category": "fraud_protection",
-     "description": "Automated fraud monitoring included on all accounts",
+     "category": "customer_service",
+     "description": "Email or dashboard support on all plans.",
      "value": null
     },
     {
      "category": "fraud_protection",
-     "description": "Custom spend limits and merchant-locked cards: restrict individual physical or virtual cards to specific merchants or spending categories to prevent unauthorized charges",
+     "description": "All plans: automated fraud monitoring, duplicate subscription detection, custom card spend limits and merchant locks, SOC 2 compliance, encryption, PCI certification for card data, multi-factor authentication.",
      "value": null
     },
     {
      "category": "fraud_protection",
-     "description": "Duplicate subscription detection: automatically flags recurring charges that appear to be duplicates across the account",
-     "value": null
-    },
-    {
-     "category": "fraud_protection",
-     "description": "User-level approval rules: configure payment workflows requiring designated approvers for transactions above defined thresholds; set who can make payments without approval",
+     "description": "Positive Pay on checks drawn on the account: approve or reject each check during a review period; default accept/reject decision applies if no action. Required when using checkbooks.",
      "value": null
     },
     {
      "category": "online_banking",
-     "description": "Auto-transfer rules: automate fund movements between sub-accounts based on balance thresholds (e.g., restore balance to a target amount) or triggered after each transaction",
+     "description": "Web and mobile app (iOS, Android); preset or custom user roles and permissions; Payments API on all plans.",
      "value": null
     },
     {
-     "category": "online_banking",
-     "description": "Full-featured online banking platform and mobile app (iOS and Android); manage accounts, initiate transfers, schedule payments, view transactions, and administer user permissions from web or mobile",
-     "value": null
-    },
-    {
-     "category": "online_banking",
-     "description": "Payments API included on base plan; supports programmatic payment initiation and account management; read-only Invoicing API access on base plan",
+     "category": "other",
+     "description": "1099 tools on all plans: centralized tax documents, 1099 recipient management, W-9 auto-scan to pre-fill 1099s, track/void/resubmit corrections, e-file or mail 1099s. Federal and state filing of 1099-NEC and MISC is $5 per filing on the Mercury plan.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "ACH transfers (same-day and next-day): $0 per transaction; settles in 0–1 business days; supports both outgoing payments and incoming collections",
+     "description": "ACH, same-day and next-day: $0 to send or receive; settles in 0–1 business days.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Check payments: $0 to send; 7–10 business days to send, 1–5 business days to receive; supports one-time and recurring scheduled check delivery",
+     "description": "Domestic wires, same-day and next-day: $0 to send or receive, including wire drawdowns; unlimited; settles in 0–1 business days.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Domestic wire transfers (same-day and next-day): $0; unlimited; settles in 0–1 business days",
+     "description": "FedNow instant payments: $0 to send or receive. Only for accounts held at Column N.A., not Choice Financial Group; recipient bank must support FedNow.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "FedNow instant payments supported; No fee to send or receive real time payments. Network transaction amount limits apply",
+     "description": "Mailed checks: $0; 7–10 business days to send, 1–5 to receive. Up to six free checkbooks per year.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "Non-USD international wire transfers: 1% currency exchange fee; pay vendors in 40+ local currencies; settles in 1–3 business days",
+     "description": "Non-USD international wires: 1% currency exchange fee; 40+ local currencies; settles in 1–3 business days.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "RTP network real-time payments supported; No fee to send receive or send RTP transfers. Network transaction amount limits apply",
+     "description": "RTP network payments: $0 to send or receive; 24/7/365. Only for accounts held at Column N.A., not Choice Financial Group.",
      "value": null
     },
     {
      "category": "payment_rails",
-     "description": "USD international wire transfers: $0; settles in 1–3 business days",
+     "description": "USD international wires: $0; settles in 1–3 business days. Optional OUR coding available for a flat fee.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "3 months of free Xero access included with base plan",
+     "description": "Bank feed import for QuickBooks Online, Xero and NetSuite on all plans. Incremental enrichment, auto-categorization and categorization rules for QuickBooks Online and Xero on all plans; NetSuite enrichment is Pro only.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "Accounting integrations: bank feed import, incremental enrichment, automatic categorizations, and categorization rules for QuickBooks Online, Xero, and NetSuite; close the books quickly without manual data entry",
+     "description": "Bill Pay: $0, unlimited bills; bill inbox, vendor onboarding, approval rules, duplicate bill detection, split bills across multiple GL codes.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "Bill pay platform: unlimited bill payments; includes inbox, vendor and contractor onboarding, approval rules, duplicate bill detection, and split billing with multiple GL codes",
+     "description": "Expense management on all plans: employee cards with limits and controls, automatic receipt matching, reimbursements (including multi-currency and mileage), receipts auto-populate reimbursements, restrict employees to cards and reimbursements, custom expense categories.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "Invoicing: create and send unlimited invoices; accept credit card, Apple Pay, Google Pay, wire, and ACH transfer payments; manage customers, build a catalog, and schedule invoices",
+     "description": "Invoicing on all plans: unlimited invoices; accepts card (Stripe processing fees apply), Apple Pay, Google Pay, wire and ACH; customer management, catalog, scheduled and branded invoices, Invoicing API.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "Slack integration: approve or reject payment requests directly from Slack without logging into the banking portal; supports real-time payment workflow management",
+     "description": "Optional add-ons: Mercury Books $35/mo; Mercury Payroll $100/mo + $50 per person paid per month.",
      "value": null
     },
     {
      "category": "platform_integrations",
-     "description": "Third-party integrations included: HRIS, payroll, Stripe, Slack, and more",
+     "description": "Third-party integrations (HRIS, payroll, Stripe, Slack and more) on all plans; approve payments from Slack.",
+     "value": null
+    },
+    {
+     "category": "treasury_services",
+     "description": "Mercury Treasury on all plans for customers with $250K+ Mercury balance: yield up to 4.31% (investment product, not FDIC insured); same-day withdrawals (3pm ET cutoff) from the money market fund; unlimited manual transfers, 2 auto transfers per month; no investment minimum.",
      "value": null
     }
    ],
@@ -9228,8 +9545,8 @@
      "waiver_condition": null
     },
     {
-     "amount": null,
-     "amount_description": "3% of the transaction amount for non-USD card transactions",
+     "amount": 3,
+     "amount_description": null,
      "eligibility_criteria": null,
      "fee_type": "foreign_transaction",
      "tiers": null,
@@ -9264,8 +9581,149 @@
    "overdraft_protection_available": false,
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": true,
-   "plan_tiers": [],
-   "positive_pay_available": false,
+   "plan_tiers": [
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "features": [
+      {
+       "category": "customer_service",
+       "description": "Mercury Plus adds Priority Support and implementation services.",
+       "value": null
+      },
+      {
+       "category": "other",
+       "description": "Mercury Plus partner perks: 6 months free Xero; $50 off eligible LegalZoom Compliance Plans.",
+       "value": null
+      },
+      {
+       "category": "other",
+       "description": "Mercury Plus: unlimited 1099 filings (federal and state, 1099-NEC and MISC) at no per-filing fee.",
+       "value": null
+      },
+      {
+       "category": "platform_integrations",
+       "description": "Mercury Plus adds recurring invoices and invoicing ACH debits (receiving only) at $1 per ACH debit transaction.",
+       "value": null
+      }
+     ],
+     "fees": [
+      {
+       "amount": 0,
+       "amount_description": null,
+       "eligibility_criteria": null,
+       "fee_type": "other",
+       "tiers": null,
+       "waivable": false,
+       "waiver_condition": null
+      },
+      {
+       "amount": 1,
+       "amount_description": null,
+       "eligibility_criteria": null,
+       "fee_type": "transaction_fee",
+       "tiers": null,
+       "waivable": false,
+       "waiver_condition": null
+      }
+     ],
+     "is_default": false,
+     "monthly_fee": 29.9,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Plus",
+     "sort_order": 20,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "features": [
+      {
+       "category": "customer_service",
+       "description": "Mercury Pro adds Priority Support and a dedicated relationship manager.",
+       "value": null
+      },
+      {
+       "category": "other",
+       "description": "Mercury Pro partner perks: 6 months free Xero; $50 off eligible LegalZoom Compliance Plans.",
+       "value": null
+      },
+      {
+       "category": "other",
+       "description": "Mercury Pro: unlimited 1099 filings (federal and state, 1099-NEC and MISC) at no per-filing fee.",
+       "value": null
+      },
+      {
+       "category": "platform_integrations",
+       "description": "Mercury Pro adds NetSuite enrichment: incremental enrichment, automatic categorizations and categorization rules.",
+       "value": null
+      },
+      {
+       "category": "platform_integrations",
+       "description": "Mercury Pro adds recurring invoices and invoicing ACH debits (receiving only) at $0 per transaction.",
+       "value": null
+      }
+     ],
+     "fees": [
+      {
+       "amount": 0,
+       "amount_description": null,
+       "eligibility_criteria": null,
+       "fee_type": "other",
+       "tiers": null,
+       "waivable": false,
+       "waiver_condition": null
+      },
+      {
+       "amount": 0,
+       "amount_description": null,
+       "eligibility_criteria": null,
+       "fee_type": "transaction_fee",
+       "tiers": null,
+       "waivable": false,
+       "waiver_condition": null
+      }
+     ],
+     "is_default": false,
+     "monthly_fee": 299,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury Pro",
+     "sort_order": 30,
+     "source_url": "https://mercury.com/pricing"
+    },
+    {
+     "apy": null,
+     "apy_condition": null,
+     "apy_max_balance_eligible": null,
+     "features": [
+      {
+       "category": "platform_integrations",
+       "description": "Partner perks: 3 months free Xero on the Mercury plan.",
+       "value": null
+      }
+     ],
+     "fees": [
+      {
+       "amount": 5,
+       "amount_description": null,
+       "eligibility_criteria": null,
+       "fee_type": "other",
+       "tiers": null,
+       "waivable": false,
+       "waiver_condition": null
+      }
+     ],
+     "is_default": true,
+     "monthly_fee": 0,
+     "monthly_fee_waiver_condition": null,
+     "plan_name": "Mercury",
+     "sort_order": 10,
+     "source_url": "https://mercury.com/pricing"
+    }
+   ],
+   "positive_pay_available": true,
    "product_name": "Mercury Business Banking",
    "promotions": [],
    "remote_deposit_capture": true,

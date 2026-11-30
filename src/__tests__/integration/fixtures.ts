@@ -56,8 +56,7 @@ export const EXPECTED: Record<string, ExpectedListing> = {
   [KNOWN_SLUGS.mercury]: {
     monthly_fee: 0,
     rtp_supported: true, // rtp_network 'both' since migration 071
-    // No sole_prop -- the fixture for entity_types_accepted exclusion tests.
-    entity_types_accepted: ['llc', 's_corp', 'c_corp', 'partnership'],
+    entity_types_accepted: ['llc', 's_corp', 'c_corp', 'partnership', 'sole_prop', 'nonprofit'],
   },
   [KNOWN_SLUGS.bluevine]: {
     monthly_fee: 0,
@@ -90,9 +89,9 @@ export const REST_FILTER_CASES: Array<{ name: string; query: string; mcp: Record
   { name: 'minimum_opening_deposit_max=0', query: 'minimum_opening_deposit_max=0', mcp: { minimum_opening_deposit_max: 0 },
     slugs: ALL_KNOWN_SLUGS.filter((s) => s !== K.citibank && s !== K.grasshopper) },
   { name: 'entity_types_accepted=sole_prop', query: 'entity_types_accepted=sole_prop', mcp: { entity_types_accepted: ['sole_prop'] },
-    slugs: ALL_KNOWN_SLUGS.filter((s) => s !== K.mercury && s !== K.rho && s !== K.ramp) },
+    slugs: ALL_KNOWN_SLUGS.filter((s) => s !== K.rho && s !== K.ramp) },
   { name: 'entity_types_accepted=sole_prop,nonprofit (all-of)', query: 'entity_types_accepted=sole_prop,nonprofit',
-    mcp: { entity_types_accepted: ['sole_prop', 'nonprofit'] }, slugs: [K.bluevine, K.chase, K.citibank, K.found, K.lili, K.novo, K.relay] },
+    mcp: { entity_types_accepted: ['sole_prop', 'nonprofit'] }, slugs: [K.bluevine, K.chase, K.citibank, K.found, K.lili, K.mercury, K.novo, K.relay] },
   { name: 'insurance_type=fdic', query: 'insurance_type=fdic', mcp: { insurance_type: 'fdic' }, slugs: ALL_KNOWN_SLUGS },
   { name: 'insurance_type=ncua', query: 'insurance_type=ncua', mcp: { insurance_type: 'ncua' }, slugs: [] },
   { name: 'accounting_integration_available=true', query: 'accounting_integration_available=true', mcp: { accounting_integration_available: true },

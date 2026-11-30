@@ -114,11 +114,11 @@ describe('query_business_checking — real local Supabase', () => {
     expect(slugs).not.toContain(KNOWN_SLUGS.citibank)
   })
 
-  it('entity_types_accepted excludes mercury (no sole_prop) but keeps novo (all 6 types)', async () => {
+  it('entity_types_accepted excludes rho (no sole_prop) but keeps novo (all 6 types)', async () => {
     const results = await run({ entity_types_accepted: ['sole_prop'] })
     const slugs = scopeToKnown(results).map((r) => r.listing_slug)
     expect(slugs).toContain(KNOWN_SLUGS.novo)
-    expect(slugs).not.toContain(KNOWN_SLUGS.mercury)
+    expect(slugs).not.toContain(KNOWN_SLUGS.rho)
   })
 
   it('rtp_supported=true proves the !inner join hint actually restricts rows, not just shapes the embed', async () => {
