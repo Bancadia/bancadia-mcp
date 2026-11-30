@@ -931,7 +931,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -942,7 +942,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -1296,7 +1296,7 @@
     "s_corp"
    ],
    "expense_integration_available": true,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -1326,7 +1326,7 @@
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": false,
    "plan_tiers": [],
-   "positive_pay_available": true,
+   "positive_pay_available": false,
    "product_name": "Rho Business Checking Account",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -2051,7 +2051,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -2062,7 +2062,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -2416,7 +2416,7 @@
     "s_corp"
    ],
    "expense_integration_available": true,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -2446,7 +2446,7 @@
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": false,
    "plan_tiers": [],
-   "positive_pay_available": true,
+   "positive_pay_available": false,
    "product_name": "Rho Business Checking Account",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -3398,7 +3398,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -3409,7 +3409,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -4590,7 +4590,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -4601,7 +4601,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -4955,7 +4955,7 @@
     "s_corp"
    ],
    "expense_integration_available": true,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -4985,7 +4985,7 @@
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": false,
    "plan_tiers": [],
-   "positive_pay_available": true,
+   "positive_pay_available": false,
    "product_name": "Rho Business Checking Account",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -5710,7 +5710,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -5721,7 +5721,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -6075,7 +6075,7 @@
     "s_corp"
    ],
    "expense_integration_available": true,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -6105,7 +6105,7 @@
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": false,
    "plan_tiers": [],
-   "positive_pay_available": true,
+   "positive_pay_available": false,
    "product_name": "Rho Business Checking Account",
    "promotions": [],
    "remote_deposit_capture": true,
@@ -7765,7 +7765,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Scale",
      "sort_order": 2,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     },
     {
      "apy": null,
@@ -7776,7 +7776,7 @@
      "monthly_fee_waiver_condition": null,
      "plan_name": "Starter",
      "sort_order": 0,
-     "source_url": null
+     "source_url": "https://relayfi.com/pricing/"
     }
    ],
    "positive_pay_available": false,
@@ -8130,7 +8130,7 @@
     "s_corp"
    ],
    "expense_integration_available": true,
-   "free_domestic_wires_per_month": 1000000,
+   "free_domestic_wires_per_month": null,
    "free_transactions_per_month": null,
    "incoming_domestic_wire_fee": 0,
    "incoming_international_wire_fee": 0,
@@ -8160,7 +8160,7 @@
    "per_transaction_fee_after_limit": null,
    "physical_debit_card_available": false,
    "plan_tiers": [],
-   "positive_pay_available": true,
+   "positive_pay_available": false,
    "product_name": "Rho Business Checking Account",
    "promotions": [],
    "remote_deposit_capture": true,
