@@ -32,8 +32,9 @@ const done = (data: unknown = null, error: Result['error'] = null): Result => ({
 // A thenable query-builder stub: every call returns itself; awaiting or maybeSingle() yields the table's result.
 function chain(result: Result) {
   const c: Record<string, unknown> = {}
-  for (const m of ['select', 'eq', 'order', 'update', 'is']) c[m] = vi.fn(() => c)
+  for (const m of ['select', 'eq', 'order', 'update', 'is', 'insert']) c[m] = vi.fn(() => c)
   c.maybeSingle = vi.fn().mockResolvedValue(result)
+  c.single = vi.fn().mockResolvedValue(result)
   c.then = (res: (v: Result) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(result).then(res, rej)
   return c
 }
@@ -375,5 +376,33 @@ describe('integrations, status and enums', () => {
     const res = await call('/enums/fees')
     expect(res.status).toBe(200)
     expect(m.rpc).toHaveBeenCalledWith('admin_field_enums', { p_resource: 'fees' })
+  })
+})
+
+describe('limit key vocabulary', () => {
+  const row = { slug: 'wire_limit', label: 'Wire limit', unit: 'usd', description: null }
+  const post = (b: unknown) => call('/vocab/limit-keys', { method: 'POST', body: json(b) })
+
+  it('GET lists the rows', async () => {
+    setup({ tables: { limit_key_vocab: done([row]) } })
+    const res = await call('/vocab/limit-keys')
+    expect(res.status).toBe(200)
+    expect((await res.json<{ data: unknown }>()).data).toEqual([row])
+  })
+
+  it('POST inserts and returns 201 with the row', async () => {
+    const m = setup({ tables: { limit_key_vocab: done(row) } })
+    const res = await post({ slug: 'wire_limit', label: ' Wire limit ', unit: 'usd' })
+    expect(res.status).toBe(201)
+    expect((await res.json<{ data: unknown }>()).data).toEqual(row)
+    expect(m.from).toHaveBeenCalledWith('limit_key_vocab')
+  })
+
+  it('rejects a bad slug and an unknown key with 422, and a duplicate with 409', async () => {
+    setup()
+    expect((await post({ slug: 'Bad Slug', label: 'x', unit: 'usd' })).status).toBe(422)
+    expect((await post({ slug: 'ok', label: 'x', unit: 'usd', extra: 1 })).status).toBe(422)
+    setup({ tables: { limit_key_vocab: done(null, { message: 'duplicate key', code: '23505' }) } })
+    expect((await post({ slug: 'wire_limit', label: 'x', unit: 'usd' })).status).toBe(409)
   })
 })
