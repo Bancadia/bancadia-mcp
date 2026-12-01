@@ -30,7 +30,7 @@ export function isAal2(jwt: string): boolean {
 //                                        (password + TOTP). A password alone is not enough: the Supabase sign-in
 //                                        endpoint is public, so only this check makes a guessed password useless.
 // 401 = no/invalid credential. 403 = valid credential that is not an admin, or an admin without MFA.
-export async function authenticateAdmin(request: Request, env: Env, ctx: ExecutionContext): Promise<AdminAuth> {
+export async function authenticateAdmin(request: Request, env: Env, ctx: Pick<ExecutionContext, 'waitUntil'>): Promise<AdminAuth> {
   const header = request.headers.get('Authorization') ?? ''
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
   if (!token) return DENY_401

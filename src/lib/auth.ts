@@ -18,7 +18,7 @@ export type AuthResult =
 
 // Header absent or empty = anonymous; a present-but-unknown/revoked token is
 // 'invalid' (callers 401 rather than silently downgrading to anonymous).
-export async function authenticate(request: Request, env: Env, ctx: ExecutionContext): Promise<AuthResult> {
+export async function authenticate(request: Request, env: Env, ctx: Pick<ExecutionContext, 'waitUntil'>): Promise<AuthResult> {
   const authHeader = request.headers.get('Authorization')
   if (!authHeader) return { kind: 'anonymous' }
 
