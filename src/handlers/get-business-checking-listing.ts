@@ -26,7 +26,7 @@ type BusinessCheckingDetailRow = BusinessCheckingQueryRow & {
 export async function handleGetBusinessCheckingListing(
   args: Record<string, unknown>,
   env: Env,
-  ctx: ExecutionContext,
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
   meta: QueryMeta
 ): Promise<object[]> {
   const listingSlug = args.listing_slug

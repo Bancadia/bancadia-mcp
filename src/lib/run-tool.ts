@@ -15,7 +15,7 @@ import { handleGetBusinessCheckingListing } from '../handlers/get-business-check
 type ToolHandler = (
   args: Record<string, unknown>,
   env: Env,
-  ctx: ExecutionContext,
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
   meta: QueryMeta
 ) => Promise<object[]>
 
@@ -49,7 +49,7 @@ async function runV2(
   args: Record<string, unknown>,
   meta: QueryMeta,
   env: Env,
-  ctx: ExecutionContext
+  ctx: Pick<ExecutionContext, 'waitUntil'>
 ): Promise<RunToolResult> {
   const reject = (message: string): RunToolResult => {
     ctx.waitUntil(recordQueryEvent(env, meta, args, { status: 'invalid_args', errorMessage: message }))
@@ -112,7 +112,7 @@ export async function runTool(
   args: Record<string, unknown>,
   meta: QueryMeta,
   env: Env,
-  ctx: ExecutionContext
+  ctx: Pick<ExecutionContext, 'waitUntil'>
 ): Promise<RunToolResult> {
   if (V2_TOOL_NAMES.has(name)) return runV2(name, args, meta, env, ctx)
   const invalid = validateArgs(args, TOOLS.find((t) => t.name === name)!.inputSchema)

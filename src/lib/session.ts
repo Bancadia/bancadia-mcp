@@ -48,7 +48,7 @@ export async function getSession(env: Env, sessionId: string): Promise<SessionRe
 // via ctx.waitUntil — a missed refresh just makes the session expire a
 // little earlier than the full window next time, which isn't worth blocking
 // the response for.
-export function touchSession(env: Env, ctx: ExecutionContext, sessionId: string): void {
+export function touchSession(env: Env, ctx: Pick<ExecutionContext, 'waitUntil'>, sessionId: string): void {
   ctx.waitUntil(redisClient(env).expire(sessionKey(sessionId), ttlSeconds(env)))
 }
 
@@ -62,7 +62,7 @@ export async function deleteSession(env: Env, sessionId: string): Promise<void> 
 export async function validateSession(
   request: Request,
   env: Env,
-  ctx: ExecutionContext
+  ctx: Pick<ExecutionContext, 'waitUntil'>
 ): Promise<SessionValidation> {
   const sessionId = request.headers.get(SESSION_HEADER)
   if (!sessionId) {
