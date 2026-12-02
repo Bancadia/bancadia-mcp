@@ -86,6 +86,11 @@ const sourceShape = {
   format: z.enum(['html', 'pdf']).optional(),
   fetch_mode: z.enum(['http', 'browser', 'pdf_vision', 'manual']).optional(),
   is_active: bool.optional(),
+  found_on_url: sn,
+  link_text: sn,
+  freshness_strategy: z.enum(['parent_link', 'in_place', 'manual_monthly']).nullable().optional(),
+  browser_recipe: z.record(z.string(), z.json()).nullable().optional(),
+  last_manual_check_at: z.iso.datetime({ offset: true }).nullable().optional(),
 } satisfies Shape<TablesInsert<'listing_sources'>>
 
 export type Resource = {

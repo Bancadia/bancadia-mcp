@@ -230,6 +230,9 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     const src = (await j(await w('/sources', 'POST', { source_type: 'fee_schedule', url: 'https://example.com/it-fees.pdf', format: 'pdf', fetch_mode: 'manual' }))).data
     expect((await w('/sources', 'POST', { source_type: 'fee_schedule', url: 'https://example.com/it-fees.pdf' })).status).toBe(409)
     expect((await w(`/sources/${src.id}`, 'PUT', { fetch_mode: 'curl' })).status).toBe(422)
+    expect((await w(`/sources/${src.id}`, 'PUT', { freshness_strategy: 'parent_link' })).status).toBe(422)
+    const fresh = (await j(await w(`/sources/${src.id}`, 'PUT', { found_on_url: 'https://example.com/it', freshness_strategy: 'parent_link' }))).data
+    expect(fresh).toMatchObject({ found_on_url: 'https://example.com/it', freshness_strategy: 'parent_link' })
     expect((await w(`/sources/${src.id}`, 'PUT', { is_active: false })).status).toBe(200)
     for (const [path, row] of [['/sources', src], ['/target-segments', seg], ['/fees', fee], ['/plan-tiers', tier], ['/promotions', promo], ['/features', feature]] as const) {
       expect((await w(`${path}/${row.id}`, 'DELETE')).status).toBe(200)
