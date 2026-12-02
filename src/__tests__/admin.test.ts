@@ -327,6 +327,27 @@ describe('sources', () => {
     expect(m.rpc).not.toHaveBeenCalled()
   })
 
+  it('accepts the freshness fields, and rejects a bad strategy, a non-object recipe or an unknown key', async () => {
+    const fresh = {
+      ...body, found_on_url: 'https://example.com/fees', link_text: 'Fee schedule', freshness_strategy: 'parent_link',
+      browser_recipe: { steps: [{ click: 'button' }] }, last_manual_check_at: '2026-12-01T10:00:00Z',
+    }
+    const m = setup({ rpc: done({ id: ROW }) })
+    expect((await call(`/${LISTING}/sources`, { method: 'POST', body: json(fresh) })).status).toBe(201)
+    expect(m.rpc).toHaveBeenLastCalledWith('admin_mutate', expect.objectContaining({ p_payload: fresh }))
+    expect((await call(`/${LISTING}/sources/${ROW}`, { method: 'PUT', body: json({ freshness_strategy: null, browser_recipe: null }) })).status).toBe(200)
+    m.rpc.mockClear()
+    for (const bad of [{ freshness_strategy: 'weekly' }, { browser_recipe: [] }, { browser_recipe: 'x' }, { last_manual_check_at: 'yesterday' }, { extra: 1 }]) {
+      expect((await call(`/${LISTING}/sources`, { method: 'POST', body: json({ ...body, ...bad }) })).status).toBe(422)
+    }
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('parent_link without found_on_url (DB check 23514) is a 422', async () => {
+    setup({ rpc: done(null, { message: 'violates check constraint', code: '23514' }) })
+    expect((await call(`/${LISTING}/sources`, { method: 'POST', body: json({ ...body, freshness_strategy: 'parent_link' }) })).status).toBe(422)
+  })
+
   it('a duplicate (listing, url) is a 409', async () => {
     setup({ rpc: done(null, { message: 'duplicate key value', code: '23505' }) })
     expect((await call(`/${LISTING}/sources`, { method: 'POST', body: json(body) })).status).toBe(409)

@@ -1161,31 +1161,46 @@ export type Database = {
       }
       listing_sources: {
         Row: {
+          browser_recipe: Json | null
           created_at: string
           fetch_mode: string
           format: string
+          found_on_url: string | null
+          freshness_strategy: string | null
           id: string
           is_active: boolean
+          last_manual_check_at: string | null
+          link_text: string | null
           listing_id: string
           source_type: Database["public"]["Enums"]["verification_source_type"]
           url: string
         }
         Insert: {
+          browser_recipe?: Json | null
           created_at?: string
           fetch_mode?: string
           format?: string
+          found_on_url?: string | null
+          freshness_strategy?: string | null
           id?: string
           is_active?: boolean
+          last_manual_check_at?: string | null
+          link_text?: string | null
           listing_id: string
           source_type: Database["public"]["Enums"]["verification_source_type"]
           url: string
         }
         Update: {
+          browser_recipe?: Json | null
           created_at?: string
           fetch_mode?: string
           format?: string
+          found_on_url?: string | null
+          freshness_strategy?: string | null
           id?: string
           is_active?: boolean
+          last_manual_check_at?: string | null
+          link_text?: string | null
           listing_id?: string
           source_type?: Database["public"]["Enums"]["verification_source_type"]
           url?: string
