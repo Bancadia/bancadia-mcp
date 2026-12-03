@@ -16,7 +16,7 @@ const STATES = ['open', 'applied', 'accepted', 'accepted_unsourced', 'rejected_e
 const KINDS = [
   'value_changed', 'unsupported', 'absence_unsourced', 'statement_contradicted', 'slot_order', 'conflict', 'new_item',
   'missing_item', 'better_source', 'source_superseded', 'source_gone', 'source_moved', 'manual_check',
-  'proof_lost', 'proof_missing', 'consistency',
+  'proof_lost', 'proof_missing', 'consistency', 'fee_appeared',
 ] as const
 const REVIEW_COLUMNS =
   'id, listing_id, fact_check_id, run_id, kind, resource, row_id, proposed_call, before_values, evidence, reason, state, ' +
