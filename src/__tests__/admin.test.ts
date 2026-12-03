@@ -244,9 +244,47 @@ describe('validation', () => {
   })
 })
 
+describe('compare-and-set (expect)', () => {
+  const put = (b: unknown) => call(`/${LISTING}/fees/${ROW}`, { method: 'PUT', body: json(b) })
+
+  it('PUT passes expect through as p_expected and keeps it out of the payload', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    expect((await put({ amount: 2, expect: { amount: 1 } })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_mutate', expect.objectContaining({ p_payload: { amount: 2 }, p_expected: { amount: 1 } }))
+  })
+
+  it('P0409 is a 409 carrying the database message', async () => {
+    setup({ rpc: done(null, { message: 'row changed: column amount no longer matches the expected value', code: 'P0409' }) })
+    const res = await put({ amount: 2, expect: { amount: 1 } })
+    expect(res.status).toBe(409)
+    expect((await res.json<{ detail: string }>()).detail).toContain('row changed')
+  })
+
+  it('rejects an expect that is not an object, and unknown field keys next to expect', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    expect((await put({ amount: 2, expect: 5 })).status).toBe(422)
+    expect((await put({ amount: 2, expect: [1] })).status).toBe(422)
+    expect((await put({ id: ROW, expect: { amount: 1 } })).status).toBe(422)
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('never sends p_expected without expect', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    await put({ amount: 2 })
+    await call(`/${LISTING}/fees/${ROW}`, { method: 'DELETE' })
+    for (const [, args] of m.rpc.mock.calls) expect(args).not.toHaveProperty('p_expected')
+  })
+
+  it('DELETE reads expect from an optional JSON body', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    expect((await call(`/${LISTING}/fees/${ROW}`, { method: 'DELETE', body: json({ expect: { amount: 1 } }) })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_mutate', expect.objectContaining({ p_op: 'delete', p_expected: { amount: 1 } }))
+  })
+})
+
 describe('database errors', () => {
   it.each([
-    ['P0002', 404], ['22P02', 422], ['22023', 422], ['23505', 409], ['23503', 422], ['23502', 422],
+    ['P0002', 404], ['P0409', 409], ['22P02', 422], ['22023', 422], ['23505', 409], ['23503', 422], ['23502', 422],
   ])('maps SQLSTATE %s to %i', async (code, status) => {
     setup({ rpc: done(null, { message: 'db says no', code }) })
     const res = await call(`/${LISTING}/fees/${ROW}`, { method: 'PUT', body: json({ amount: 1 }) })
