@@ -257,6 +257,9 @@ function expectedTier(t: Row): Row {
 const mapFee = (f: Row) => ({
   fee_type: f.fee_type,
   amount: f.amount,
+  fee_unit: f.fee_unit,
+  fee_min_amount: f.fee_min_amount,
+  fee_max_amount: f.fee_max_amount,
   amount_description: f.amount_description,
   eligibility_criteria: f.eligibility_criteria,
   tiers: f.tiers,
@@ -264,7 +267,7 @@ const mapFee = (f: Row) => ({
   waiver_condition: f.waiver_condition,
 })
 
-const mapFeature = (f: Row) => ({ category: f.category, description: f.description, value: f.value })
+const mapFeature = (f: Row) => ({ category: f.category, description: f.description, value: f.value, value_unit: f.value_unit })
 
 // fee_types already exposed as flat columns on the listing (wire fees, cash
 // deposit) -- the detail tool must not repeat them under general_fees/tier fees.
@@ -391,8 +394,8 @@ const PLAN_TIER_KEYS = [
   'plan_name', 'sort_order', 'source_url',
 ]
 const PROMOTION_KEYS = ['bonus_amount', 'condition_description', 'expiry_date', 'minimum_deposit', 'promo_url']
-const FEE_KEYS = ['amount', 'amount_description', 'eligibility_criteria', 'fee_type', 'tiers', 'waivable', 'waiver_condition']
-const FEATURE_KEYS = ['category', 'description', 'value']
+const FEE_KEYS = ['amount', 'amount_description', 'eligibility_criteria', 'fee_max_amount', 'fee_min_amount', 'fee_type', 'fee_unit', 'tiers', 'waivable', 'waiver_condition']
+const FEATURE_KEYS = ['category', 'description', 'value', 'value_unit']
 
 describe('query_business_checking: response contract', () => {
   it('every listing exposes exactly the documented keys (top level and nested), with no leaked columns', async () => {

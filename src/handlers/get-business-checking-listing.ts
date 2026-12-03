@@ -105,6 +105,9 @@ function mapFee(f: Database['public']['Tables']['business_deposit_fees']['Row'])
   return {
     fee_type: f.fee_type,
     amount: f.amount,
+    fee_unit: f.fee_unit,
+    fee_min_amount: f.fee_min_amount,
+    fee_max_amount: f.fee_max_amount,
     amount_description: f.amount_description,
     eligibility_criteria: f.eligibility_criteria,
     tiers: f.tiers,
@@ -118,5 +121,6 @@ function mapFeature(f: Database['public']['Tables']['business_deposit_account_fe
     category: f.category,
     description: f.description,
     value: f.value,
+    value_unit: f.value_unit,
   }
 }
