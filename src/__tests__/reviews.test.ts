@@ -47,7 +47,7 @@ function setup(tables: Record<string, Result[]> = {}, rpc: Result = done({}), si
 }
 function one(result: Result, rec: (op: string, args: unknown[]) => void = () => {}) {
   const c: Record<string, unknown> = {}
-  for (const m of ['select', 'eq', 'order', 'update', 'insert', 'limit', 'range', 'or']) c[m] = vi.fn((...a: unknown[]) => (rec(m, a), c))
+  for (const m of ['select', 'eq', 'order', 'update', 'insert', 'limit', 'range', 'or', 'in']) c[m] = vi.fn((...a: unknown[]) => (rec(m, a), c))
   c.maybeSingle = vi.fn().mockResolvedValue(result)
   c.then = (res: (v: Result) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(result).then(res, rej)
   return c
@@ -97,6 +97,35 @@ describe('reads', () => {
     expect(b.meta.next_cursor).toBe(btoa(`${rows[1]!.created_at}|${rows[1]!.id}`))
     expect(m.calls).toContainEqual({ table: 'verification_reviews', op: 'eq', args: ['state', 'open'] })
     expect(m.calls).toContainEqual({ table: 'verification_reviews', op: 'limit', args: [3] })
+  })
+
+  it('list adds the stored row: one query per table, plan name resolved, null when the row is gone', async () => {
+    const PLAN = '55555555-5555-4555-8555-555555555555'
+    const rows = [
+      { ...review({ resource: 'features', row_id: FEE }), listing: null, fact_check: null },
+      { ...review({ id: '2222222b-2222-4222-8222-222222222222', resource: 'features', row_id: '66666666-6666-4666-8666-666666666666' }), listing: null, fact_check: null },
+      { ...review({ id: '2222222c-2222-4222-8222-222222222222', resource: 'sources', row_id: SNAP }), listing: null, fact_check: null },
+    ]
+    const m = setup({
+      verification_reviews: [done(rows)],
+      business_deposit_account_features: [done([{ id: FEE, description: 'RTP: $0; 24/7/365', category: 'payment rails', source_page: 'Help', plan_tier_id: PLAN }])],
+      business_deposit_plan_tiers: [done([{ id: PLAN, plan_name: 'Standard' }])],
+    })
+    const b = await (await call('')).json<{ data: Record<string, unknown>[] }>()
+    expect(b.data[0]!.row).toEqual({ text: 'RTP: $0; 24/7/365', source_page: 'Help', category: 'payment rails', plan_name: 'Standard' })
+    expect(b.data[1]!.row).toBeNull()
+    expect(b.data[2]!.row).toBeNull()
+    expect(m.calls.filter((c) => c.table === 'business_deposit_account_features' && c.op === 'in')).toHaveLength(1)
+  })
+
+  it('a plan-tier review shows the plan name as its text; a failed lookup only drops the row', async () => {
+    const plan = { ...review({ resource: 'plan-tiers', row_id: FEE }), listing: null, fact_check: null }
+    setup({ verification_reviews: [done([plan])], business_deposit_plan_tiers: [done([{ id: FEE, plan_name: 'Plus' }])] })
+    expect((await (await call('')).json<{ data: Record<string, unknown>[] }>()).data[0]!.row).toEqual({ text: 'Plus', source_page: null, category: null, plan_name: 'Plus' })
+    setup({ verification_reviews: [done([plan])], business_deposit_plan_tiers: [done(null, { message: 'boom' })] })
+    const res = await call('')
+    expect(res.status).toBe(200)
+    expect((await res.json<{ data: Record<string, unknown>[] }>()).data[0]!.row).toBeNull()
   })
 
   it.each(['?state=bogus', '?kind=nope', '?listing_id=x', '?limit=0', '?limit=500', '?cursor=@@'])('400 for %s', async (qs) => {

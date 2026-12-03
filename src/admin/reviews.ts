@@ -37,6 +37,50 @@ const flatten = ({ listing, fact_check, ...r }: Row): Row => ({
   ...r, listing_slug: listing?.listing_slug ?? null, product_name: listing?.product_name ?? null, fact_check: fact_check ?? null,
 })
 
+// The stored row a review is about, so the admin card can show its full text. One query per resource table for the
+// whole page (never per review); a failed lookup only drops the decoration, the review itself still loads.
+const ROW_COLUMNS = {
+  fees: { text: 'description', category: 'fee_type' },
+  features: { text: 'description', category: 'category', page: 'source_page' },
+  promotions: { text: 'condition_description' },
+  'plan-tiers': { text: 'plan_name' },
+} as const satisfies Partial<Record<ResourceName, { text: string; category?: string; page?: string }>>
+
+async function attachRows(c: C, reviews: Row[]): Promise<Row[]> {
+  const rowOf = new Map<string, Row>()
+  const planNames = new Map<string, string>()
+  const wanted = (name: string) => [...new Set(reviews.filter((r) => r.resource === name && UUID.test(r.row_id ?? '')).map((r) => r.row_id as string))]
+  for (const name of Object.keys(ROW_COLUMNS) as (keyof typeof ROW_COLUMNS)[]) {
+    const ids = wanted(name)
+    if (!ids.length) continue
+    const cols = ROW_COLUMNS[name] as { text: string; category?: string; page?: string }
+    const hasPlan = name === 'fees' || name === 'features'
+    const select = ['id', cols.text, cols.category, cols.page, hasPlan ? 'plan_tier_id' : undefined].filter(Boolean).join(', ')
+    const { data, error } = await db(c).from(RESOURCES[name].table).select(select).in('id', ids)
+    if (error) { console.error(`admin reviews row lookup failed (table=${RESOURCES[name].table})`, error.message); continue }
+    for (const row of (data ?? []) as unknown as Row[]) rowOf.set(`${name}:${row.id}`, { name, row, cols })
+  }
+  const planIds = new Set<string>()
+  for (const { row } of rowOf.values()) if (row.plan_tier_id) planIds.add(row.plan_tier_id)
+  if (planIds.size) {
+    const { data, error } = await db(c).from(RESOURCES['plan-tiers'].table).select('id, plan_name').in('id', [...planIds])
+    if (error) console.error('admin reviews plan lookup failed', error.message)
+    for (const p of (data ?? []) as unknown as Row[]) planNames.set(p.id, p.plan_name)
+  }
+  return reviews.map((r) => {
+    const hit = rowOf.get(`${r.resource}:${r.row_id}`)
+    if (!hit) return { ...r, row: null }
+    const { name, row, cols } = hit
+    return {
+      ...r,
+      row: {
+        text: row[cols.text] ?? null, source_page: cols.page ? row[cols.page] ?? null : null, category: cols.category ? row[cols.category] ?? null : null,
+        plan_name: name === 'plan-tiers' ? row.plan_name : planNames.get(row.plan_tier_id) ?? null,
+      },
+    }
+  })
+}
+
 const httpUrl = z.url({ protocol: /^https?$/ })
 const decisionSchema = z.strictObject({
   action: z.enum(['apply', 'accept', 'accept_unsourced', 'reject_extraction', 'fix_source', 'mark_checked', 'dismiss']),
@@ -79,7 +123,7 @@ reviews.get('/', async (c) => {
   const page = rows.slice(0, limit)
   const last = page[page.length - 1]
   const next_cursor = rows.length > limit && last ? btoa(`${last.created_at}|${last.id}`) : null
-  return c.json({ data: page.map(flatten), meta: { request_id: c.get('requestId'), next_cursor } })
+  return c.json({ data: await attachRows(c, page.map(flatten)), meta: { request_id: c.get('requestId'), next_cursor } })
 })
 
 const fail2 = (c: C, e: { message: string; code?: string }) => {
@@ -115,7 +159,7 @@ reviews.get('/:id', async (c) => {
   const { data, error } = await db(c).from('verification_reviews').select(`${REVIEW_COLUMNS}, ${EMBEDS}`).eq('id', id).maybeSingle()
   if (error) return fail2(c, error)
   if (!data) return problem(c, 404, 'No such review.')
-  const review = flatten(data as Row)
+  const [review] = await attachRows(c, [flatten(data as Row)]) as [Row]
   let source_text_url: string | null = null
   const snapshotId = review.evidence?.snapshot_id
   if (typeof snapshotId === 'string' && UUID.test(snapshotId)) {
