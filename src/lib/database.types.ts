@@ -7,30 +7,10 @@ export type Json =
   | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -46,6 +26,7 @@ export type Database = {
           token_hash: string
           token_prefix: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -75,6 +56,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -98,6 +80,7 @@ export type Database = {
           minimum_balance_to_earn_apy: number
           term_months: number
         }
+        ComputedFields: never
         Insert: {
           apy: number
           apy_rate_variability?: Database["public"]["Enums"]["apy_rate_variability_enum"]
@@ -172,6 +155,7 @@ export type Database = {
           tax_integration_available: boolean
           virtual_cards_available: boolean
         }
+        ComputedFields: never
         Insert: {
           accounting_integration_available?: boolean
           ach_debit_block_available?: boolean
@@ -278,6 +262,7 @@ export type Database = {
           value: number | null
           value_unit: string | null
         }
+        ComputedFields: never
         Insert: {
           as_of?: string | null
           category: Database["public"]["Enums"]["feature_category_enum"]
@@ -291,7 +276,7 @@ export type Database = {
           source?: string
           source_page?: string | null
           source_url?: string | null
-          tsv?: unknown
+          tsv?: never
           value?: number | null
           value_unit?: string | null
         }
@@ -308,7 +293,7 @@ export type Database = {
           source?: string
           source_page?: string | null
           source_url?: string | null
-          tsv?: unknown
+          tsv?: never
           value?: number | null
           value_unit?: string | null
         }
@@ -344,6 +329,7 @@ export type Database = {
           listing_id: string
           segment: Database["public"]["Enums"]["target_segment_enum"]
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["target_segment_category_enum"]
           created_at?: string
@@ -413,6 +399,7 @@ export type Database = {
           us_based_business_required: boolean
           verification_source: string | null
         }
+        ComputedFields: never
         Insert: {
           affiliate_disclosure?: string | null
           agent_matching_paused?: boolean
@@ -518,6 +505,7 @@ export type Database = {
           integration_slug: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           connection_method?: string | null
           feature_id: string
@@ -574,6 +562,7 @@ export type Database = {
           waivable: boolean
           waiver_condition: string | null
         }
+        ComputedFields: never
         Insert: {
           allowance_period?: string | null
           amount?: number | null
@@ -596,7 +585,7 @@ export type Database = {
           plan_tier_id?: string | null
           source_url?: string | null
           tiers?: Json | null
-          tsv?: unknown
+          tsv?: never
           waivable?: boolean
           waiver_condition?: string | null
         }
@@ -622,7 +611,7 @@ export type Database = {
           plan_tier_id?: string | null
           source_url?: string | null
           tiers?: Json | null
-          tsv?: unknown
+          tsv?: never
           waivable?: boolean
           waiver_condition?: string | null
         }
@@ -659,6 +648,7 @@ export type Database = {
           source_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           apy?: number | null
           apy_condition?: string | null
@@ -710,6 +700,7 @@ export type Database = {
           minimum_deposit: number | null
           promo_url: string | null
         }
+        ComputedFields: never
         Insert: {
           bonus_amount: number
           condition_description: string
@@ -763,6 +754,7 @@ export type Database = {
           promotional_apy_expiry_date: string | null
           promotional_minimum_deposit: number | null
         }
+        ComputedFields: never
         Insert: {
           apy: number
           apy_balance_variation?: Database["public"]["Enums"]["apy_balance_variation_enum"]
@@ -827,6 +819,7 @@ export type Database = {
           token_name: string
           token_prefix: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           developer_id: string
@@ -861,6 +854,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -872,6 +866,101 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      fact_checks: {
+        Row: {
+          decided_at: string | null
+          decided_by: string | null
+          decision: string | null
+          decision_fingerprint: string | null
+          decision_note: string | null
+          entity: string
+          entity_id: string
+          first_checked_at: string
+          found_value: string | null
+          id: string
+          last_checked_at: string
+          last_confirmed_at: string | null
+          last_run_id: string | null
+          listing_id: string
+          quote: string | null
+          slot: string
+          source_sha256: string | null
+          source_snapshot_id: string | null
+          source_url: string | null
+          state: string
+          stored_value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          decision_fingerprint?: string | null
+          decision_note?: string | null
+          entity: string
+          entity_id: string
+          first_checked_at?: string
+          found_value?: string | null
+          id?: string
+          last_checked_at?: string
+          last_confirmed_at?: string | null
+          last_run_id?: string | null
+          listing_id: string
+          quote?: string | null
+          slot: string
+          source_sha256?: string | null
+          source_snapshot_id?: string | null
+          source_url?: string | null
+          state: string
+          stored_value?: string | null
+        }
+        Update: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decision?: string | null
+          decision_fingerprint?: string | null
+          decision_note?: string | null
+          entity?: string
+          entity_id?: string
+          first_checked_at?: string
+          found_value?: string | null
+          id?: string
+          last_checked_at?: string
+          last_confirmed_at?: string | null
+          last_run_id?: string | null
+          listing_id?: string
+          quote?: string | null
+          slot?: string
+          source_sha256?: string | null
+          source_snapshot_id?: string | null
+          source_url?: string | null
+          state?: string
+          stored_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fact_checks_last_run_id_fkey"
+            columns: ["last_run_id"]
+            isOneToOne: false
+            referencedRelation: "verifier_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_checks_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fact_checks_source_snapshot_id_fkey"
+            columns: ["source_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "source_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       go_clicks: {
         Row: {
@@ -905,6 +994,7 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
         }
+        ComputedFields: never
         Insert: {
           attributed_channel?:
             | Database["public"]["Enums"]["attribution_channel_enum"]
@@ -927,14 +1017,14 @@ export type Database = {
           referrer?: string | null
           request_meta?: Json | null
           slug: string
-          src?: string | null
+          src?: never
           traffic_source: Database["public"]["Enums"]["traffic_source_enum"]
           user_agent?: string | null
-          utm_campaign?: string | null
-          utm_content?: string | null
-          utm_medium?: string | null
-          utm_source?: string | null
-          utm_term?: string | null
+          utm_campaign?: never
+          utm_content?: never
+          utm_medium?: never
+          utm_source?: never
+          utm_term?: never
         }
         Update: {
           attributed_channel?:
@@ -958,14 +1048,14 @@ export type Database = {
           referrer?: string | null
           request_meta?: Json | null
           slug?: string
-          src?: string | null
+          src?: never
           traffic_source?: Database["public"]["Enums"]["traffic_source_enum"]
           user_agent?: string | null
-          utm_campaign?: string | null
-          utm_content?: string | null
-          utm_medium?: string | null
-          utm_source?: string | null
-          utm_term?: string | null
+          utm_campaign?: never
+          utm_content?: never
+          utm_medium?: never
+          utm_source?: never
+          utm_term?: never
         }
         Relationships: []
       }
@@ -981,6 +1071,7 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_period_end?: string | null
@@ -1020,6 +1111,7 @@ export type Database = {
           institution_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1055,6 +1147,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -1088,6 +1181,7 @@ export type Database = {
           label: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           aliases?: string[]
           kind: string
@@ -1109,6 +1203,7 @@ export type Database = {
           slug: string
           unit: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           label: string
@@ -1135,6 +1230,7 @@ export type Database = {
           institution_id: string
           listing_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email: string
@@ -1175,6 +1271,7 @@ export type Database = {
           source_type: Database["public"]["Enums"]["verification_source_type"]
           url: string
         }
+        ComputedFields: never
         Insert: {
           browser_recipe?: Json | null
           created_at?: string
@@ -1227,6 +1324,7 @@ export type Database = {
           minimum_balance_to_earn_apy: number
           term_months: number
         }
+        ComputedFields: never
         Insert: {
           apy: number
           apy_rate_variability?: Database["public"]["Enums"]["apy_rate_variability_enum"]
@@ -1278,6 +1376,7 @@ export type Database = {
           per_transaction_fee_after_limit: number | null
           remote_deposit_capture: boolean
         }
+        ComputedFields: never
         Insert: {
           apy?: number | null
           atm_fee_reimbursement?: boolean
@@ -1375,6 +1474,7 @@ export type Database = {
           welcome_bonus_condition: string | null
           welcome_bonus_expiry_date: string | null
         }
+        ComputedFields: never
         Insert: {
           affiliate_disclosure?: string | null
           agent_matching_paused?: boolean
@@ -1498,6 +1598,7 @@ export type Database = {
           waivable: boolean
           waiver_condition: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           amount_description?: string | null
@@ -1553,6 +1654,7 @@ export type Database = {
           promotional_apy_expiry_date: string | null
           promotional_minimum_deposit: number | null
         }
+        ComputedFields: never
         Insert: {
           apy: number
           apy_balance_variation?: Database["public"]["Enums"]["apy_balance_variation_enum"]
@@ -1622,6 +1724,7 @@ export type Database = {
           total_matches: number | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           chat_conversation_id?: string | null
@@ -1677,6 +1780,7 @@ export type Database = {
           request_id: string
           result_rank: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           institution_id?: string | null
@@ -1722,11 +1826,14 @@ export type Database = {
           id: string
           last_modified_hdr: string | null
           normalized_sha256: string | null
+          raw_path: string | null
           raw_sha256: string | null
-          run_id: string
+          run_id: string | null
           source_id: string
           storage_path: string | null
+          verifier_run_id: string | null
         }
+        ComputedFields: never
         Insert: {
           changed?: boolean | null
           content_type?: string | null
@@ -1738,10 +1845,12 @@ export type Database = {
           id?: string
           last_modified_hdr?: string | null
           normalized_sha256?: string | null
+          raw_path?: string | null
           raw_sha256?: string | null
-          run_id: string
+          run_id?: string | null
           source_id: string
           storage_path?: string | null
+          verifier_run_id?: string | null
         }
         Update: {
           changed?: boolean | null
@@ -1754,10 +1863,12 @@ export type Database = {
           id?: string
           last_modified_hdr?: string | null
           normalized_sha256?: string | null
+          raw_path?: string | null
           raw_sha256?: string | null
-          run_id?: string
+          run_id?: string | null
           source_id?: string
           storage_path?: string | null
+          verifier_run_id?: string | null
         }
         Relationships: [
           {
@@ -1774,6 +1885,102 @@ export type Database = {
             referencedRelation: "listing_sources"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "source_snapshots_verifier_run_id_fkey"
+            columns: ["verifier_run_id"]
+            isOneToOne: false
+            referencedRelation: "verifier_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      value_proofs: {
+        Row: {
+          created_at: string
+          entity: string
+          entity_id: string
+          expected: number
+          field: string
+          found: number | null
+          id: string
+          kind: string | null
+          last_seen_at: string | null
+          listing_id: string
+          lost_runs: number
+          quote: string | null
+          snapshot_id: string | null
+          source_id: string | null
+          status: string
+          table_col: string | null
+          table_row: string | null
+          text_version: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entity: string
+          entity_id: string
+          expected: number
+          field: string
+          found?: number | null
+          id?: string
+          kind?: string | null
+          last_seen_at?: string | null
+          listing_id: string
+          lost_runs?: number
+          quote?: string | null
+          snapshot_id?: string | null
+          source_id?: string | null
+          status: string
+          table_col?: string | null
+          table_row?: string | null
+          text_version?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entity?: string
+          entity_id?: string
+          expected?: number
+          field?: string
+          found?: number | null
+          id?: string
+          kind?: string | null
+          last_seen_at?: string | null
+          listing_id?: string
+          lost_runs?: number
+          quote?: string | null
+          snapshot_id?: string | null
+          source_id?: string | null
+          status?: string
+          table_col?: string | null
+          table_row?: string | null
+          text_version?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "value_proofs_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "value_proofs_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "source_snapshots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "value_proofs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "listing_sources"
+            referencedColumns: ["id"]
+          },
         ]
       }
       verifiable_fields: {
@@ -1784,6 +1991,7 @@ export type Database = {
           table_name: string
           value_type: string
         }
+        ComputedFields: never
         Insert: {
           auto_apply?: boolean
           column_name: string
@@ -1825,6 +2033,7 @@ export type Database = {
           table_name: string
           target_row_id: string
         }
+        ComputedFields: never
         Insert: {
           column_name: string
           created_at?: string
@@ -1904,6 +2113,102 @@ export type Database = {
           },
         ]
       }
+      verification_reviews: {
+        Row: {
+          before_values: Json | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          evidence: NonNullable<Json>
+          fact_check_id: string | null
+          fingerprint: string
+          id: string
+          kind: string
+          listing_id: string
+          proof_id: string | null
+          proposed_call: Json | null
+          reason: string
+          resource: string | null
+          row_id: string | null
+          run_id: string | null
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          before_values?: Json | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          evidence?: NonNullable<Json>
+          fact_check_id?: string | null
+          fingerprint: string
+          id?: string
+          kind: string
+          listing_id: string
+          proof_id?: string | null
+          proposed_call?: Json | null
+          reason: string
+          resource?: string | null
+          row_id?: string | null
+          run_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          before_values?: Json | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          evidence?: NonNullable<Json>
+          fact_check_id?: string | null
+          fingerprint?: string
+          id?: string
+          kind?: string
+          listing_id?: string
+          proof_id?: string | null
+          proposed_call?: Json | null
+          reason?: string
+          resource?: string | null
+          row_id?: string | null
+          run_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_reviews_fact_check_id_fkey"
+            columns: ["fact_check_id"]
+            isOneToOne: false
+            referencedRelation: "fact_checks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_reviews_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_reviews_proof_id_fkey"
+            columns: ["proof_id"]
+            isOneToOne: false
+            referencedRelation: "value_proofs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_reviews_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "verifier_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       verification_runs: {
         Row: {
           batch_id: string | null
@@ -1923,6 +2228,7 @@ export type Database = {
           trigger: string
           week: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           cost_usd?: number | null
@@ -1961,6 +2267,52 @@ export type Database = {
         }
         Relationships: []
       }
+      verifier_runs: {
+        Row: {
+          cache_read_tokens: number | null
+          cache_write_tokens: number | null
+          cost_usd: number | null
+          counts: NonNullable<Json>
+          error: string | null
+          finished_at: string | null
+          id: string
+          input_tokens: number | null
+          mode: string
+          output_tokens: number | null
+          started_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          cache_read_tokens?: number | null
+          cache_write_tokens?: number | null
+          cost_usd?: number | null
+          counts?: NonNullable<Json>
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          mode: string
+          output_tokens?: number | null
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          cache_read_tokens?: number | null
+          cache_write_tokens?: number | null
+          cost_usd?: number | null
+          counts?: NonNullable<Json>
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          mode?: string
+          output_tokens?: number | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       fee_consistency_issues: {
@@ -1971,6 +2323,7 @@ export type Database = {
           flat_value: number | null
           listing_slug: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       go_clicks_attributed: {
@@ -2010,6 +2363,7 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "query_events_developer_id_fkey"
@@ -2052,6 +2406,7 @@ export type Database = {
         Args: {
           p_actor_id: string
           p_actor_label: string
+          p_expected?: Json
           p_listing_id: string
           p_op: string
           p_payload: Json
@@ -2075,6 +2430,7 @@ export type Database = {
           p_actor_id: string
           p_actor_label: string
           p_details: Json
+          p_expected?: Json
           p_listing_id: string
         }
         Returns: Json
@@ -2111,8 +2467,14 @@ export type Database = {
         Args: { p_label: string; p_valid: string[]; p_vals: string[] }
         Returns: string[]
       }
-      mcp_checking_default_fields: { Args: never; Returns: string[] }
-      mcp_checking_fields: { Args: never; Returns: string[] }
+      mcp_checking_default_fields: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      mcp_checking_fields: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       mcp_checking_rows_json: {
         Args: {
           p_fields: string[]
@@ -2126,7 +2488,10 @@ export type Database = {
       }
       mcp_fee_json: {
         Args: {
-          f: Database["public"]["Tables"]["business_deposit_fees"]["Row"]
+          f: Omit<
+            Database["public"]["Tables"]["business_deposit_fees"]["Row"],
+            Database["public"]["Tables"]["business_deposit_fees"]["ComputedFields"]
+          >
           p_plan: string
         }
         Returns: Json
@@ -2187,6 +2552,8 @@ export type Database = {
         | "account_management"
         | "platform_integrations"
         | "other"
+        | "treasury_services"
+        | "customer_service"
       fee_type_enum:
         | "monthly_maintenance"
         | "overdraft"
@@ -2208,7 +2575,10 @@ export type Database = {
         | "card_replacement"
         | "foreign_transaction"
         | "other"
-        | "expense_management"
+        | "transaction_fee"
+        | "check_payment"
+        | "same_day_ach"
+        | "instant_transaction"
       fee_unit_enum:
         | "per_wire"
         | "per_100"
@@ -2218,6 +2588,7 @@ export type Database = {
         | "per_item"
         | "per_check"
         | "flat"
+        | "per_hour"
       institution_type_enum:
         | "national_bank"
         | "regional_bank"
@@ -2390,9 +2761,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       amount_status_enum: ["set", "free", "not_published", "not_offered"],
@@ -2431,6 +2799,8 @@ export const Constants = {
         "account_management",
         "platform_integrations",
         "other",
+        "treasury_services",
+        "customer_service",
       ],
       fee_type_enum: [
         "monthly_maintenance",
@@ -2453,7 +2823,10 @@ export const Constants = {
         "card_replacement",
         "foreign_transaction",
         "other",
-        "expense_management",
+        "transaction_fee",
+        "check_payment",
+        "same_day_ach",
+        "instant_transaction",
       ],
       fee_unit_enum: [
         "per_wire",
@@ -2464,6 +2837,7 @@ export const Constants = {
         "per_item",
         "per_check",
         "flat",
+        "per_hour",
       ],
       institution_type_enum: [
         "national_bank",
@@ -2519,4 +2893,3 @@ export const Constants = {
     },
   },
 } as const
-

@@ -177,6 +177,35 @@ describe('decisions', () => {
     expect(updates(m.calls, 'verification_reviews')[0]).toMatchObject({ state: 'applied', decision_note: 'ok', decided_by: ADMIN.email })
   })
 
+  it('apply: a details proposed call goes through admin_update_details with expect keyed by table', async () => {
+    const call = { method: 'PUT', path: `/v1/listings/${LISTING}/details`, body: { account: { product_name: 'New' } }, expect: { account: { product_name: 'Old' } } }
+    const m = setup({ verification_reviews: [done(review({ kind: 'consistency', resource: null, row_id: null, proposed_call: call })), decided] }, done({}))
+    expect((await decide('apply')).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_update_details', {
+      p_listing_id: LISTING, p_accounts: { product_name: 'New' }, p_details: {},
+      p_expected: { business_deposit_accounts: { product_name: 'Old' }, business_checking_details: undefined },
+      p_actor_id: ADMIN.id, p_actor_label: ADMIN.email,
+    })
+    expect(updates(m.calls, 'verification_reviews')[0]).toMatchObject({ state: 'applied' })
+  })
+
+  it('apply: details P0409 is a 409 (review stays open), a bad body or expect is a 422', async () => {
+    const call = { method: 'PUT', path: `/v1/listings/${LISTING}/details`, body: { account: { product_name: 'New' } }, expect: { account: { product_name: 'Old' } } }
+    setup({ verification_reviews: [done(review({ proposed_call: call }))] }, done(null, { message: 'row changed: column x', code: 'P0409' }))
+    expect((await decide('apply')).status).toBe(409)
+    setup({ verification_reviews: [done(review({ proposed_call: { ...call, body: { account: { listing_status: 'active' } } } }))] })
+    expect((await decide('apply')).status).toBe(422)
+    setup({ verification_reviews: [done(review({ proposed_call: { ...call, expect: { account: 5 } } }))] })
+    expect((await decide('apply')).status).toBe(422)
+  })
+
+  it.each(['proof_lost', 'proof_missing', 'consistency'])('%s is listable and dismissable', async (kind) => {
+    setup({ verification_reviews: [done([review({ kind })])] })
+    expect((await call(`?kind=${kind}`)).status).toBe(200)
+    setup({ verification_reviews: [done(review({ kind, evidence: {} })), decided] })
+    expect((await decide('dismiss')).status).toBe(200)
+  })
+
   it('apply: P0409 is a 409 and the review stays open', async () => {
     const m = setup({ verification_reviews: [done(review({ proposed_call: FEE_CALL }))] }, done(null, { message: 'stale', code: 'P0409' }))
     expect((await decide('apply')).status).toBe(409)

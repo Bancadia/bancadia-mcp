@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Json } from '../lib/database.types'
 import { problem } from '../rest/problem'
-import { UUID, adminApp, db, dbFail, body, mutate, ok, type C } from './base'
+import { UUID, adminApp, db, dbFail, body, detailsExpectSchema, mutate, ok, updateDetails, type C } from './base'
 import {
   ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INTEGRATION_COLUMNS, RESOURCES, columnsOf, createSchema,
   detailsSchema, enumValueSchema, limitKeySchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
@@ -17,7 +17,7 @@ const expectSchema = z.record(z.string(), z.json()).optional()
 // PUT/DELETE on child rows: an optional top-level `expect` ({column: stored value}) is split off before the field
 // schema runs (so unknown field keys are still rejected) and becomes admin_mutate's compare-and-set p_expected.
 // An empty body is allowed (DELETE has never required one).
-async function bodyExpect<S extends z.ZodType>(c: C, schema: S, allowEmpty = false): Promise<{ data: z.infer<S>; expect?: Json } | { res: Response }> {
+async function bodyExpect<S extends z.ZodType>(c: C, schema: S, allowEmpty = false, expSchema: z.ZodType = expectSchema): Promise<{ data: z.infer<S>; expect?: Json } | { res: Response }> {
   const text = await c.req.text()
   if (allowEmpty && !text.trim()) return { data: schema.parse({}) }
   let raw: unknown
@@ -29,7 +29,7 @@ async function bodyExpect<S extends z.ZodType>(c: C, schema: S, allowEmpty = fal
   // a non-object body has no `expect`; the field schema rejects it below
   const isObject = !!raw && typeof raw === 'object' && !Array.isArray(raw)
   const { expect, ...rest } = isObject ? (raw as Record<string, unknown>) : ({} as Record<string, unknown>)
-  const parsedExpect = expectSchema.safeParse(expect)
+  const parsedExpect = expSchema.safeParse(expect)
   if (!parsedExpect.success) return { res: problem(c, 422, `expect: ${parsedExpect.error.issues.map((i) => i.message).join('; ')}`) }
   const parsed = schema.safeParse(isObject ? rest : raw)
   if (!parsed.success) {
@@ -168,15 +168,9 @@ admin.get('/:id/details', withListing(async (c, id) => {
 }))
 
 admin.put('/:id/details', withListing(async (c, id) => {
-  const parsed = await body(c, detailsSchema)
+  const parsed = await bodyExpect(c, detailsSchema, false, detailsExpectSchema)
   if ('res' in parsed) return parsed.res
-  const { data, error } = await db(c).rpc('admin_update_details', {
-    p_listing_id: id,
-    p_accounts: (parsed.data.account ?? {}) as Json,
-    p_details: (parsed.data.checking ?? {}) as Json,
-    p_actor_id: c.get('actor').id,
-    p_actor_label: c.get('actor').label,
-  })
+  const { data, error } = await updateDetails(c, id, parsed.data, parsed.expect as Parameters<typeof updateDetails>[3])
   if (error) return dbFail(c, error)
   const r = data as Record<string, Record<string, unknown>>
   return ok(c, { account: pick(r.business_deposit_accounts, ACCOUNT_COLUMNS), checking: pick(r.business_checking_details, CHECKING_COLUMNS) })
