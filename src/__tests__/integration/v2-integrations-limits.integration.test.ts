@@ -129,7 +129,7 @@ describe('v2 min_limits', () => {
   it('pinned values: Found 20 (all plans), Relay 50 (Scale), Bluevine 50 (Premier), Mercury 100', async () => {
     const d = await list({ min_limits: { sub_accounts: 12 } })
     const ml = (s: string) => d.rows.find((r: any) => r.listing_slug === s).matched_limits[0]
-    expect(ml(K.found)).toMatchObject({ key: 'sub_accounts', value: 20, plan: 'all plans' })
+    expect(ml(K.found)).toMatchObject({ key: 'sub_accounts', value: 20, unit: 'count', plan: 'all plans' })
     expect(ml(K.relay)).toMatchObject({ value: 50, plan: 'Scale' })
     expect(ml(K.bluevine)).toMatchObject({ value: 50, plan: 'Premier' })
     expect(ml(K.mercury).value).toBe(100)
@@ -163,7 +163,7 @@ describe('v2 min_limits', () => {
   it('pinned: Ramp RTP send cap is 350000 (all plans); one dollar above excludes it', async () => {
     const d = await list({ min_limits: { rtp_send_limit_usd: 350000 } })
     const ramp = d.rows.find((r: any) => r.listing_slug === 'ramp-business-checking')
-    expect(ramp.matched_limits[0]).toMatchObject({ key: 'rtp_send_limit_usd', value: 350000, plan: 'all plans' })
+    expect(ramp.matched_limits[0]).toMatchObject({ key: 'rtp_send_limit_usd', value: 350000, unit: 'usd', plan: 'all plans' })
     expect(slugs(await list({ min_limits: { rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
   })
 
