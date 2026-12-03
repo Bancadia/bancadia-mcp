@@ -144,6 +144,9 @@ const sampleListing = {
     {
       fee_type: 'overdraft',
       amount: 35,
+      fee_unit: 'per_transaction',
+      fee_min_amount: null,
+      fee_max_amount: null,
       amount_description: null,
       eligibility_criteria: null,
       tiers: null,
@@ -164,6 +167,9 @@ const sampleListing = {
     {
       fee_type: 'excess_transaction',
       amount: 25,
+      fee_unit: 'percent',
+      fee_min_amount: 1,
+      fee_max_amount: 50,
       amount_description: null,
       eligibility_criteria: null,
       tiers: null,
@@ -184,6 +190,7 @@ const sampleListing = {
       category: 'cash_handling',
       description: 'Free cash deposits up to $2,000/mo',
       value: 2000,
+      value_unit: 'usd',
       sort_order: 1,
       plan_tier_id: null,
     },
@@ -191,6 +198,7 @@ const sampleListing = {
       category: 'account_management',
       description: 'Maximum number of sub-accounts included with this plan.',
       value: 3,
+      value_unit: 'count',
       sort_order: 3,
       plan_tier_id: 'tier-standard',
     },
@@ -198,6 +206,7 @@ const sampleListing = {
       category: 'account_management',
       description: 'Maximum number of sub-accounts included with this plan.',
       value: 10,
+      value_unit: 'count',
       sort_order: 3,
       plan_tier_id: 'tier-premier',
     },
@@ -254,6 +263,8 @@ describe('get_business_checking_listing handler', () => {
     expect(item.general_fees).toHaveLength(1)
     expect(item.general_fees[0].fee_type).toBe('overdraft')
     expect(item.general_fees[0].amount).toBe(35)
+    expect(item.general_fees[0].fee_unit).toBe('per_transaction')
+    expect(item.general_features[0].value_unit).toBe('usd')
     expect(item.general_fees.some((f: { fee_type: string }) => f.fee_type === 'wire_domestic_outgoing')).toBe(false)
 
     // sorted by sort_order, tier-scoped features excluded
@@ -266,17 +277,17 @@ describe('get_business_checking_listing handler', () => {
     expect(item.plan_tiers[0].plan_name).toBe('Standard')
     expect(item.plan_tiers[0].id).toBeUndefined()
     expect(item.plan_tiers[0].features).toEqual([
-      { category: 'account_management', description: 'Maximum number of sub-accounts included with this plan.', value: 3 },
+      { category: 'account_management', description: 'Maximum number of sub-accounts included with this plan.', value: 3, value_unit: 'count' },
     ])
     expect(item.plan_tiers[0].fees).toEqual([])
 
     expect(item.plan_tiers[1].plan_name).toBe('Premier')
     expect(item.plan_tiers[1].features).toEqual([
-      { category: 'account_management', description: 'Maximum number of sub-accounts included with this plan.', value: 10 },
+      { category: 'account_management', description: 'Maximum number of sub-accounts included with this plan.', value: 10, value_unit: 'count' },
     ])
     expect(item.plan_tiers[1].fees).toHaveLength(1)
     expect(item.plan_tiers[1].fees[0].fee_type).toBe('excess_transaction')
-    expect(item.plan_tiers[1].fees[0].amount).toBe(25)
+    expect(item.plan_tiers[1].fees[0]).toMatchObject({ amount: 25, fee_unit: 'percent', fee_min_amount: 1, fee_max_amount: 50 })
 
     // promotions returned and mapped
     expect(item.promotions).toHaveLength(1)
