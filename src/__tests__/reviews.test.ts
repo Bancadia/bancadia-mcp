@@ -13,6 +13,7 @@ vi.mock('@upstash/ratelimit', () => {
 vi.mock('../lib/supabase', () => ({ createSupabaseClient: vi.fn() }))
 
 import app from '../index'
+import { docKey } from '../admin/reviews'
 import { createSupabaseClient } from '../lib/supabase'
 
 const LISTING = '11111111-1111-4111-8111-111111111111'
@@ -209,12 +210,22 @@ describe('decisions', () => {
 
   it('fix_source uses promo_url for promotions and skips creating a source that exists', async () => {
     const m = setup(
-      { business_deposit_promotions: [done({ promo_url: null })], listing_sources: [done([{ id: 's' }])], verification_reviews: [done(review({ resource: 'promotions' })), decided] },
+      { business_deposit_promotions: [done({ promo_url: null })], listing_sources: [done([{ id: 's', url: 'https://bank.example/promo' }])], verification_reviews: [done(review({ resource: 'promotions' })), decided] },
       done({ id: FEE })
     )
     expect((await decide('fix_source', { source_url: 'https://bank.example/promo' })).status).toBe(200)
     expect(m.rpc).toHaveBeenCalledTimes(1)
     expect(m.rpc).toHaveBeenCalledWith('admin_mutate', expect.objectContaining({ p_payload: { promo_url: 'https://bank.example/promo' }, p_expected: { promo_url: null } }))
+  })
+
+  it('fix_source reuses an existing source that differs only cosmetically', async () => {
+    const m = setup(
+      { business_deposit_fees: [done({ source_url: 'https://old.example/p' })], listing_sources: [done([{ id: 's', url: 'https://bank.com/fees/' }])], verification_reviews: [done(review()), decided] },
+      done({ id: FEE })
+    )
+    expect((await decide('fix_source', { source_url: 'https://bank.com/fees#x' })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledTimes(1)
+    expect(m.rpc).toHaveBeenCalledWith('admin_mutate', expect.objectContaining({ p_table: 'business_deposit_fees', p_payload: { source_url: 'https://bank.com/fees/' } }))
   })
 
   it('fix_source on a source_moved review defaults to the proposed url and updates the source row', async () => {
@@ -295,4 +306,17 @@ describe('bulk', () => {
     expect((await bulk({ kind: 'bogus' })).status).toBe(422)
     expect((await bulk({ extra: 1 })).status).toBe(422)
   })
+})
+
+describe('docKey', () => {
+  it.each([
+    ['https://bank.com/fees/', 'https://bank.com/fees'],
+    ['https://bank.com/fees#x', 'https://bank.com/fees'],
+    ['https://www.bank.com/fees', 'https://bank.com/fees'],
+    ['HTTPS://BANK.com/Fees', 'https://bank.com/Fees'],
+    ['https://bank.com:443/fees', 'https://bank.com/fees'],
+    ['https://bank.com/', 'https://bank.com/'],
+    ['https://bank.com/fees?a=1', 'https://bank.com/fees?a=1'],
+  ])('%s -> %s', (a, b) => expect(docKey(a)).toBe(b))
+  it('keeps different queries apart', () => expect(docKey('https://bank.com/f?a=1')).not.toBe(docKey('https://bank.com/f?a=2')))
 })

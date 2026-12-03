@@ -178,6 +178,14 @@ async function applyCall(c: C, r: Row): Promise<Fail | null> {
   return error ? fromDb(error) : null
 }
 
+// Same document despite cosmetic differences. The URL parser already lowercases scheme and host and drops default ports.
+// The query stays: it can select a different document.
+export function docKey(raw: string): string {
+  const u = new URL(raw)
+  const path = u.pathname.length > 1 && u.pathname.endsWith('/') ? u.pathname.slice(0, -1) : u.pathname
+  return `${u.protocol}//${u.host.replace(/^www\./, '')}${path}${u.search}`
+}
+
 async function fixSource(c: C, r: Row, input: string | undefined): Promise<Fail | null> {
   const ev = r.evidence ?? {}
   const proposed = r.proposed_call?.body ?? {}
@@ -192,12 +200,18 @@ async function fixSource(c: C, r: Row, input: string | undefined): Promise<Fail 
   const cur = await db(c).from(res.table).select(col).eq('id', rowId).eq('listing_id', r.listing_id).maybeSingle()
   if (cur.error) return fromDb(cur.error)
   if (!cur.data) return fail(409, 'The row no longer exists.')
-  const upd = await mutate(c, 'update', res.table, r.listing_id, rowId, { [col]: url.data }, { [col]: (cur.data as Row)[col] ?? null })
+  let target = url.data
+  let known = false
+  if (!onSource) {
+    const have = await db(c).from('listing_sources').select('id, url').eq('listing_id', r.listing_id)
+    if (have.error) return fromDb(have.error)
+    const key = docKey(url.data)
+    const match = (have.data as Row[] | null)?.find((s) => { try { return docKey(s.url) === key } catch { return false } })
+    if (match) { target = match.url; known = true }
+  }
+  const upd = await mutate(c, 'update', res.table, r.listing_id, rowId, { [col]: target }, { [col]: (cur.data as Row)[col] ?? null })
   if (upd.error) return fromDb(upd.error)
-  if (onSource) return null
-  const have = await db(c).from('listing_sources').select('id').eq('listing_id', r.listing_id).eq('url', url.data).limit(1)
-  if (have.error) return fromDb(have.error)
-  if (have.data?.length) return null
+  if (onSource || known) return null
   const pdf = /\.pdf$/i.test(new URL(url.data).pathname)
   const created = await mutate(c, 'create', 'listing_sources', r.listing_id, '', {
     source_type: pdf ? 'disclosure' : 'product_page', url: url.data, format: pdf ? 'pdf' : 'html', fetch_mode: 'http',
