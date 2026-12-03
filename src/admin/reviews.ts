@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { Json } from '../lib/database.types'
 import { problem, type ProblemStatus } from '../rest/problem'
-import { DB_STATUS, UUID, adminApp, body, db, detailsExpectSchema, mutate, updateDetails, type C } from './base'
+import { DB_STATUS, UUID, adminApp, body, db, detailsExpectSchema, mutate, ok, updateDetails, type C } from './base'
+import { verifierProblem, type VerifierRun } from './verifier-health'
 import { RESOURCES, createSchema, detailsSchema, updateSchema, type ResourceName } from './resources'
 
 // Verifier review queue, mounted at /v1/reviews (src/index.ts): same middleware as /v1/listings (./base.ts).
@@ -131,6 +132,21 @@ const fail2 = (c: C, e: { message: string; code?: string }) => {
   const f = fromDb(e)
   return problem(c, f.status, f.detail)
 }
+
+// Is the weekly verifier alive? Before /:id so "health" is never read as a review id.
+reviews.get('/health', async (c) => {
+  const { data, error } = await db(c).from('verifier_runs')
+    .select('id, status, started_at, finished_at, cost_usd, error, counts').order('started_at', { ascending: false }).limit(20)
+  if (error) return fail2(c, error)
+  const runs = (data ?? []) as (VerifierRun & Row)[]
+  const v = verifierProblem(runs, Date.now())
+  const r = runs[0]
+  const opened = Object.values((r?.counts?.reviews_by_kind ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0)
+  return ok(c, {
+    ok: v.reason === null, ...(v.reason ? { reason: v.reason } : {}), last_done_at: v.lastDoneAt,
+    last_run: r ? { status: r.status, started_at: r.started_at, finished_at: r.finished_at, cost_usd: r.cost_usd, reviews_opened: opened } : null,
+  })
+})
 
 reviews.get('/counts', async (c) => {
   // PostgREST caps a response at 1000 rows: page through the open queue.

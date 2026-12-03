@@ -147,6 +147,19 @@ describe('reads', () => {
     })
   })
 
+  it('health: ok with the newest run and cards opened; failed run gives a reason; no auth is 401', async () => {
+    const t = new Date().toISOString()
+    setup({ verifier_runs: [done([{ id: 'r', status: 'done', started_at: t, finished_at: t, cost_usd: 1.5, error: null, counts: { reviews_by_kind: { unsupported: 2, conflict: 1 } } }])] })
+    const b = await (await call('/health')).json<{ data: unknown }>()
+    expect(b.data).toEqual({ ok: true, last_done_at: t, last_run: { status: 'done', started_at: t, finished_at: t, cost_usd: 1.5, reviews_opened: 3 } })
+    setup({ verifier_runs: [done([{ id: 'r', status: 'failed', started_at: t, finished_at: t, cost_usd: null, error: 'boom', counts: {} }])] })
+    const f = await (await call('/health')).json<{ data: { ok: boolean; reason: string } }>()
+    expect([f.data.ok, f.data.reason]).toEqual([false, 'last run failed: boom'])
+    setup({ verifier_runs: [done([])] })
+    expect(((await (await call('/health')).json()) as { data: { last_run: unknown } }).data.last_run).toBeNull()
+    expect((await call('/health', { auth: null })).status).toBe(401)
+  })
+
   it('detail adds a 10 minute signed URL for the snapshot text', async () => {
     const m = setup({
       verification_reviews: [done({ ...review({ evidence: { snapshot_id: SNAP } }), listing: null, fact_check: null })],
