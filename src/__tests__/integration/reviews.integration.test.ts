@@ -65,6 +65,11 @@ describe('review queue reads (real schema: every selected column and embed must 
     expect((await api(`/${crypto.randomUUID()}`)).status).toBe(404)
   })
 
+  it.each(['proof_lost', 'proof_missing', 'consistency'])('filters by the %s kind', async (kind) => {
+    const res = await api(`?state=all&limit=1&kind=${kind}`)
+    expect(res.status, await res.clone().text()).toBe(200)
+  })
+
   it('a read token cannot decide', async () => {
     const res = await api(`/${crypto.randomUUID()}/decision`, { method: 'POST', body: JSON.stringify({ action: 'dismiss' }) })
     expect(res.status).toBe(403)

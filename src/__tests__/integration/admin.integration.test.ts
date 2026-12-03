@@ -208,6 +208,17 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     expect((await audits()).map((r) => r.action).sort()).toEqual(['created', 'deleted', 'updated'])
   })
 
+  it('details expect: a matching value writes, a stale one is a 409 naming the column and writes nothing', async () => {
+    // an account-only PUT on a listing without a checking row is a 404 (db: admin_update_details only inserts it for a non-empty details)
+    const first = await w('/details', 'PUT', { account: { product_name: 'IT Admin 2' }, checking: { free_transactions_per_month: 3 }, expect: { account: { product_name: 'IT Admin' } } })
+    expect(first.status, await first.clone().text()).toBe(200)
+    const stale = await w('/details', 'PUT', { account: { product_name: 'IT Admin 3' }, checking: { free_transactions_per_month: 4 }, expect: { account: { product_name: 'IT Admin' } } })
+    expect(stale.status).toBe(409)
+    expect((await j(stale)).detail).toContain('product_name')
+    expect((await db.from('business_deposit_accounts').select('product_name').eq('id', id).single()).data!.product_name).toBe('IT Admin 2')
+    expect((await w('/details', 'PUT', { account: { product_name: 'x' }, expect: { account: { not_a_column: 1 } } })).status).toBe(422)
+  })
+
   it('expect is compare-and-set: a matching value writes, a stale one is a 409 and writes nothing', async () => {
     const fee = (await j(await w('/fees', 'POST', { fee_type: 'other', description: 'cas fee', amount: 10 }))).data
     expect((await w(`/fees/${fee.id}`, 'PUT', { amount: 11, expect: { amount: 10 } })).status).toBe(200)

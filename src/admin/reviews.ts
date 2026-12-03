@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import type { Json } from '../lib/database.types'
 import { problem, type ProblemStatus } from '../rest/problem'
-import { DB_STATUS, UUID, adminApp, body, db, mutate, type C } from './base'
-import { RESOURCES, createSchema, updateSchema, type ResourceName } from './resources'
+import { DB_STATUS, UUID, adminApp, body, db, detailsExpectSchema, mutate, updateDetails, type C } from './base'
+import { RESOURCES, createSchema, detailsSchema, updateSchema, type ResourceName } from './resources'
 
 // Verifier review queue, mounted at /v1/reviews (src/index.ts): same middleware as /v1/listings (./base.ts).
 // Decisions are the only writes here; listing data changes go through admin_mutate like the listings routes, so
@@ -16,6 +16,7 @@ const STATES = ['open', 'applied', 'accepted', 'accepted_unsourced', 'rejected_e
 const KINDS = [
   'value_changed', 'unsupported', 'absence_unsourced', 'statement_contradicted', 'slot_order', 'conflict', 'new_item',
   'missing_item', 'better_source', 'source_superseded', 'source_gone', 'source_moved', 'manual_check',
+  'proof_lost', 'proof_missing', 'consistency',
 ] as const
 const REVIEW_COLUMNS =
   'id, listing_id, fact_check_id, run_id, kind, resource, row_id, proposed_call, before_values, evidence, reason, state, ' +
@@ -206,9 +207,21 @@ const callSchema = z.object({
 const CALL_PATH = /^\/v1\/listings\/([0-9a-f-]{36})\/([a-z-]+)(?:\/([0-9a-f-]{36}))?$/i
 const OPS = { POST: 'create', PUT: 'update', DELETE: 'delete' } as const
 
+// Account-level fields: same strict schemas and compare-and-set as PUT /v1/listings/{id}/details.
+async function applyDetails(c: C, r: Row, call: z.infer<typeof callSchema>): Promise<Fail | null> {
+  const parsed = detailsSchema.safeParse(call.body ?? {})
+  const expect = detailsExpectSchema.safeParse(call.expect)
+  if (!parsed.success || !expect.success) {
+    return fail(422, [...(parsed.success ? [] : parsed.error.issues), ...(expect.success ? [] : expect.error.issues)].map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '))
+  }
+  const { error } = await updateDetails(c, r.listing_id, parsed.data, expect.data)
+  return error ? fromDb(error) : null
+}
+
 // Same path as the listings routes: strict body schema, then admin_mutate with `expect` as p_expected.
 async function applyCall(c: C, r: Row): Promise<Fail | null> {
   const call = callSchema.safeParse(r.proposed_call)
+  if (call.success && call.data.method === 'PUT' && call.data.path.toLowerCase() === `/v1/listings/${r.listing_id}/details`.toLowerCase()) return applyDetails(c, r, call.data)
   const m = call.success ? CALL_PATH.exec(call.data.path) : null
   const name = m?.[2] as ResourceName | undefined
   if (!call.success || !m || !name || !(name in RESOURCES) || m[1] !== r.listing_id) return fail(422, 'The proposed call is not a supported listing sub-resource call.')

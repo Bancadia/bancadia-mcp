@@ -244,6 +244,41 @@ describe('validation', () => {
   })
 })
 
+describe('details compare-and-set (expect)', () => {
+  const put = (b: unknown) => call(`/${LISTING}/details`, { method: 'PUT', body: json(b) })
+  const EXPECT = { account: { product_name: 'Old' }, checking: { rtp_supported: false } }
+
+  it('expect is keyed by table for p_expected and stays out of the payloads', async () => {
+    const m = setup({ rpc: done({ business_deposit_accounts: { id: LISTING }, business_checking_details: null }) })
+    expect((await put({ account: { product_name: 'N' }, checking: { rtp_supported: true }, expect: EXPECT })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_update_details', expect.objectContaining({
+      p_accounts: { product_name: 'N' }, p_details: { rtp_supported: true },
+      p_expected: { business_deposit_accounts: { product_name: 'Old' }, business_checking_details: { rtp_supported: false } },
+    }))
+  })
+
+  it('mismatch is a 409 naming the column', async () => {
+    setup({ rpc: done(null, { message: 'row changed: column business_deposit_accounts.product_name no longer matches the expected value', code: 'P0409' }) })
+    const res = await put({ account: { product_name: 'N' }, expect: EXPECT })
+    expect(res.status).toBe(409)
+    expect((await res.json<{ detail: string }>()).detail).toContain('product_name')
+  })
+
+  it.each([{ expect: 'x' }, { expect: { nope: {} } }, { expect: { account: 1 } }])('bad expect %j is a 422 before the database', async (b) => {
+    const m = setup()
+    expect((await put({ account: { product_name: 'N' }, ...b })).status).toBe(422)
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('unknown field keys are still rejected, and no expect sends no p_expected', async () => {
+    const m = setup({ rpc: done({}) })
+    expect((await put({ account: { product_name: 'N' }, bogus: 1, expect: EXPECT })).status).toBe(422)
+    expect(m.rpc).not.toHaveBeenCalled()
+    expect((await put({ account: { product_name: 'N' } })).status).toBe(200)
+    expect(m.rpc.mock.calls[0][1]).not.toHaveProperty('p_expected')
+  })
+})
+
 describe('compare-and-set (expect)', () => {
   const put = (b: unknown) => call(`/${LISTING}/fees/${ROW}`, { method: 'PUT', body: json(b) })
 

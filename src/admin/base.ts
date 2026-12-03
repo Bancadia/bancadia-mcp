@@ -118,3 +118,20 @@ export const mutate = (c: C, op: 'create' | 'update' | 'delete', table: string, 
     p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
   })
 
+
+// PUT /details compare-and-set: {account?: {col: val}, checking?: {col: val}}, the same naming as the body; the
+// database function (migration 113) keys it by table name.
+export const detailsExpectSchema = z.strictObject({
+  account: z.record(z.string(), z.json()).optional(),
+  checking: z.record(z.string(), z.json()).optional(),
+}).optional()
+
+export const updateDetails = (c: C, listingId: string, data: { account?: object; checking?: object }, expect?: { account?: object; checking?: object }) =>
+  db(c).rpc('admin_update_details', {
+    p_listing_id: listingId,
+    p_accounts: (data.account ?? {}) as Json,
+    p_details: (data.checking ?? {}) as Json,
+    p_actor_id: c.get('actor').id,
+    p_actor_label: c.get('actor').label,
+    ...(expect === undefined ? {} : { p_expected: { business_deposit_accounts: expect.account, business_checking_details: expect.checking } as Json }),
+  })
