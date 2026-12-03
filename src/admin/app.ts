@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { z } from 'zod'
+import { z } from 'zod'
 import type { Env } from '../types'
 import type { Json } from '../lib/database.types'
 import { createSupabaseClient } from '../lib/supabase'
@@ -85,7 +85,7 @@ const ok = (c: C, data: unknown, status: 200 | 201 = 200) =>
   c.json({ data, meta: { request_id: c.get('requestId') } }, status)
 
 const DB_STATUS: Record<string, ProblemStatus> = {
-  P0002: 404, '23505': 409, '23503': 422, '23502': 422, '23514': 422, '22023': 422, '22P02': 422, '22003': 422, '22007': 422,
+  P0002: 404, '23505': 409, P0409: 409, '23503': 422, '23502': 422, '23514': 422, '22023': 422, '22P02': 422, '22003': 422, '22007': 422,
 }
 // The messages of these SQLSTATEs describe the caller's input (the 22023/P0002 ones are written by us); anything
 // else is an internal error and gets a fixed message.
@@ -111,14 +111,41 @@ async function body<S extends z.ZodType>(c: C, schema: S): Promise<{ data: z.inf
   return { data: parsed.data }
 }
 
+const expectSchema = z.record(z.string(), z.json()).optional()
+
+// PUT/DELETE on child rows: an optional top-level `expect` ({column: stored value}) is split off before the field
+// schema runs (so unknown field keys are still rejected) and becomes admin_mutate's compare-and-set p_expected.
+// An empty body is allowed (DELETE has never required one).
+async function bodyExpect<S extends z.ZodType>(c: C, schema: S, allowEmpty = false): Promise<{ data: z.infer<S>; expect?: Json } | { res: Response }> {
+  const text = await c.req.text()
+  if (allowEmpty && !text.trim()) return { data: schema.parse({}) }
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return { res: problem(c, 400, 'Request body must be valid JSON.') }
+  }
+  // a non-object body has no `expect`; the field schema rejects it below
+  const isObject = !!raw && typeof raw === 'object' && !Array.isArray(raw)
+  const { expect, ...rest } = isObject ? (raw as Record<string, unknown>) : ({} as Record<string, unknown>)
+  const parsedExpect = expectSchema.safeParse(expect)
+  if (!parsedExpect.success) return { res: problem(c, 422, `expect: ${parsedExpect.error.issues.map((i) => i.message).join('; ')}`) }
+  const parsed = schema.safeParse(isObject ? rest : raw)
+  if (!parsed.success) {
+    return { res: problem(c, 422, parsed.error.issues.map((i) => `${i.path.join('.') || 'body'}: ${i.message}`).join('; ')) }
+  }
+  return { data: parsed.data, expect: parsedExpect.data as Json | undefined }
+}
+
 const withListing = (fn: (c: C, id: string) => Promise<Response>) => (c: C) => {
   const id = c.req.param('id') ?? ''
   return UUID.test(id) ? fn(c, id) : Promise.resolve(problem(c, 400, 'listing_id must be a UUID.'))
 }
 
-const mutate = (c: C, op: 'create' | 'update' | 'delete', table: string, listingId: string, rowId: string, payload: Json) =>
+const mutate = (c: C, op: 'create' | 'update' | 'delete', table: string, listingId: string, rowId: string, payload: Json, expect?: Json) =>
   db(c).rpc('admin_mutate', {
     p_op: op, p_table: table, p_listing_id: listingId, p_row_id: rowId, p_payload: payload,
+    ...(expect === undefined ? {} : { p_expected: expect }),
     p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
   })
 
@@ -292,14 +319,16 @@ for (const name of Object.keys(RESOURCES) as ResourceName[]) {
   }))
 
   admin.put(`/:id/${name}/:row_id`, withListing(async (c, id) => {
-    const parsed = await body(c, update)
+    const parsed = await bodyExpect(c, update)
     if ('res' in parsed) return parsed.res
-    const { data, error } = await mutate(c, 'update', r.table, id, c.req.param('row_id') ?? '', parsed.data as Json)
+    const { data, error } = await mutate(c, 'update', r.table, id, c.req.param('row_id') ?? '', parsed.data as Json, parsed.expect)
     return error ? dbFail(c, error) : ok(c, pick(data as Record<string, unknown>, cols))
   }))
 
   admin.delete(`/:id/${name}/:row_id`, withListing(async (c, id) => {
-    const { data, error } = await mutate(c, 'delete', r.table, id, c.req.param('row_id') ?? '', {})
+    const parsed = await bodyExpect(c, z.object({}), true)
+    if ('res' in parsed) return parsed.res
+    const { data, error } = await mutate(c, 'delete', r.table, id, c.req.param('row_id') ?? '', {}, parsed.expect)
     return error ? dbFail(c, error) : ok(c, pick(data as Record<string, unknown>, cols))
   }))
 }

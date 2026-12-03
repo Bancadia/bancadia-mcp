@@ -208,6 +208,16 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     expect((await audits()).map((r) => r.action).sort()).toEqual(['created', 'deleted', 'updated'])
   })
 
+  it('expect is compare-and-set: a matching value writes, a stale one is a 409 and writes nothing', async () => {
+    const fee = (await j(await w('/fees', 'POST', { fee_type: 'other', description: 'cas fee', amount: 10 }))).data
+    expect((await w(`/fees/${fee.id}`, 'PUT', { amount: 11, expect: { amount: 10 } })).status).toBe(200)
+    const stale = await w(`/fees/${fee.id}`, 'PUT', { amount: 12, expect: { amount: 10 } })
+    expect(stale.status).toBe(409)
+    expect((await j(await w(`/fees/${fee.id}`, 'GET'))).data.amount).toBe(11)
+    expect((await w(`/fees/${fee.id}`, 'DELETE', { expect: { amount: 10 } })).status).toBe(409)
+    expect((await w(`/fees/${fee.id}`, 'DELETE', { expect: { amount: 11 } })).status).toBe(200)
+  })
+
   it('features, promotions, plan tiers, target segments and integrations round-trip', async () => {
     const feature = (await j(await w('/features', 'POST', { category: 'other', description: 'it feature' }))).data
     const slugRow = (await db.from('integration_vocab').select('slug').limit(1).single()).data!
