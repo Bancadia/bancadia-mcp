@@ -65,7 +65,7 @@ describe('review queue reads (real schema: every selected column and embed must 
     expect((await api(`/${crypto.randomUUID()}`)).status).toBe(404)
   })
 
-  it.each(['proof_lost', 'proof_missing', 'consistency'])('filters by the %s kind', async (kind) => {
+  it.each(['proof_lost', 'proof_missing', 'consistency', 'fee_appeared'])('filters by the %s kind', async (kind) => {
     const res = await api(`?state=all&limit=1&kind=${kind}`)
     expect(res.status, await res.clone().text()).toBe(200)
   })

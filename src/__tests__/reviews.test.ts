@@ -199,7 +199,7 @@ describe('decisions', () => {
     expect((await decide('apply')).status).toBe(422)
   })
 
-  it.each(['proof_lost', 'proof_missing', 'consistency'])('%s is listable and dismissable', async (kind) => {
+  it.each(['proof_lost', 'proof_missing', 'consistency', 'fee_appeared'])('%s is listable and dismissable', async (kind) => {
     setup({ verification_reviews: [done([review({ kind })])] })
     expect((await call(`?kind=${kind}`)).status).toBe(200)
     setup({ verification_reviews: [done(review({ kind, evidence: {} })), decided] })
