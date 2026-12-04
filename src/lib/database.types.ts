@@ -962,6 +962,74 @@ export type Database = {
           },
         ]
       }
+      fee_watches: {
+        Row: {
+          baseline: NonNullable<Json>
+          created_at: string
+          fee_id: string | null
+          fee_type: string
+          hit_snippet: string | null
+          hit_source_id: string | null
+          id: string
+          last_checked_at: string | null
+          listing_id: string
+          status: string
+          text_version: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          baseline?: NonNullable<Json>
+          created_at?: string
+          fee_id?: string | null
+          fee_type: string
+          hit_snippet?: string | null
+          hit_source_id?: string | null
+          id?: string
+          last_checked_at?: string | null
+          listing_id: string
+          status?: string
+          text_version?: number | null
+          updated_at?: string
+        }
+        Update: {
+          baseline?: NonNullable<Json>
+          created_at?: string
+          fee_id?: string | null
+          fee_type?: string
+          hit_snippet?: string | null
+          hit_source_id?: string | null
+          id?: string
+          last_checked_at?: string | null
+          listing_id?: string
+          status?: string
+          text_version?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fee_watches_fee_id_fkey"
+            columns: ["fee_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_fees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_watches_hit_source_id_fkey"
+            columns: ["hit_source_id"]
+            isOneToOne: false
+            referencedRelation: "listing_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fee_watches_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       go_clicks: {
         Row: {
           attributed_channel:
@@ -1828,10 +1896,9 @@ export type Database = {
           normalized_sha256: string | null
           raw_path: string | null
           raw_sha256: string | null
-          run_id: string | null
           source_id: string
           storage_path: string | null
-          verifier_run_id: string | null
+          verifier_run_id: string
         }
         ComputedFields: never
         Insert: {
@@ -1847,10 +1914,9 @@ export type Database = {
           normalized_sha256?: string | null
           raw_path?: string | null
           raw_sha256?: string | null
-          run_id?: string | null
           source_id: string
           storage_path?: string | null
-          verifier_run_id?: string | null
+          verifier_run_id: string
         }
         Update: {
           changed?: boolean | null
@@ -1865,19 +1931,11 @@ export type Database = {
           normalized_sha256?: string | null
           raw_path?: string | null
           raw_sha256?: string | null
-          run_id?: string | null
           source_id?: string
           storage_path?: string | null
-          verifier_run_id?: string | null
+          verifier_run_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "source_snapshots_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "verification_runs"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "source_snapshots_source_id_fkey"
             columns: ["source_id"]
@@ -1983,136 +2041,6 @@ export type Database = {
           },
         ]
       }
-      verifiable_fields: {
-        Row: {
-          auto_apply: boolean
-          column_name: string
-          note: string | null
-          table_name: string
-          value_type: string
-        }
-        ComputedFields: never
-        Insert: {
-          auto_apply?: boolean
-          column_name: string
-          note?: string | null
-          table_name: string
-          value_type: string
-        }
-        Update: {
-          auto_apply?: boolean
-          column_name?: string
-          note?: string | null
-          table_name?: string
-          value_type?: string
-        }
-        Relationships: []
-      }
-      verification_findings: {
-        Row: {
-          column_name: string
-          created_at: string
-          evidence_quote: string | null
-          extracted_value: string | null
-          fee_type: string | null
-          gates: Json | null
-          id: string
-          listing_id: string
-          model: string | null
-          needs_copy_review: boolean
-          note: string | null
-          outcome: string
-          registry_value: string | null
-          resolved_at: string | null
-          resolved_by: string | null
-          review_state: string
-          run_id: string
-          source_id: string | null
-          source_text_sha: string | null
-          source_url: string | null
-          table_name: string
-          target_row_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          column_name: string
-          created_at?: string
-          evidence_quote?: string | null
-          extracted_value?: string | null
-          fee_type?: string | null
-          gates?: Json | null
-          id?: string
-          listing_id: string
-          model?: string | null
-          needs_copy_review?: boolean
-          note?: string | null
-          outcome: string
-          registry_value?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          review_state?: string
-          run_id: string
-          source_id?: string | null
-          source_text_sha?: string | null
-          source_url?: string | null
-          table_name: string
-          target_row_id: string
-        }
-        Update: {
-          column_name?: string
-          created_at?: string
-          evidence_quote?: string | null
-          extracted_value?: string | null
-          fee_type?: string | null
-          gates?: Json | null
-          id?: string
-          listing_id?: string
-          model?: string | null
-          needs_copy_review?: boolean
-          note?: string | null
-          outcome?: string
-          registry_value?: string | null
-          resolved_at?: string | null
-          resolved_by?: string | null
-          review_state?: string
-          run_id?: string
-          source_id?: string | null
-          source_text_sha?: string | null
-          source_url?: string | null
-          table_name?: string
-          target_row_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "verification_findings_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "business_deposit_accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_findings_run_id_fkey"
-            columns: ["run_id"]
-            isOneToOne: false
-            referencedRelation: "verification_runs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_findings_source_id_fkey"
-            columns: ["source_id"]
-            isOneToOne: false
-            referencedRelation: "listing_sources"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "verification_findings_table_name_column_name_fkey"
-            columns: ["table_name", "column_name"]
-            isOneToOne: false
-            referencedRelation: "verifiable_fields"
-            referencedColumns: ["table_name", "column_name"]
-          },
-        ]
-      }
       verification_reviews: {
         Row: {
           before_values: Json | null
@@ -2208,64 +2136,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      verification_runs: {
-        Row: {
-          batch_id: string | null
-          cost_usd: number | null
-          error: string | null
-          finished_at: string | null
-          id: string
-          input_tokens: number | null
-          model: string | null
-          output_tokens: number | null
-          sources_changed: number | null
-          sources_failed: number | null
-          sources_total: number | null
-          sources_unchanged: number | null
-          started_at: string
-          status: string
-          trigger: string
-          week: string
-        }
-        ComputedFields: never
-        Insert: {
-          batch_id?: string | null
-          cost_usd?: number | null
-          error?: string | null
-          finished_at?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string | null
-          output_tokens?: number | null
-          sources_changed?: number | null
-          sources_failed?: number | null
-          sources_total?: number | null
-          sources_unchanged?: number | null
-          started_at?: string
-          status: string
-          trigger?: string
-          week: string
-        }
-        Update: {
-          batch_id?: string | null
-          cost_usd?: number | null
-          error?: string | null
-          finished_at?: string | null
-          id?: string
-          input_tokens?: number | null
-          model?: string | null
-          output_tokens?: number | null
-          sources_changed?: number | null
-          sources_failed?: number | null
-          sources_total?: number | null
-          sources_unchanged?: number | null
-          started_at?: string
-          status?: string
-          trigger?: string
-          week?: string
-        }
-        Relationships: []
       }
       verifier_runs: {
         Row: {
