@@ -199,7 +199,7 @@ export const detailsSchema = z.strictObject({
   checking: z.strictObject(checkingShape).partial().optional(),
 })
 
-// POST /v1/listings: create a paused business checking listing through admin_create_listing (116), linked to an
+// POST /v1/listings: create a paused business checking listing through admin_create_listing (116, 117), linked to an
 // existing institution (institution_id) or a new one (institution). The DB allowlist is the second guard.
 export const createListingSchema = z.strictObject({
   institution_id: z.uuid().optional(),
@@ -209,7 +209,8 @@ export const createListingSchema = z.strictObject({
   // application_url is built by the handler (/go/<listing_slug>), never sent by the client
   account: z.strictObject(accountShape).omit({ application_url: true }).partial()
     .required({ product_name: true, insurance_type: true, entity_types_accepted: true })
-    .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/) }),
+    // tracker_url is write-only: the /go/<listing_slug> redirect target, never selected or returned (117)
+    .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), tracker_url: z.url({ protocol: /^https$/ }) }),
   checking: z.strictObject(checkingShape).partial().optional(),
 }).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {
   message: 'pass exactly one of institution_id or institution',
