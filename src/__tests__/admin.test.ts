@@ -500,3 +500,115 @@ describe('limit key vocabulary', () => {
     expect((await post({ slug: 'wire_limit', label: 'x', unit: 'usd' })).status).toBe(409)
   })
 })
+
+describe('POST / creates a listing', () => {
+  const INST = '44444444-4444-4444-8444-444444444444'
+  const institution = { name: 'Acme Bank', institution_type: 'neobank' }
+  const account = {
+    listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking', application_url: 'https://acme.example/apply',
+    insurance_type: 'fdic', entity_types_accepted: ['llc'],
+  }
+  const valid = { institution, account, checking: { interest_bearing: true } }
+  const created = done({
+    institutions: { id: INST, ...institution, is_active: true },
+    business_deposit_accounts: { id: LISTING, institution_id: INST, product_type: 'checking', listing_status: 'paused', ...account, tracker_url: 'https://secret', is_affiliate_tracked: true, tsv: 'x' },
+    business_checking_details: { listing_id: LISTING, interest_bearing: true },
+  })
+  const post = (b: unknown, auth?: string) => call('', { method: 'POST', body: json(b), ...(auth ? { auth } : {}) })
+  const without = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k))
+
+  it('new institution: 201, Location, ids from the RPC, affiliate columns never returned', async () => {
+    const m = setup({ rpc: created })
+    const res = await post(valid)
+    expect(res.status).toBe(201)
+    expect(res.headers.get('Location')).toBe(`/v1/listings/${LISTING}`)
+    const text = await res.text()
+    for (const k of ['tracker_url', 'is_affiliate_tracked', 'tsv', 'is_active']) expect(text).not.toContain(k)
+    const { data } = JSON.parse(text)
+    expect(data.account).toMatchObject({ id: LISTING, listing_status: 'paused', listing_slug: account.listing_slug })
+    expect(data.institution.id).toBe(INST)
+    expect(data.checking).toEqual({ listing_id: LISTING, interest_bearing: true })
+    expect(m.rpc).toHaveBeenCalledTimes(1)
+    expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', {
+      p_institution_id: null, p_institution: institution, p_account: account, p_details: { interest_bearing: true },
+      p_actor_id: ADMIN_USER.id, p_actor_label: ADMIN_USER.email,
+    })
+  })
+
+  it('existing institution: passes the id and no institution payload; no checking sends {}', async () => {
+    const m = setup({ rpc: created })
+    expect((await post({ institution_id: INST, account })).status).toBe(201)
+    expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', expect.objectContaining({ p_institution_id: INST, p_institution: null, p_details: {} }))
+  })
+
+  it.each([
+    ['both institution_id and institution', { ...valid, institution_id: INST }],
+    ['neither institution_id nor institution', { account }],
+    ['a malformed institution_id', { institution_id: 'not-a-uuid', account }],
+  ])('422 for %s, before any query', async (_n, b) => {
+    const m = setup()
+    expect((await post(b)).status).toBe(422)
+    expect(m.from).not.toHaveBeenCalledWith('business_deposit_accounts')
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ...['name', 'institution_type'].map((k) => [`institution.${k}`, { ...valid, institution: without(institution, k) }] as const),
+    ...['listing_slug', 'product_name', 'application_url', 'insurance_type', 'entity_types_accepted']
+      .map((k) => [`account.${k}`, { ...valid, account: without(account, k) }] as const),
+  ])('422 naming %s when it is missing', async (path, b) => {
+    const m = setup()
+    const res = await post(b)
+    expect(res.status).toBe(422)
+    expect((await res.json<{ detail: string }>()).detail).toContain(path)
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['account.listing_status', { ...valid, account: { ...account, listing_status: 'active' } }],
+    ['account.product_type', { ...valid, account: { ...account, product_type: 'savings' } }],
+    ['account.institution_id', { ...valid, account: { ...account, institution_id: INST } }],
+    ['account.tracker_url', { ...valid, account: { ...account, tracker_url: 'https://t' } }],
+    ['account.id', { ...valid, account: { ...account, id: LISTING } }],
+    ['checking.listing_id', { ...valid, checking: { listing_id: LISTING } }],
+    ['an unknown top-level key', { ...valid, bogus: 1 }],
+    ['a bad slug format', { ...valid, account: { ...account, listing_slug: 'Acme_Checking' } }],
+  ])('422 for %s, and nothing is written', async (_n, b) => {
+    const m = setup()
+    expect((await post(b)).status).toBe(422)
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('a slug that already exists is a 409 without calling the RPC', async () => {
+    const m = setup({ tables: { business_deposit_accounts: done({ id: LISTING }) } })
+    const res = await post(valid)
+    expect(res.status).toBe(409)
+    expect((await res.json<{ detail: string }>()).detail).toBe('Listing already exists.')
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('a slug taken between the check and the insert (23505) is the same 409', async () => {
+    setup({ rpc: done(null, { message: 'duplicate key value violates unique constraint', code: '23505' }) })
+    const res = await post(valid)
+    expect(res.status).toBe(409)
+    expect((await res.json<{ detail: string }>()).detail).toBe('Listing already exists.')
+  })
+
+  it('DB validation errors pass through; unmapped ones are a generic 500', async () => {
+    setup({ rpc: done(null, { message: `institution ${INST} not found`, code: '22023' }) })
+    const res = await post({ institution_id: INST, account })
+    expect(res.status).toBe(422)
+    expect((await res.json<{ detail: string }>()).detail).toBe(`institution ${INST} not found`)
+    setup({ rpc: done(null, { message: 'relation "secret_table" does not exist', code: '42P01' }) })
+    const fail = await post(valid)
+    expect(fail.status).toBe(500)
+    expect(await fail.text()).not.toContain('secret_table')
+  })
+
+  it('a read-scope token is a 403 with no query and no RPC', async () => {
+    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope: 'read', expires_at: null, revoked_at: null } })
+    expect((await post(valid, 'Bearer sk_admin_abc')).status).toBe(403)
+    expect(m.from).not.toHaveBeenCalledWith('business_deposit_accounts')
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+})

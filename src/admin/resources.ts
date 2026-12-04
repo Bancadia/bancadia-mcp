@@ -199,6 +199,22 @@ export const detailsSchema = z.strictObject({
   checking: z.strictObject(checkingShape).partial().optional(),
 })
 
+// POST /v1/listings: create a paused business checking listing through admin_create_listing (116), linked to an
+// existing institution (institution_id) or a new one (institution). The DB allowlist is the second guard.
+export const createListingSchema = z.strictObject({
+  institution_id: z.uuid().optional(),
+  institution: z.strictObject({
+    name: s, institution_type: s, display_name: sn, website_url: sn, support_email: sn, logo_url: sn,
+  } satisfies Shape<TablesInsert<'institutions'>>).optional(),
+  account: z.strictObject(accountShape).partial()
+    .required({ product_name: true, application_url: true, insurance_type: true, entity_types_accepted: true })
+    .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/) }),
+  checking: z.strictObject(checkingShape).partial().optional(),
+}).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {
+  message: 'pass exactly one of institution_id or institution',
+})
+export const INSTITUTION_COLUMNS = ['id', 'name', 'display_name', 'institution_type', 'website_url', 'support_email', 'logo_url']
+
 // Read-only context shown beside the editable account fields.
 const ACCOUNT_READONLY = [
   'id', 'listing_slug', 'institution_id', 'product_type', 'listing_status', 'scheduled_publish_at', 'is_verified',

@@ -3,8 +3,8 @@ import type { Json } from '../lib/database.types'
 import { problem } from '../rest/problem'
 import { UUID, adminApp, db, dbFail, body, detailsExpectSchema, mutate, ok, updateDetails, type C } from './base'
 import {
-  ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INTEGRATION_COLUMNS, RESOURCES, columnsOf, createSchema,
-  detailsSchema, enumValueSchema, limitKeySchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
+  ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INSTITUTION_COLUMNS, INTEGRATION_COLUMNS, RESOURCES, columnsOf,
+  createListingSchema, createSchema, detailsSchema, enumValueSchema, limitKeySchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
   type ResourceName,
 } from './resources'
 
@@ -61,6 +61,38 @@ admin.get('/', async (c) => {
   const { data, error } = await q
   if (error) return dbFail(c, error)
   return ok(c, (data ?? []).map(({ institutions, ...row }: Record<string, unknown>) => ({ ...row, institution: institutions })))
+})
+
+const LISTING_EXISTS = 'Listing already exists.'
+
+// Creates institution (optional) + account + checking details + audit row in one transaction (116). Starts paused.
+admin.post('/', async (c) => {
+  const parsed = await body(c, createListingSchema)
+  if ('res' in parsed) return parsed.res
+  const { institution_id, institution, account, checking } = parsed.data
+
+  // Friendly fast path only: two concurrent creates can both pass it, so the UNIQUE constraint is the real guard (23505 below).
+  const taken = await db(c).from('business_deposit_accounts').select('id').eq('listing_slug', account.listing_slug).maybeSingle()
+  if (taken.error) return dbFail(c, taken.error)
+  if (taken.data) return problem(c, 409, LISTING_EXISTS)
+
+  const { data, error } = await db(c).rpc('admin_create_listing', {
+    p_institution_id: institution_id ?? null, p_institution: (institution ?? null) as Json,
+    p_account: account as Json, p_details: (checking ?? {}) as Json,
+    p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
+  })
+  // slug is the only UNIQUE these inserts can hit: every other key is a brand-new id
+  if (error) return error.code === '23505' ? problem(c, 409, LISTING_EXISTS) : dbFail(c, error)
+
+  const r = data as Record<string, Record<string, unknown>>
+  const id = r.business_deposit_accounts!.id as string
+  console.info(`admin listing created id=${id} slug=${account.listing_slug} actor=${c.get('actor').label}`)
+  c.header('Location', `/v1/listings/${id}`)
+  return ok(c, {
+    institution: pick(r.institutions, INSTITUTION_COLUMNS),
+    account: pick(r.business_deposit_accounts, ACCOUNT_COLUMNS),
+    checking: pick(r.business_checking_details, CHECKING_COLUMNS),
+  }, 201)
 })
 
 // literal paths first so /enums and /vocab are never read as a listing id

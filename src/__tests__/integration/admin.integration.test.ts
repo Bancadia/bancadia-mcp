@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 
 vi.mock('@upstash/redis', () => ({ Redis: vi.fn() }))
@@ -282,6 +282,119 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     const actions = (await audits()).map((r) => r.action)
     expect(actions).toContain('paused')
     expect(actions).toContain('resumed')
+  })
+})
+
+describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', () => {
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+  const names: string[] = []
+  const slugs: string[] = []
+  const nextSlug = () => { const s = `it-create-${rand().slice(0, 12)}`; slugs.push(s); return s }
+  const nextInstitution = () => { const name = `IT Create ${rand().slice(0, 12)}`; names.push(name); return { name, institution_type: 'neobank' } }
+  const account = (listing_slug: string) => ({
+    listing_slug, product_name: 'IT Create', application_url: `/go/it/${listing_slug}`,
+    insurance_type: 'fdic', entity_types_accepted: ['llc'],
+  })
+  const create = (payload: unknown) => api('', { method: 'POST', token: WRITE_TOKEN, body: body(payload) })
+  const accountBySlug = async (slug: string) =>
+    (await db.from('business_deposit_accounts').select('id, institution_id').eq('listing_slug', slug).maybeSingle()).data
+  const institutionsNamed = async (name: string) => (await db.from('institutions').select('id').eq('name', name)).data!
+  const publicGet = async (slug: string) => {
+    const ctx = createExecutionContext()
+    const res = await app.fetch(new Request(`http://localhost/v1/business-checking-listings/${slug}`), env, ctx)
+    await waitOnExecutionContext(ctx)
+    return res
+  }
+
+  afterEach(async () => {
+    // accounts first (one may sit on a pre-existing institution), then the institutions this test made; both cascade
+    if (slugs.length) await db.from('business_deposit_accounts').delete().in('listing_slug', slugs.splice(0))
+    if (names.length) await db.from('institutions').delete().in('name', names.splice(0))
+  })
+
+  it('creates a paused checking listing with a new institution, readable through GET /{id}', async () => {
+    const slug = nextSlug()
+    const inst = nextInstitution()
+    const res = await create({ institution: inst, account: account(slug), checking: { interest_bearing: true } })
+    expect(res.status, await res.clone().text()).toBe(201)
+    const { data } = await j(res)
+    expect(res.headers.get('Location')).toBe(`/v1/listings/${data.account.id}`)
+    for (const id of [data.account.id, data.institution.id, data.checking.listing_id]) expect(id).toMatch(UUID_RE)
+    expect(JSON.stringify(data)).not.toContain('tracker_url')
+
+    const got = (await j(await api(`/${data.account.id}`))).data
+    expect(got.account).toMatchObject({ listing_slug: slug, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
+    expect(got.account.institution.name).toBe(inst.name)
+    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0 })
+    for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
+  })
+
+  it('links a second listing to an existing institution without duplicating it', async () => {
+    const inst = nextInstitution()
+    const a = (await j(await create({ institution: inst, account: account(nextSlug()) }))).data
+    const res = await create({ institution_id: a.institution.id, account: account(nextSlug()) })
+    expect(res.status, await res.clone().text()).toBe(201)
+    const b = (await j(res)).data
+    expect(b.institution).toMatchObject({ id: a.institution.id, name: inst.name })
+    expect(b.account.institution_id).toBe(a.institution.id)
+    expect(await institutionsNamed(inst.name)).toHaveLength(1)
+  })
+
+  it('stays private until resumed, then is public', async () => {
+    const slug = nextSlug()
+    const { data } = await j(await create({ institution: nextInstitution(), account: account(slug) }))
+    expect((await publicGet(slug)).status).toBe(404)
+    expect((await api(`/${data.account.id}/fees`, { method: 'POST', token: WRITE_TOKEN, body: body({ fee_type: 'other', description: 'it fee', amount: 1 }) })).status).toBe(201)
+    expect((await j(await api(`/${data.account.id}/resume`, { method: 'POST', token: WRITE_TOKEN }))).data.listing_status).toBe('active')
+    expect((await publicGet(slug)).status).toBe(200)
+  })
+
+  it('a duplicate slug is a 409 and inserts nothing, not even the new institution', async () => {
+    const slug = nextSlug()
+    expect((await create({ institution: nextInstitution(), account: account(slug) })).status).toBe(201)
+    const second = nextInstitution()
+    const res = await create({ institution: second, account: account(slug) })
+    expect(res.status).toBe(409)
+    expect((await j(res)).detail).toBe('Listing already exists.')
+    expect(await institutionsNamed(second.name)).toHaveLength(0)
+  })
+
+  it.each([
+    ['numeric overflow in checking (22003)', { checking: { apy_max: 100000 } }],
+    ['a bad available_states value (23514)', { account: { available_states: ['XX'] } }],
+  ])('%s is a 422 and rolls the whole create back', async (_n, extra) => {
+    const slug = nextSlug()
+    const inst = nextInstitution()
+    const res = await create({ institution: inst, account: { ...account(slug), ...extra.account }, ...(extra.checking ? { checking: extra.checking } : {}) })
+    expect(res.status, await res.clone().text()).toBe(422)
+    expect(await institutionsNamed(inst.name)).toHaveLength(0)
+    expect(await accountBySlug(slug)).toBeNull()
+  })
+
+  it('an unknown institution_id is a 422 and creates no account', async () => {
+    const slug = nextSlug()
+    const res = await create({ institution_id: crypto.randomUUID(), account: account(slug) })
+    expect(res.status).toBe(422)
+    expect((await j(res)).detail).toMatch(/institution .* not found/)
+    expect(await accountBySlug(slug)).toBeNull()
+  })
+
+  it('writes exactly one created audit row, with the institution only when it was new', async () => {
+    const audit = async (listingId: string) =>
+      (await db.from('listing_audits').select('action, actor_email, after_values').eq('listing_id', listingId)).data!
+    const slugA = nextSlug()
+    const a = (await j(await create({ institution: nextInstitution(), account: account(slugA) }))).data
+    const slugB = nextSlug()
+    const b = (await j(await create({ institution_id: a.institution.id, account: account(slugB) }))).data
+    for (const [row, slug, hasInstitution] of [[a, slugA, true], [b, slugB, false]] as const) {
+      const rows = await audit(row.account.id)
+      expect(rows).toHaveLength(1)
+      const [r] = rows as any[] // eslint-disable-line @typescript-eslint/no-explicit-any
+      expect(r).toMatchObject({ action: 'created', actor_email: 'token:integration-test-write' })
+      expect(r.after_values.business_deposit_accounts.listing_slug).toBe(slug)
+      expect('institutions' in r.after_values).toBe(hasInstitution)
+      expect(JSON.stringify(r.after_values)).not.toContain('tracker_url')
+    }
   })
 })
 
