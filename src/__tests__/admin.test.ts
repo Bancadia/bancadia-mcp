@@ -574,6 +574,8 @@ describe('POST / creates a listing', () => {
     ['account.application_url (built by the API)', { ...valid, account: { ...account, application_url: '/go/x' } }],
     ['account.id', { ...valid, account: { ...account, id: LISTING } }],
     ['checking.listing_id', { ...valid, checking: { listing_id: LISTING } }],
+    ['a null checking.apy_max', { ...valid, checking: { apy_max: null } }],
+    ['a null checking.apy_default', { ...valid, checking: { apy_default: null } }],
     ['an unknown top-level key', { ...valid, bogus: 1 }],
     ['a bad slug format', { ...valid, account: { ...account, listing_slug: 'Acme_Checking' } }],
   ])('422 for %s, and nothing is written', async (_n, b) => {

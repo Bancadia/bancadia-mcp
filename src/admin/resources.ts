@@ -211,7 +211,8 @@ export const createListingSchema = z.strictObject({
     .required({ product_name: true, insurance_type: true, entity_types_accepted: true })
     // tracker_url is write-only: the /go/<listing_slug> redirect target, never selected or returned (117)
     .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), tracker_url: z.url({ protocol: /^https$/ }) }),
-  checking: z.strictObject(checkingShape).partial().optional(),
+  // apy_* default to 0 in the DB (118); create takes no null, PUT /details still can
+  checking: z.strictObject(checkingShape).partial().extend({ apy_max: num.optional(), apy_default: num.optional() }).optional(),
 }).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {
   message: 'pass exactly one of institution_id or institution',
 })
