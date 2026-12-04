@@ -2250,6 +2250,10 @@ export type Database = {
         Args: { p_exclude?: string[]; p_table: string }
         Returns: string[]
       }
+      admin__insert_row: {
+        Args: { p_allowed: string[]; p_payload: Json; p_table: string }
+        Returns: Json
+      }
       admin__resource_enum_columns: {
         Args: { p_resource: string }
         Returns: {
@@ -2269,6 +2273,17 @@ export type Database = {
       }
       admin_add_enum_value: {
         Args: { p_field: string; p_resource: string; p_value: string }
+        Returns: Json
+      }
+      admin_create_listing: {
+        Args: {
+          p_account: Json
+          p_actor_id: string
+          p_actor_label: string
+          p_details: Json
+          p_institution: Json
+          p_institution_id: string
+        }
         Returns: Json
       }
       admin_field_enums: { Args: { p_resource: string }; Returns: Json }
