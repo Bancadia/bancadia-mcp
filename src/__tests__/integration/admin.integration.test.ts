@@ -344,14 +344,20 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
   })
 
-  it('an admin API token, even write scope, is a 403 and creates nothing', async () => {
+  it('a read-scope API token is a 403 and creates nothing', async () => {
     const slug = nextSlug()
     const inst = nextInstitution()
-    const res = await api('', { method: 'POST', token: WRITE_TOKEN, body: body({ institution: inst, account: account(slug) }) })
+    const res = await api('', { method: 'POST', token: READ_TOKEN, body: body({ institution: inst, account: account(slug) }) })
     expect(res.status).toBe(403)
-    expect((await j(res)).detail).toBe('Creating a listing requires a signed-in admin, not an API token.')
     expect(await accountBySlug(slug)).toBeNull()
     expect(await institutionsNamed(inst.name)).toHaveLength(0)
+  })
+
+  it('a write-scope API token creates a paused listing', async () => {
+    const slug = nextSlug()
+    const res = await api('', { method: 'POST', token: WRITE_TOKEN, body: body({ institution: nextInstitution(), account: account(slug) }) })
+    expect(res.status).toBe(201)
+    expect((await j(res)).data.account).toMatchObject({ listing_slug: slug, listing_status: 'paused' })
   })
 
   it('links a second listing to an existing institution without duplicating it', async () => {

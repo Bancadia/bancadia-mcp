@@ -610,12 +610,17 @@ describe('POST / creates a listing', () => {
     expect(await fail.text()).not.toContain('secret_table')
   })
 
-  it.each(['read', 'write'])('a %s-scope token is a 403 with no query and no RPC: only a signed-in admin creates', async (scope) => {
-    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope, expires_at: null, revoked_at: null } })
+  it('a read-scope token is a 403 with no query and no RPC', async () => {
+    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope: 'read', expires_at: null, revoked_at: null } })
     const res = await post(valid, 'Bearer sk_admin_abc')
     expect(res.status).toBe(403)
-    if (scope === 'write') expect((await res.json<{ detail: string }>()).detail).toBe('Creating a listing requires a signed-in admin, not an API token.')
     expect(m.from).not.toHaveBeenCalledWith('business_deposit_accounts')
     expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('a write-scope token creates, audited as the token', async () => {
+    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope: 'write', expires_at: null, revoked_at: null } })
+    await post(valid, 'Bearer sk_admin_abc')
+    expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', expect.objectContaining({ p_actor_id: TOKEN_ID, p_actor_label: 'token:v' }))
   })
 })

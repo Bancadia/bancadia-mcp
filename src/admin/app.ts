@@ -66,9 +66,8 @@ admin.get('/', async (c) => {
 const LISTING_EXISTS = 'Listing already exists.'
 
 // Creates institution (optional) + account + checking details + audit row in one transaction (116). Starts paused.
+// Write-scope tokens may create (the onboarding agent does); the audit row records the token name as the actor.
 admin.post('/', async (c) => {
-  // the human who sets tracker_url (where /go/ sends users) must be accountable, so tokens cannot create
-  if (c.get('actor').kind !== 'user') return problem(c, 403, 'Creating a listing requires a signed-in admin, not an API token.')
   const parsed = await body(c, createListingSchema)
   if ('res' in parsed) return parsed.res
   const { institution_id, institution, account, checking } = parsed.data
