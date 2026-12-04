@@ -292,10 +292,22 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
   const nextSlug = () => { const s = `it-create-${rand().slice(0, 12)}`; slugs.push(s); return s }
   const nextInstitution = () => { const name = `IT Create ${rand().slice(0, 12)}`; names.push(name); return { name, institution_type: 'neobank' } }
   const account = (listing_slug: string) => ({
-    listing_slug, product_name: 'IT Create', application_url: `/go/it/${listing_slug}`,
-    insurance_type: 'fdic', entity_types_accepted: ['llc'],
+    listing_slug, product_name: 'IT Create',
+    insurance_type: 'fdic', entity_types_accepted: ['llc'], tracker_url: `https://partner.example/${listing_slug}`,
   })
-  const create = (payload: unknown) => api('', { method: 'POST', token: WRITE_TOKEN, body: body(payload) })
+  // only a signed-in aal2 admin may create (tokens are 403), so this suite signs one in
+  const admin = { email: `it-admin-create-${rand().slice(0, 10)}@example.test`, password: `Pw-${rand()}` }
+  let adminId = ''
+  let adminJwt = ''
+  beforeAll(async () => {
+    const { data, error } = await db.auth.admin.createUser({ ...admin, email_confirm: true })
+    if (error) throw error
+    adminId = data.user.id
+    await db.from('admin_users').insert({ user_id: adminId })
+    adminJwt = await signIn(admin, true)
+  })
+  afterAll(async () => { await db.auth.admin.deleteUser(adminId) }) // admin_users row cascades
+  const create = (payload: unknown) => api('', { method: 'POST', token: adminJwt, body: body(payload) })
   const accountBySlug = async (slug: string) =>
     (await db.from('business_deposit_accounts').select('id, institution_id').eq('listing_slug', slug).maybeSingle()).data
   const institutionsNamed = async (name: string) => (await db.from('institutions').select('id').eq('name', name)).data!
@@ -321,12 +333,25 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     expect(res.headers.get('Location')).toBe(`/v1/listings/${data.account.id}`)
     for (const id of [data.account.id, data.institution.id, data.checking.listing_id]) expect(id).toMatch(UUID_RE)
     expect(JSON.stringify(data)).not.toContain('tracker_url')
+    const stored = await db.from('business_deposit_accounts').select('tracker_url').eq('id', data.account.id).single()
+    expect(stored.data!.tracker_url).toBe(`https://partner.example/${slug}`) // stored, but write-only
 
     const got = (await j(await api(`/${data.account.id}`))).data
-    expect(got.account).toMatchObject({ listing_slug: slug, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
+    expect(JSON.stringify(got)).not.toContain('tracker_url')
+    expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${slug}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
-    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0 })
+    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
+  })
+
+  it('an admin API token, even write scope, is a 403 and creates nothing', async () => {
+    const slug = nextSlug()
+    const inst = nextInstitution()
+    const res = await api('', { method: 'POST', token: WRITE_TOKEN, body: body({ institution: inst, account: account(slug) }) })
+    expect(res.status).toBe(403)
+    expect((await j(res)).detail).toBe('Creating a listing requires a signed-in admin, not an API token.')
+    expect(await accountBySlug(slug)).toBeNull()
+    expect(await institutionsNamed(inst.name)).toHaveLength(0)
   })
 
   it('links a second listing to an existing institution without duplicating it', async () => {
@@ -390,7 +415,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
       const rows = await audit(row.account.id)
       expect(rows).toHaveLength(1)
       const [r] = rows as any[] // eslint-disable-line @typescript-eslint/no-explicit-any
-      expect(r).toMatchObject({ action: 'created', actor_email: 'token:integration-test-write' })
+      expect(r).toMatchObject({ action: 'created', actor_email: admin.email })
       expect(r.after_values.business_deposit_accounts.listing_slug).toBe(slug)
       expect('institutions' in r.after_values).toBe(hasInstitution)
       expect(JSON.stringify(r.after_values)).not.toContain('tracker_url')
@@ -414,6 +439,24 @@ async function totpCode(secret: string) {
 }
 const claimsOf = (jwt: string) => JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as { aal?: string }
 
+// sign-in goes through GoTrue; a throwaway client so the shared service client keeps its auth state.
+// withTotp: also enroll and verify an authenticator, which upgrades the session to aal2.
+async function signIn(u: { email: string; password: string }, withTotp = false) {
+  const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { data, error } = await client.auth.signInWithPassword(u)
+  if (error) throw error
+  if (withTotp) {
+    const enrolled = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'it' })
+    if (enrolled.error) throw new Error(`TOTP enroll failed (is [auth.mfa.totp] enabled in config.toml?): ${enrolled.error.message}`)
+    const challenge = await client.auth.mfa.challenge({ factorId: enrolled.data.id })
+    if (challenge.error) throw challenge.error
+    const verified = await client.auth.mfa.verify({ factorId: enrolled.data.id, challengeId: challenge.data.id, code: await totpCode(enrolled.data.totp.secret) })
+    if (verified.error) throw verified.error
+    return (await client.auth.getSession()).data.session!.access_token
+  }
+  return data.session!.access_token
+}
+
 describe.runIf(LOCAL)('admin API with real Supabase sessions', () => {
   const password = `Pw-${rand()}`
   const mk = (kind: string) => ({ email: `it-admin-${kind}-${rand().slice(0, 10)}@example.test`, password })
@@ -421,24 +464,6 @@ describe.runIf(LOCAL)('admin API with real Supabase sessions', () => {
   const plainUser = mk('plain')
   const ids: string[] = []
   const jwt: Record<string, string> = {}
-
-  // sign-in goes through GoTrue; a throwaway client so the shared service client keeps its auth state.
-  // withTotp: also enroll and verify an authenticator, which upgrades the session to aal2.
-  async function signIn(u: { email: string; password: string }, withTotp = false) {
-    const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
-    const { data, error } = await client.auth.signInWithPassword(u)
-    if (error) throw error
-    if (withTotp) {
-      const enrolled = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'it' })
-      if (enrolled.error) throw new Error(`TOTP enroll failed (is [auth.mfa.totp] enabled in config.toml?): ${enrolled.error.message}`)
-      const challenge = await client.auth.mfa.challenge({ factorId: enrolled.data.id })
-      if (challenge.error) throw challenge.error
-      const verified = await client.auth.mfa.verify({ factorId: enrolled.data.id, challengeId: challenge.data.id, code: await totpCode(enrolled.data.totp.secret) })
-      if (verified.error) throw verified.error
-      return (await client.auth.getSession()).data.session!.access_token
-    }
-    return data.session!.access_token
-  }
 
   beforeAll(async () => {
     for (const [kind, u] of [['admin', adminUser], ['plain', plainUser]] as const) {

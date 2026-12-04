@@ -67,6 +67,8 @@ const LISTING_EXISTS = 'Listing already exists.'
 
 // Creates institution (optional) + account + checking details + audit row in one transaction (116). Starts paused.
 admin.post('/', async (c) => {
+  // the human who sets tracker_url (where /go/ sends users) must be accountable, so tokens cannot create
+  if (c.get('actor').kind !== 'user') return problem(c, 403, 'Creating a listing requires a signed-in admin, not an API token.')
   const parsed = await body(c, createListingSchema)
   if ('res' in parsed) return parsed.res
   const { institution_id, institution, account, checking } = parsed.data
@@ -78,7 +80,7 @@ admin.post('/', async (c) => {
 
   const { data, error } = await db(c).rpc('admin_create_listing', {
     p_institution_id: institution_id ?? null, p_institution: (institution ?? null) as Json,
-    p_account: account as Json, p_details: (checking ?? {}) as Json,
+    p_account: { ...account, application_url: `/go/${account.listing_slug}` } as Json, p_details: (checking ?? {}) as Json,
     p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
   })
   // slug is the only UNIQUE these inserts can hit: every other key is a brand-new id

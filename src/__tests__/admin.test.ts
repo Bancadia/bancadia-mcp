@@ -505,8 +505,8 @@ describe('POST / creates a listing', () => {
   const INST = '44444444-4444-4444-8444-444444444444'
   const institution = { name: 'Acme Bank', institution_type: 'neobank' }
   const account = {
-    listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking', application_url: 'https://acme.example/apply',
-    insurance_type: 'fdic', entity_types_accepted: ['llc'],
+    listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking',
+    insurance_type: 'fdic', entity_types_accepted: ['llc'], tracker_url: 'https://partner.example/acme?ref=bancadia',
   }
   const valid = { institution, account, checking: { interest_bearing: true } }
   const created = done({
@@ -530,7 +530,7 @@ describe('POST / creates a listing', () => {
     expect(data.checking).toEqual({ listing_id: LISTING, interest_bearing: true })
     expect(m.rpc).toHaveBeenCalledTimes(1)
     expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', {
-      p_institution_id: null, p_institution: institution, p_account: account, p_details: { interest_bearing: true },
+      p_institution_id: null, p_institution: institution, p_account: { ...account, application_url: '/go/acme-business-checking' }, p_details: { interest_bearing: true },
       p_actor_id: ADMIN_USER.id, p_actor_label: ADMIN_USER.email,
     })
   })
@@ -554,7 +554,7 @@ describe('POST / creates a listing', () => {
 
   it.each([
     ...['name', 'institution_type'].map((k) => [`institution.${k}`, { ...valid, institution: without(institution, k) }] as const),
-    ...['listing_slug', 'product_name', 'application_url', 'insurance_type', 'entity_types_accepted']
+    ...['listing_slug', 'product_name', 'insurance_type', 'entity_types_accepted', 'tracker_url']
       .map((k) => [`account.${k}`, { ...valid, account: without(account, k) }] as const),
   ])('422 naming %s when it is missing', async (path, b) => {
     const m = setup()
@@ -568,9 +568,14 @@ describe('POST / creates a listing', () => {
     ['account.listing_status', { ...valid, account: { ...account, listing_status: 'active' } }],
     ['account.product_type', { ...valid, account: { ...account, product_type: 'savings' } }],
     ['account.institution_id', { ...valid, account: { ...account, institution_id: INST } }],
-    ['account.tracker_url', { ...valid, account: { ...account, tracker_url: 'https://t' } }],
+    ['an http tracker_url', { ...valid, account: { ...account, tracker_url: 'http://partner.example/acme' } }],
+    ['a tracker_url that is not a URL', { ...valid, account: { ...account, tracker_url: 'not a url' } }],
+    ['account.is_affiliate_tracked', { ...valid, account: { ...account, is_affiliate_tracked: true } }],
+    ['account.application_url (built by the API)', { ...valid, account: { ...account, application_url: '/go/x' } }],
     ['account.id', { ...valid, account: { ...account, id: LISTING } }],
     ['checking.listing_id', { ...valid, checking: { listing_id: LISTING } }],
+    ['a null checking.apy_max', { ...valid, checking: { apy_max: null } }],
+    ['a null checking.apy_default', { ...valid, checking: { apy_default: null } }],
     ['an unknown top-level key', { ...valid, bogus: 1 }],
     ['a bad slug format', { ...valid, account: { ...account, listing_slug: 'Acme_Checking' } }],
   ])('422 for %s, and nothing is written', async (_n, b) => {
@@ -605,9 +610,11 @@ describe('POST / creates a listing', () => {
     expect(await fail.text()).not.toContain('secret_table')
   })
 
-  it('a read-scope token is a 403 with no query and no RPC', async () => {
-    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope: 'read', expires_at: null, revoked_at: null } })
-    expect((await post(valid, 'Bearer sk_admin_abc')).status).toBe(403)
+  it.each(['read', 'write'])('a %s-scope token is a 403 with no query and no RPC: only a signed-in admin creates', async (scope) => {
+    const m = setup({ token: { id: TOKEN_ID, name: 'v', scope, expires_at: null, revoked_at: null } })
+    const res = await post(valid, 'Bearer sk_admin_abc')
+    expect(res.status).toBe(403)
+    if (scope === 'write') expect((await res.json<{ detail: string }>()).detail).toBe('Creating a listing requires a signed-in admin, not an API token.')
     expect(m.from).not.toHaveBeenCalledWith('business_deposit_accounts')
     expect(m.rpc).not.toHaveBeenCalled()
   })

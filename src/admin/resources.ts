@@ -199,17 +199,20 @@ export const detailsSchema = z.strictObject({
   checking: z.strictObject(checkingShape).partial().optional(),
 })
 
-// POST /v1/listings: create a paused business checking listing through admin_create_listing (116), linked to an
+// POST /v1/listings: create a paused business checking listing through admin_create_listing (116, 117), linked to an
 // existing institution (institution_id) or a new one (institution). The DB allowlist is the second guard.
 export const createListingSchema = z.strictObject({
   institution_id: z.uuid().optional(),
   institution: z.strictObject({
     name: s, institution_type: s, display_name: sn, website_url: sn, support_email: sn, logo_url: sn,
   } satisfies Shape<TablesInsert<'institutions'>>).optional(),
-  account: z.strictObject(accountShape).partial()
-    .required({ product_name: true, application_url: true, insurance_type: true, entity_types_accepted: true })
-    .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/) }),
-  checking: z.strictObject(checkingShape).partial().optional(),
+  // application_url is built by the handler (/go/<listing_slug>), never sent by the client
+  account: z.strictObject(accountShape).omit({ application_url: true }).partial()
+    .required({ product_name: true, insurance_type: true, entity_types_accepted: true })
+    // tracker_url is write-only: the /go/<listing_slug> redirect target, never selected or returned (117)
+    .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), tracker_url: z.url({ protocol: /^https$/ }) }),
+  // apy_* default to 0 in the DB (118); create takes no null, PUT /details still can
+  checking: z.strictObject(checkingShape).partial().extend({ apy_max: num.optional(), apy_default: num.optional() }).optional(),
 }).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {
   message: 'pass exactly one of institution_id or institution',
 })
