@@ -78,7 +78,7 @@ admin.post('/', async (c) => {
 
   const { data, error } = await db(c).rpc('admin_create_listing', {
     p_institution_id: institution_id ?? null, p_institution: (institution ?? null) as Json,
-    p_account: account as Json, p_details: (checking ?? {}) as Json,
+    p_account: { ...account, application_url: `/go/${account.listing_slug}` } as Json, p_details: (checking ?? {}) as Json,
     p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
   })
   // slug is the only UNIQUE these inserts can hit: every other key is a brand-new id

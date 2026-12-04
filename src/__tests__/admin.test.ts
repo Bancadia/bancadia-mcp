@@ -505,7 +505,7 @@ describe('POST / creates a listing', () => {
   const INST = '44444444-4444-4444-8444-444444444444'
   const institution = { name: 'Acme Bank', institution_type: 'neobank' }
   const account = {
-    listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking', application_url: 'https://acme.example/apply',
+    listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking',
     insurance_type: 'fdic', entity_types_accepted: ['llc'],
   }
   const valid = { institution, account, checking: { interest_bearing: true } }
@@ -530,7 +530,7 @@ describe('POST / creates a listing', () => {
     expect(data.checking).toEqual({ listing_id: LISTING, interest_bearing: true })
     expect(m.rpc).toHaveBeenCalledTimes(1)
     expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', {
-      p_institution_id: null, p_institution: institution, p_account: account, p_details: { interest_bearing: true },
+      p_institution_id: null, p_institution: institution, p_account: { ...account, application_url: '/go/acme-business-checking' }, p_details: { interest_bearing: true },
       p_actor_id: ADMIN_USER.id, p_actor_label: ADMIN_USER.email,
     })
   })
@@ -554,7 +554,7 @@ describe('POST / creates a listing', () => {
 
   it.each([
     ...['name', 'institution_type'].map((k) => [`institution.${k}`, { ...valid, institution: without(institution, k) }] as const),
-    ...['listing_slug', 'product_name', 'application_url', 'insurance_type', 'entity_types_accepted']
+    ...['listing_slug', 'product_name', 'insurance_type', 'entity_types_accepted']
       .map((k) => [`account.${k}`, { ...valid, account: without(account, k) }] as const),
   ])('422 naming %s when it is missing', async (path, b) => {
     const m = setup()
@@ -569,6 +569,7 @@ describe('POST / creates a listing', () => {
     ['account.product_type', { ...valid, account: { ...account, product_type: 'savings' } }],
     ['account.institution_id', { ...valid, account: { ...account, institution_id: INST } }],
     ['account.tracker_url', { ...valid, account: { ...account, tracker_url: 'https://t' } }],
+    ['account.application_url (built by the API)', { ...valid, account: { ...account, application_url: '/go/x' } }],
     ['account.id', { ...valid, account: { ...account, id: LISTING } }],
     ['checking.listing_id', { ...valid, checking: { listing_id: LISTING } }],
     ['an unknown top-level key', { ...valid, bogus: 1 }],

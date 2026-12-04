@@ -206,8 +206,9 @@ export const createListingSchema = z.strictObject({
   institution: z.strictObject({
     name: s, institution_type: s, display_name: sn, website_url: sn, support_email: sn, logo_url: sn,
   } satisfies Shape<TablesInsert<'institutions'>>).optional(),
-  account: z.strictObject(accountShape).partial()
-    .required({ product_name: true, application_url: true, insurance_type: true, entity_types_accepted: true })
+  // application_url is built by the handler (/go/<listing_slug>), never sent by the client
+  account: z.strictObject(accountShape).omit({ application_url: true }).partial()
+    .required({ product_name: true, insurance_type: true, entity_types_accepted: true })
     .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/) }),
   checking: z.strictObject(checkingShape).partial().optional(),
 }).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {

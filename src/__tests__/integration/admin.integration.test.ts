@@ -292,7 +292,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
   const nextSlug = () => { const s = `it-create-${rand().slice(0, 12)}`; slugs.push(s); return s }
   const nextInstitution = () => { const name = `IT Create ${rand().slice(0, 12)}`; names.push(name); return { name, institution_type: 'neobank' } }
   const account = (listing_slug: string) => ({
-    listing_slug, product_name: 'IT Create', application_url: `/go/it/${listing_slug}`,
+    listing_slug, product_name: 'IT Create',
     insurance_type: 'fdic', entity_types_accepted: ['llc'],
   })
   const create = (payload: unknown) => api('', { method: 'POST', token: WRITE_TOKEN, body: body(payload) })
@@ -323,7 +323,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     expect(JSON.stringify(data)).not.toContain('tracker_url')
 
     const got = (await j(await api(`/${data.account.id}`))).data
-    expect(got.account).toMatchObject({ listing_slug: slug, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
+    expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${slug}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
     expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0 })
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
