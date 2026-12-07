@@ -8225,6 +8225,9 @@
     {
      "category": "account_management",
      "description": "Pockets (virtual sub-accounts): create multiple named sub-accounts within a single Found account to organize and earmark funds. Default Pockets (Primary and Tax) are provided automatically. Each Pocket has its own unique account number for direct ACH deposits and can have a virtual card assigned for card spending. Custom Pockets can be added, renamed, and deactivated at any time.",
+     "limits": {
+      "sub_accounts": 20
+     },
      "value": 20,
      "value_unit": "count"
     },
@@ -8744,6 +8747,9 @@
     {
      "category": "cash_handling",
      "description": "Cash at a Chase ATM: free, unlimited. Immediate Verification, Post Verification, Night Deposit: free up to $5,000 per statement period, then 0.30%.",
+     "limits": {
+      "monthly_free_cash_deposit_usd": 5000
+     },
      "value": 5000,
      "value_unit": "usd"
     },
@@ -9704,6 +9710,9 @@
     {
      "category": "account_management",
      "description": "Up to 100 checking and 100 savings accounts, each with its own account number, at no extra cost; auto-transfer rules move funds between them.",
+     "limits": {
+      "sub_accounts": 100
+     },
      "value": 100,
      "value_unit": "count"
     },

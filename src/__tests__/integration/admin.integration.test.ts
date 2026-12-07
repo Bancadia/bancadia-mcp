@@ -229,6 +229,24 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     expect((await w(`/fees/${fee.id}`, 'DELETE', { expect: { amount: 11 } })).status).toBe(200)
   })
 
+  it('limits round-trip, are replaced whole, guarded by expect, and an unknown key is a 422 naming it', async () => {
+    const limits = { daily_check_deposit_limit_usd: 100000, monthly_check_deposit_limit_usd: 'unlimited' }
+    const created = await w('/features', 'POST', { category: 'cash_handling', description: 'it limits', limits })
+    expect(created.status, await created.clone().text()).toBe(201)
+    const { id: fid } = (await j(created)).data
+    expect((await j(await w(`/features/${fid}`, 'GET'))).data.limits).toEqual(limits)
+
+    const next = { daily_check_deposit_limit_usd: 6000 }
+    expect((await w(`/features/${fid}`, 'PUT', { limits: next, expect: { limits } })).status).toBe(200)
+    expect((await j(await w(`/features/${fid}`, 'GET'))).data.limits).toEqual(next)
+    expect((await w(`/features/${fid}`, 'PUT', { limits: null, expect: { limits } })).status).toBe(409)
+
+    const bad = await w(`/features/${fid}`, 'PUT', { limits: { nope_limit_usd: 1 } })
+    expect(bad.status).toBe(422)
+    expect(await bad.text()).toContain('nope_limit_usd')
+    expect((await w(`/features/${fid}`, 'DELETE')).status).toBe(200)
+  })
+
   it('features, promotions, plan tiers, target segments and integrations round-trip', async () => {
     const feature = (await j(await w('/features', 'POST', { category: 'other', description: 'it feature' }))).data
     const slugRow = (await db.from('integration_vocab').select('slug').limit(1).single()).data!

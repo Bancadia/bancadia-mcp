@@ -148,7 +148,7 @@ One `query_events` row per call (also for `invalid_args` and `error`):
 
 ## 7. REST (always v2)
 
-All routes: same auth/rate-limit/CORS/headers as today; query params are exactly the tool schema properties (arrays comma separated; `limit`/`offset` integers; `min_limits=sub_accounts:12,free_wires:2`, i.e. `key:number` pairs); unknown params 400; `parseQueryParams` gains `integer` and `object` types. Envelope `{ data, meta }`; `meta` always has `count` (= number of items in `data`), `request_id`, `filters` (parsed args).
+All routes: same auth/rate-limit/CORS/headers as today; query params are exactly the tool schema properties (arrays comma separated; `limit`/`offset` integers; `min_limits=sub_accounts:12,daily_check_deposit_limit_usd:2`, i.e. `key:number` pairs); unknown params 400; `parseQueryParams` gains `integer` and `object` types. Envelope `{ data, meta }`; `meta` always has `count` (= number of items in `data`), `request_id`, `filters` (parsed args).
 
 | route | tool | data | extra meta |
 |---|---|---|---|
@@ -164,7 +164,7 @@ All routes: same auth/rate-limit/CORS/headers as today; query params are exactly
 ## 8. Token budgets
 
 Guard: `tokens ~= chars / 2.16` (a fixed ratio measured on the real tokenizer for this JSON; the old chars/2.6 under-counted by about 20%). Do not use chars/4. For real counts run `cd go-to-market/demo-benchmark && npm run -s exp:tokcount -- /abs/path/file.json` (it uses that project's own key and prints only the count).
-- v2 `tools/list` payload `JSON.stringify(tools)` <= **3,600** tokens (raised from 3,400 to carry the full `rank_industries` / `rank_profiles` vocabularies, ~160 tokens; this is a project guard from the benchmark, where the tool schema was ~37% of input billed every turn, not a protocol limit. Errors do list valid values but a failed call costs a whole turn, ~5k tokens in the benchmark, so naming the values is cheaper than guessing wrong. Earlier: manifest 7,134 chars; 3,197 real tokens, up from 2,649 for 5,718 chars before the 079 filters, the full `fields` list and `query`). Do not shorten unit hints (e.g. the `apy_min` decimal note).
+- v2 `tools/list` payload `JSON.stringify(tools)` <= **3,625** tokens (raised from 3,600 on 2026-12-07 with Scott's explicit approval: when new wording does not fit, a small, deliberate raise is preferred to trimming existing descriptions. Before that, raised from 3,400 to carry the full `rank_industries` / `rank_profiles` vocabularies, ~160 tokens; this is a project guard from the benchmark, where the tool schema was ~37% of input billed every turn, not a protocol limit. Errors do list valid values but a failed call costs a whole turn, ~5k tokens in the benchmark, so naming the values is cheaper than guessing wrong. Earlier: manifest 7,134 chars; 3,197 real tokens, up from 2,649 for 5,718 chars before the 079 filters, the full `fields` list and `query`). Do not shorten unit hints (e.g. the `apy_min` decimal note).
 - Default list response (no args, 7 rows, fully tagged, as the MCP text) <= **5,000** tokens (about 10,800 chars; the current output is about 4,000 chars).
 - `scripts/measure-tokens.mjs` prints both numbers for a running Worker or the local DB; the tests assert the same bounds.
 

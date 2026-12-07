@@ -37,7 +37,7 @@
       "get": {
         "operationId": "listBusinessCheckingListings",
         "summary": "List business checking listings",
-        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -109,7 +109,7 @@
             "name": "sub_accounts_supported",
             "in": "query",
             "required": false,
-            "description": "Sub-accounts with own controls, cards or account numbers (not earmark buckets)",
+            "description": "Sub-accounts with own controls, cards or account numbers (not buckets)",
             "schema": {
               "type": "boolean"
             }
@@ -118,7 +118,7 @@
             "name": "savings_buckets_supported",
             "in": "query",
             "required": false,
-            "description": "Earmark-only buckets (taxes, payroll); no own cards or controls. May overlap sub_accounts_supported",
+            "description": "Earmark-only buckets (taxes, payroll); no own cards or controls. May overlap sub_accounts",
             "schema": {
               "type": "boolean"
             }
@@ -299,7 +299,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on any plan. Keys: sub_accounts, free_cash_deposit_usd, free_wires, monthly_cash_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,free_wires:2.",
+            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -1512,7 +1512,7 @@
       "get": {
         "operationId": "listBusinessCheckingAccounts",
         "summary": "List business checking listings (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1584,7 +1584,7 @@
             "name": "sub_accounts_supported",
             "in": "query",
             "required": false,
-            "description": "Sub-accounts with own controls, cards or account numbers (not earmark buckets)",
+            "description": "Sub-accounts with own controls, cards or account numbers (not buckets)",
             "schema": {
               "type": "boolean"
             }
@@ -1593,7 +1593,7 @@
             "name": "savings_buckets_supported",
             "in": "query",
             "required": false,
-            "description": "Earmark-only buckets (taxes, payroll); no own cards or controls. May overlap sub_accounts_supported",
+            "description": "Earmark-only buckets (taxes, payroll); no own cards or controls. May overlap sub_accounts",
             "schema": {
               "type": "boolean"
             }
@@ -1774,7 +1774,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on any plan. Keys: sub_accounts, free_cash_deposit_usd, free_wires, monthly_cash_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,free_wires:2.",
+            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -2188,7 +2188,7 @@
           },
           "matched_limits": {
             "type": "array",
-            "description": "Present with min_limits.",
+            "description": "Present with min_limits: the values that met it, all from one plan. value is a number or \"unlimited\".",
             "items": {
               "type": "object",
               "additionalProperties": true
@@ -2434,6 +2434,30 @@
                 "items": {
                   "type": "object",
                   "additionalProperties": true
+                }
+              },
+              "limits_not_on_record": {
+                "type": "array",
+                "description": "Only with min_limits: listings that did not match only because a requested limit is not stored. Not a no. plan is the closest plan and missing is what that plan lacks; another plan may have it.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "plan": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
                 }
               }
             }

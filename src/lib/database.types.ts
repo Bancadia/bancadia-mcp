@@ -252,6 +252,7 @@ export type Database = {
           description: string
           id: string
           limit_key: string | null
+          limits: Json | null
           listing_id: string
           plan_tier_id: string | null
           sort_order: number | null
@@ -270,6 +271,7 @@ export type Database = {
           description: string
           id?: string
           limit_key?: string | null
+          limits?: Json | null
           listing_id: string
           plan_tier_id?: string | null
           sort_order?: number | null
@@ -287,6 +289,7 @@ export type Database = {
           description?: string
           id?: string
           limit_key?: string | null
+          limits?: Json | null
           listing_id?: string
           plan_tier_id?: string | null
           sort_order?: number | null

@@ -42,12 +42,12 @@ export function parseQueryParams(
       if (!/^-?\d+$/.test(raw)) return { error: `Invalid parameter '${key}': expected an integer` }
       args[key] = Number(raw)
     } else if (prop.type === 'object') {
-      // key:number pairs, comma separated (min_limits=sub_accounts:12,free_wires:2)
+      // key:number pairs, comma separated (min_limits=sub_accounts:12,daily_check_deposit_limit_usd:5000)
       const obj: Record<string, number> = {}
       for (const pair of raw === '' ? [] : raw.split(',')) {
         const [k, n, ...extra] = pair.split(':')
         if (!k || extra.length || n === undefined || !DECIMAL.test(n))
-          return { error: `Invalid parameter '${key}': expected comma-separated key:number pairs, e.g. sub_accounts:12,free_wires:2` }
+          return { error: `Invalid parameter '${key}': expected comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000` }
         obj[k] = Number(n)
       }
       args[key] = obj

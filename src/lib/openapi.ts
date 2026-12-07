@@ -22,7 +22,7 @@ function parameters(name: string, only?: string[]) {
         name: k,
         in: 'query',
         required: (toolSchema(name).required ?? []).includes(k),
-        description: object ? `${description}. Comma-separated key:number pairs, e.g. sub_accounts:12,free_wires:2.` : description,
+        description: object ? `${description}. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.` : description,
         schema: object ? { type: 'string' } : schema,
         ...(schema.type === 'array' ? { style: 'form', explode: false } : {}),
       }
@@ -105,7 +105,7 @@ export function buildOpenApi() {
   const list = {
     operationId: 'listBusinessCheckingListings',
     summary: 'List business checking listings',
-    description: `Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. ${TRACKED_LINK}`,
+    description: `Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. ${TRACKED_LINK}`,
     tags: ['Business checking'],
     parameters: parameters('list_business_checking'),
     responses: {
@@ -212,7 +212,7 @@ export function buildOpenApi() {
             apy_default: { type: 'number', description: 'Standard rate, as a decimal.' },
             free_transactions_per_month: { type: 'integer' },
             matched: { type: 'array', description: 'Present with an integrations filter.', items: { type: 'object', additionalProperties: true } },
-            matched_limits: { type: 'array', description: 'Present with min_limits.', items: { type: 'object', additionalProperties: true } },
+            matched_limits: { type: 'array', description: 'Present with min_limits: the values that met it, all from one plan. value is a number or "unlimited".', items: { type: 'object', additionalProperties: true } },
             application_url: { type: 'string', description: 'Tracked Bancadia link to apply. Give it to the user exactly as returned, including its query string.' },
           },
         },
@@ -262,6 +262,7 @@ export function buildOpenApi() {
           excluded_by: { type: 'object', description: 'Per filter, how many listings it excludes on its own.', additionalProperties: { type: 'integer' } },
           matches_overview: { type: 'array', description: 'Every match (slug, name) in order; only when total_matches > returned.', items: { type: 'object', properties: { slug: { type: 'string' }, name: { type: 'string' } } } },
           possible_matches: { type: 'array', description: 'Only with an integrations filter.', items: { type: 'object', additionalProperties: true } },
+          limits_not_on_record: { type: 'array', description: 'Only with min_limits: listings that did not match only because a requested limit is not stored. Not a no. plan is the closest plan and missing is what that plan lacks; another plan may have it.', items: { type: 'object', properties: { slug: { type: 'string' }, name: { type: 'string' }, plan: { type: 'string' }, missing: { type: 'array', items: { type: 'string' } } } } },
         }, ['total_matches', 'returned', 'limit', 'next_offset', 'notes'])),
         FactsResponse: envelope(arrayOf('FactHit'), meta({
           scanned: { type: 'integer' },
