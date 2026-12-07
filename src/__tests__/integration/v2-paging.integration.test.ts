@@ -51,9 +51,9 @@ describe('v2 list paging (MCP)', () => {
   })
 
   it('total_matches equals the unlimited count for the same filter, whatever the page size', async () => {
-    const all = await list({ monthly_fee_max: 0, limit: 20 })
-    const small = await list({ monthly_fee_max: 0, limit: 2 })
-    const direct = (await activeListings()).filter((l) => l.monthly_fee <= 0).length
+    const all = await list({ minimum_opening_deposit_max: 0, limit: 20 })
+    const small = await list({ minimum_opening_deposit_max: 0, limit: 2 })
+    const direct = (await activeListings()).filter((l) => (l.minimum_opening_deposit ?? 0) <= 0).length
     expect(all.total_matches).toBe(direct)
     expect(small.total_matches).toBe(direct)
     expect(all.returned).toBe(direct)
