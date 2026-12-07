@@ -2199,6 +2199,10 @@
               "apy": {
                 "type": "number",
                 "description": "Present with apy_min: the best rate on this plan, paired savings or treasury included, as a decimal."
+              },
+              "apy_condition": {
+                "type": "string",
+                "description": "With apy: what earning that rate requires (balance, subscription, activity), as stored for that rate; \"not on record\" when the data does not say. Absent when the rate is the listing's base rate (apy_default) and needs none."
               }
             }
           },
