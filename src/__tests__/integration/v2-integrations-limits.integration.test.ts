@@ -145,31 +145,52 @@ describe('v2 min_limits', () => {
   })
 
   it('keys are case-insensitive and all keys must match', async () => {
-    const both = await list({ min_limits: { SUB_ACCOUNTS: 12, free_cash_deposit_usd: 5000 } })
+    const both = await list({ min_limits: { SUB_ACCOUNTS: 12, monthly_free_cash_deposit_usd: 5000 } })
     const subs = slugs(await list({ min_limits: { sub_accounts: 12 } }))
-    const cash = slugs(await list({ min_limits: { free_cash_deposit_usd: 5000 } }))
+    const cash = slugs(await list({ min_limits: { monthly_free_cash_deposit_usd: 5000 } }))
     expect(slugs(both).sort()).toEqual(subs.filter((s) => cash.includes(s)).sort())
   })
 
-  it('rtp_send_limit_usd matches exactly the listings whose best RTP send cap is >= the threshold (table cross-check)', async () => {
-    const best = await bestFor('rtp_send_limit_usd')
+  it('per_transaction_rtp_send_limit_usd matches exactly the listings whose best RTP send cap is >= the threshold (table cross-check)', async () => {
+    const best = await bestFor('per_transaction_rtp_send_limit_usd')
     expect(best.size).toBeGreaterThan(0)
     for (const t of [100000, 350000, 350001]) {
       const expected = [...best].filter(([, v]) => v >= t).map(([s]) => s).sort()
-      expect(slugs(await list({ min_limits: { rtp_send_limit_usd: t } })).sort()).toEqual(expected)
+      expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: t } })).sort()).toEqual(expected)
     }
   })
 
   it('pinned: Ramp RTP send cap is 350000 (all plans); one dollar above excludes it', async () => {
-    const d = await list({ min_limits: { rtp_send_limit_usd: 350000 } })
+    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350000 } })
     const ramp = d.rows.find((r: any) => r.listing_slug === 'ramp-business-checking')
-    expect(ramp.matched_limits[0]).toMatchObject({ key: 'rtp_send_limit_usd', value: 350000, unit: 'usd', plan: 'all plans' })
-    expect(slugs(await list({ min_limits: { rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
+    expect(ramp.matched_limits[0]).toMatchObject({ key: 'per_transaction_rtp_send_limit_usd', value: 350000, unit: 'usd', plan: 'all plans' })
+    expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
+  })
+
+  it.each([
+    ['free_wires', 'monthly_free_domestic_wire_count'],
+    ['monthly_cash_limit_usd', 'monthly_cash_deposit_limit_usd'],
+    ['rtp_send_limit_usd', 'per_transaction_rtp_send_limit_usd'],
+    ['free_cash_deposit_usd', 'monthly_free_cash_deposit_usd'],
+  ])('the old key %s answers exactly like %s', async (old, key) => {
+    const answer = async (k: string) => {
+      const d = await list({ min_limits: { [k]: 1 } })
+      return { rows: d.rows.map((r: any) => [r.listing_slug, r.matched_limits]), missing: d.limits_not_on_record }
+    }
+    expect(await answer(old)).toEqual(await answer(key))
+  })
+
+  it('a listing with nothing stored for a key is reported as not on record, not as a match', async () => {
+    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 1 } })
+    const missing = d.limits_not_on_record.map((x: any) => x.slug)
+    expect(missing.length).toBeGreaterThan(0)
+    expect(missing).not.toContain('ramp-business-checking')
+    for (const s of slugs(d)) expect(missing).not.toContain(s)
   })
 
   it('an unknown key is an invalid-params error listing the valid keys', async () => {
     const e = await mcpErr('list_business_checking', { min_limits: { nope: 1 } })
     expect(e.code).toBe(-32602)
-    expect(e.message).toMatch(/sub_accounts.*|free_wires/s)
+    expect(e.message).toMatch(/sub_accounts/)
   })
 })

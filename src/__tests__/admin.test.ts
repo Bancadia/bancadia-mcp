@@ -441,6 +441,18 @@ describe('integrations, status and enums', () => {
     expect((await call(`/${LISTING}/features/${FEATURE}/integrations/a%2Fb`, { method: 'DELETE' })).status).toBe(400)
   })
 
+  it('a feature takes limits as numbers or "unlimited" and refuses anything else', async () => {
+    const m = setup({ rpc: done({ id: FEATURE }) })
+    const post = (limits: unknown) => call(`/${LISTING}/features`, { method: 'POST', body: json({ category: 'cash_handling', description: 'd', limits }) })
+    const good = { daily_check_deposit_limit_usd: 100000, monthly_check_deposit_limit_usd: 'unlimited' }
+    expect((await post(good)).status).toBe(201)
+    expect(m.rpc).toHaveBeenCalledWith('admin_mutate', expect.objectContaining({ p_payload: expect.objectContaining({ limits: good }) }))
+    for (const bad of [{ daily_check_deposit_limit_usd: -1 }, { daily_check_deposit_limit_usd: '100' }, [1]]) {
+      expect((await post(bad)).status).toBe(422)
+    }
+    expect((await post(null)).status).toBe(201)
+  })
+
   it('integration create takes feature_id from the path, never the body', async () => {
     const m = setup({ rpc: done({ feature_id: FEATURE, integration_slug: 'xero' }) })
     expect((await call(`/${LISTING}/features/${FEATURE}/integrations`, { method: 'POST', body: json({ integration_slug: 'xero', feature_id: ROW }) })).status).toBe(422)

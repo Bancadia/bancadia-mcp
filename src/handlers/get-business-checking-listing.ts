@@ -122,5 +122,6 @@ function mapFeature(f: Database['public']['Tables']['business_deposit_account_fe
     description: f.description,
     value: f.value,
     value_unit: f.value_unit,
+    ...(f.limits ? { limits: f.limits } : {}),
   }
 }

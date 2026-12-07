@@ -18,6 +18,8 @@ const intN = int.nullable().optional()
 const bool = z.boolean()
 const uuidN = z.uuid().nullable().optional()
 const json = z.json().nullable().optional()
+// Keys are checked by the database against limit_key_vocab (22023 -> 422). A write replaces the whole object.
+const limits = z.record(z.string(), z.union([num.nonnegative(), z.literal('unlimited')])).nullable().optional()
 type Shape<T> = Partial<Record<keyof T, z.ZodType>>
 
 const feeShape = {
@@ -53,6 +55,7 @@ const featureShape = {
   source: s.optional(),
   limit_key: sn,
   value_unit: sn,
+  limits,
 } satisfies Shape<TablesInsert<'business_deposit_account_features'>>
 
 const promotionShape = {

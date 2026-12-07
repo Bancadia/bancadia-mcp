@@ -267,7 +267,7 @@ const mapFee = (f: Row) => ({
   waiver_condition: f.waiver_condition,
 })
 
-const mapFeature = (f: Row) => ({ category: f.category, description: f.description, value: f.value, value_unit: f.value_unit })
+const mapFeature = (f: Row) => ({ category: f.category, description: f.description, value: f.value, value_unit: f.value_unit, ...(f.limits ? { limits: f.limits } : {}) })
 
 // fee_types already exposed as flat columns on the listing (wire fees, cash
 // deposit) -- the detail tool must not repeat them under general_fees/tier fees.
@@ -773,10 +773,10 @@ describe('get_business_checking_listing: response contract', () => {
       for (const t of row.plan_tiers) {
         expect(Object.keys(t).sort(), a.listing_slug).toEqual([...PLAN_TIER_KEYS, 'features', 'fees'].sort())
         for (const f of t.fees) expect(Object.keys(f).sort()).toEqual(FEE_KEYS)
-        for (const f of t.features) expect(Object.keys(f).sort()).toEqual(FEATURE_KEYS)
+        for (const f of t.features) expect(Object.keys(f).filter((k) => k !== 'limits').sort()).toEqual(FEATURE_KEYS)
       }
       for (const f of row.general_fees) expect(Object.keys(f).sort()).toEqual(FEE_KEYS)
-      for (const f of row.general_features) expect(Object.keys(f).sort()).toEqual(FEATURE_KEYS)
+      for (const f of row.general_features) expect(Object.keys(f).filter((k) => k !== 'limits').sort()).toEqual(FEATURE_KEYS)
     }
   })
 
