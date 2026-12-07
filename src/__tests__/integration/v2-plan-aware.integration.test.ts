@@ -22,13 +22,15 @@ const DAILY = 'daily_check_deposit_limit_usd'
 const WEEKLY = 'weekly_check_deposit_limit_usd'
 
 // Proves: price, limits, integrations and APY are judged on one plan; a fee waivable to $0 passes a cap with its
-// condition; waivable matches order after outright ones unless a sort is given.
+// condition; waivable matches order after outright ones unless a sort is given; a matched rate carries its condition
+// (bancadia-db migration 122).
 describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwaway listings)', () => {
   const tag = crypto.randomUUID().slice(0, 8)
   // P: plans Free $0, Mid $30 (waivable), Top $90 (no waiver). Q: no plans, $25, waivable. R: no plans, $25, fixed.
   const P = `it-plans-${tag}`
   const Q = `it-waivable-${tag}`
   const R = `it-fixed-${tag}`
+  const T = `it-treasury-${tag}` // no plans; the rate is on a treasury row
   const ids: string[] = []
 
   const list = async (args: Record<string, unknown>) => (await mcpOk('list_business_checking', { ...args, limit: 20 })).data
@@ -53,13 +55,15 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     const p = await account(P, 0)
     const q = await account(Q, 25)
     const r = await account(R, 25)
+    const t = await account(T, 0)
 
     const plans = await db
       .from('business_deposit_plan_tiers')
       .insert([
         { listing_id: p, plan_name: 'Free', sort_order: 1, monthly_fee: 0, is_default: true },
         { listing_id: p, plan_name: 'Mid', sort_order: 2, monthly_fee: 30, monthly_fee_waiver_condition: 'Keep $10,000 on deposit', is_default: false, apy: 0.92 },
-        { listing_id: p, plan_name: 'Top', sort_order: 3, monthly_fee: 90, is_default: false, apy: 0.95 },
+        { listing_id: p, plan_name: 'Top', sort_order: 3, monthly_fee: 90, is_default: false, apy: 0.95,
+          apy_condition: 'Keep $1M on deposit', apy_max_balance_eligible: 5_000_000 },
       ])
       .select('id, plan_name')
     if (plans.error) throw plans.error
@@ -84,8 +88,16 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     ])
     if (fees.error) throw fees.error
     // rates no real listing reaches
-    const details = await db.from('business_checking_details').insert({ listing_id: p, apy_default: 0, apy_max: 0.95 })
+    const details = await db.from('business_checking_details').insert([
+      { listing_id: p, apy_default: 0, apy_max: 0.95 },
+      { listing_id: t, apy_default: 0, apy_max: 0.96 },
+    ])
     if (details.error) throw details.error
+    const treasury = await db.from('business_deposit_account_features').insert({
+      listing_id: t, category: 'treasury_services', value: 0.96, value_unit: 'percent',
+      description: 'it treasury for customers with $250K+ balance: yield up to 96%',
+    })
+    if (treasury.error) throw treasury.error
   })
 
   afterAll(async () => {
@@ -112,7 +124,19 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
   it('apy_min is judged on the same plan as the price cap', async () => {
     expect(row(await list({ monthly_fee_max: 0, apy_min: 0.95 }), P)).toBeUndefined()
     expect(row(await list({ monthly_fee_max: 0, apy_min: 0.92 }), P).matched_plan)
-      .toEqual({ plan: 'Mid', monthly_fee: 30, waiver_condition: 'Keep $10,000 on deposit', apy: 0.92 })
+      .toEqual({ plan: 'Mid', monthly_fee: 30, waiver_condition: 'Keep $10,000 on deposit', apy: 0.92, apy_condition: 'not on record' })
+  })
+
+  it('the rate comes with the condition stored for that rate, and "not on record" when none is', async () => {
+    // Mid's 0.92 has no condition stored (above). Top's comes from its plan tier, the balance cap included.
+    expect(row(await list({ apy_min: 0.95 }), P).matched_plan)
+      .toEqual({ plan: 'Top', monthly_fee: 90, apy: 0.95, apy_condition: 'Keep $1M on deposit; on balances up to $5,000,000' })
+    // a paired treasury rate: the row that carries it states its terms
+    expect(row(await list({ apy_min: 0.96 }), T).matched_plan).toEqual({
+      plan: 'all plans', monthly_fee: 0, apy: 0.96, apy_condition: 'it treasury for customers with $250K+ balance: yield up to 96%',
+    })
+    // without apy_min there is no rate in matched_plan, so no condition
+    expect(row(await list({ monthly_fee_max: 0 }), T).matched_plan).toEqual({ plan: 'all plans', monthly_fee: 0 })
   })
 
   it('a listing without plans: waivable through its maintenance fee row passes, a fixed fee does not', async () => {
@@ -157,5 +181,9 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     const pick = (rows: any[]) => rows.map((x) => [x.listing_slug, x.matched_plan, x.matched_limits])
     expect(pick(r.body.data)).toEqual(pick(m.rows))
     expect(r.body.data.map((x: any) => x.listing_slug)).toEqual([P])
+    const ma = await list({ apy_min: 0.95 })
+    const ra = await rest('/business-checking-listings?apy_min=0.95&limit=20')
+    expect(pick(ra.body.data)).toEqual(pick(ma.rows))
+    expect(ra.body.data.map((x: any) => x.matched_plan.apy_condition)).toContain('Keep $1M on deposit; on balances up to $5,000,000')
   })
 })
