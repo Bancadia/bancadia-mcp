@@ -20,6 +20,7 @@ vi.mock('@upstash/ratelimit', () => {
 import app from '../../index'
 import { mockRedis, withSession } from '../helpers'
 import { KNOWN_SLUGS, ALL_KNOWN_SLUGS, REST_FILTER_CASES } from './fixtures'
+import { planAware } from './v2-helpers'
 import { realSupabase, lookupListingIdBySlug } from './db-helpers'
 import { mcpOk } from './v2-helpers'
 
@@ -83,7 +84,8 @@ afterAll(async () => {
 describe('REST /v1/business-checking -- real local Supabase', () => {
   describe('cases 1-11: exact slug sets (scoped to known listings)', () => {
     for (const c of REST_FILTER_CASES) {
-      it(c.name, async () => {
+      it(c.name, async (ctx) => {
+        if (c.planAware && !(await planAware())) ctx.skip()
         const body = await restList(c.query)
         // rho is temporarily restricted to NY/TX but that only matters for available_states filters.
         expect(scoped(body.data).sort()).toEqual([...c.slugs].sort())
@@ -114,8 +116,8 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
 
   it('12. target_industries re-orders (tagged listing floats up) but never changes the set', async () => {
     // Independent of pre-existing tags in the target DB (dev already tags some listings 'ecommerce').
-    const baseline = slugsOf((await restList('monthly_fee_max=0')).data)
-    const before = (await restList('monthly_fee_max=0&rank_industries=ecommerce&fields=target_industries')).data
+    const baseline = slugsOf((await restList('minimum_opening_deposit_max=0')).data)
+    const before = (await restList('minimum_opening_deposit_max=0&rank_industries=ecommerce&fields=target_industries')).data
     const hasTag = (r: Row) => ((r.target_industries as string[] | undefined) ?? []).includes('ecommerce')
     // Last untagged known listing: always ranks behind every tagged one pre-tag, so tagging it must move it up.
     const candidate = [...before].reverse().find((r) => ALL_KNOWN_SLUGS.includes(r.listing_slug) && !hasTag(r))?.listing_slug
@@ -127,7 +129,7 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
     expect(error).toBeNull()
     taggedListingId = listingId // only set once the insert succeeded, so cleanup never deletes a pre-existing tag
     try {
-      const after = (await restList('monthly_fee_max=0&rank_industries=ecommerce&fields=target_industries')).data
+      const after = (await restList('minimum_opening_deposit_max=0&rank_industries=ecommerce&fields=target_industries')).data
       expect([...slugsOf(after)].sort()).toEqual([...baseline].sort())
       expect(slugsOf(after).indexOf(candidate)).toBeLessThan(slugsOf(before).indexOf(candidate))
       // every tagged listing ranks ahead of every untagged one

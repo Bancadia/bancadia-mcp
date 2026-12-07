@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, mcpErr, rpc, db, activeListings, expectTaggedUrl, K } from './v2-helpers'
+import { mcpOk, mcpErr, rpc, db, activeListings, expectTaggedUrl, K, planAware } from './v2-helpers'
 
 
 const list = (args: Record<string, unknown> = {}) => mcpOk('list_business_checking', { limit: 20, ...args }).then((r) => r.data)
@@ -92,11 +92,25 @@ describe('v2 integrations filters', () => {
     expect(d.possible_matches.length).toBeLessThanOrEqual(3)
   })
 
-  it('integrations filter combines with other hard filters (AND)', async () => {
-    const qb = await slugsWith('quickbooks')
-    const d = await list({ integrations_any: ['quickbooks'], monthly_fee_max: 0 })
-    const zero = new Set((await activeListings()).filter((l) => l.monthly_fee <= 0).map((l) => l.listing_slug))
-    expect(slugs(d).sort()).toEqual([...qb].filter((s) => zero.has(s)).sort())
+  it('integrations filter combines with a price cap on one plan (table cross-check)', async (ctx) => {
+    if (!(await planAware())) ctx.skip()
+    const { data: joins } = await db.from('business_deposit_feature_integrations').select('feature_id').eq('integration_slug', 'quickbooks')
+    const { data: feats } = await db.from('business_deposit_account_features').select('listing_id, plan_tier_id').in('id', (joins ?? []).map((j) => j.feature_id))
+    const { data: plans } = await db.from('business_deposit_plan_tiers').select('id, listing_id, monthly_fee, monthly_fee_waiver_condition')
+    const { data: fees } = await db.from('business_deposit_fees').select('listing_id, waiver_condition').eq('fee_type', 'monthly_maintenance').is('plan_tier_id', null)
+    // a plan passes a $0 cap when free or waivable; it has quickbooks when a feature on it, or on no plan, does
+    const passes = (fee: number, waiver?: string | null) => Number(fee) <= 0 || !!waiver?.trim()
+    const expected = (await activeListings()).filter((l) => {
+      const hasQb = (plan: string | null) => (feats ?? []).some((f) => f.listing_id === l.id && (f.plan_tier_id === null || f.plan_tier_id === plan))
+      const own = (plans ?? []).filter((p) => p.listing_id === l.id)
+      if (own.length === 0) {
+        const waiver = (fees ?? []).find((f) => f.listing_id === l.id && f.waiver_condition?.trim())?.waiver_condition
+        return hasQb(null) && passes(l.monthly_fee, waiver)
+      }
+      return own.some((p) => hasQb(p.id) && passes(p.monthly_fee, p.monthly_fee_waiver_condition))
+    }).map((l) => l.listing_slug).sort()
+    expect(expected.length).toBeGreaterThan(0)
+    expect(slugs(await list({ integrations_any: ['quickbooks'], monthly_fee_max: 0 })).sort()).toEqual(expected)
   })
 })
 
@@ -121,18 +135,28 @@ describe('v2 min_limits', () => {
     expect(slugs(d).sort()).toEqual(expected)
     for (const row of d.rows) {
       const ml = row.matched_limits.find((x: any) => x.key === 'sub_accounts')
-      expect(ml.value).toBe(best.get(row.listing_slug))
+      expect(ml.value).toBeGreaterThanOrEqual(12)
+      expect(ml.value).toBeLessThanOrEqual(best.get(row.listing_slug)!)
       expect(typeof ml.plan).toBe('string')
     }
   })
 
-  it('pinned values: Found 20 (all plans), Relay 50 (Scale), Bluevine 50 (Premier), Mercury 100', async () => {
+  it('pinned values: Found 20 (all plans), Bluevine 50 (Premier), Mercury 100', async () => {
     const d = await list({ min_limits: { sub_accounts: 12 } })
     const ml = (s: string) => d.rows.find((r: any) => r.listing_slug === s).matched_limits[0]
     expect(ml(K.found)).toMatchObject({ key: 'sub_accounts', value: 20, unit: 'count', plan: 'all plans' })
-    expect(ml(K.relay)).toMatchObject({ value: 50, plan: 'Scale' })
     expect(ml(K.bluevine)).toMatchObject({ value: 50, plan: 'Premier' })
     expect(ml(K.mercury).value).toBe(100)
+  })
+
+  it('pinned, one plan: Relay reports its cheapest plan with 12 sub-accounts, and its 50 is not free', async (ctx) => {
+    if (!(await planAware())) ctx.skip()
+    const row = (await list({ min_limits: { sub_accounts: 12 } })).rows.find((r: any) => r.listing_slug === K.relay)
+    expect(row.matched_plan).toEqual({ plan: 'Starter', monthly_fee: 0 })
+    expect(row.matched_limits[0]).toMatchObject({ value: 20, plan: 'Starter' })
+    // only Scale ($90, no waiver) has 50
+    expect(slugs(await list({ min_limits: { sub_accounts: 50 } }))).toContain(K.relay)
+    expect(slugs(await list({ monthly_fee_max: 0, min_limits: { sub_accounts: 50 } }))).not.toContain(K.relay)
   })
 
   it('has >= semantics: a threshold equal to a stored value still matches it, one above does not', async () => {

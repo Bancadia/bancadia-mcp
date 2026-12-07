@@ -29,8 +29,8 @@ describe('v2 ordering', () => {
   })
 
   it('applies the same order after a hard filter (filters exclude, they do not reorder)', async () => {
-    const expected = await defaultOrderSlugs((l) => l.monthly_fee <= 0)
-    const d = await list({ monthly_fee_max: 0, limit: 20 })
+    const expected = await defaultOrderSlugs((l) => (l.minimum_opening_deposit ?? 0) <= 0)
+    const d = await list({ minimum_opening_deposit_max: 0, limit: 20 })
     expect(slugsOf(d.rows)).toEqual(expected)
   })
 

@@ -157,7 +157,8 @@ describe('v2 filters', () => {
     ['state NY', { available_states: ['NY'] }],
     ['states NY + TX', { available_states: ['NY', 'TX'] }],
     ["state 'ALL'", { available_states: ['ALL'] }],
-    ['fee 0 + entity nonprofit + state CA', { monthly_fee_max: 0, entity_types_accepted: ['nonprofit'], available_states: ['CA'] }],
+    // no monthly_fee_max: v2 judges it per plan and lets waivable plans pass, legacy reads the headline fee
+    ['opening deposit 0 + entity nonprofit + state CA', { minimum_opening_deposit_max: 0, entity_types_accepted: ['nonprofit'], available_states: ['CA'] }],
   ]
   it.each(parity)('same set as legacy query_business_checking: %s', async (_n, args) => {
     const legacy = await mcpOk('query_business_checking', args, { profile: 'legacy' })

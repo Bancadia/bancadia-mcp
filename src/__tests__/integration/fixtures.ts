@@ -84,10 +84,10 @@ export const EXPECTED: Record<string, ExpectedListing> = {
 // database (bancadia-db onboarding scripts). Order is not asserted here: ties on monthly_fee break by
 // random listing id, so set equality is the stable expectation; ordering is covered by REST/MCP parity.
 const K = KNOWN_SLUGS
-export const REST_FILTER_CASES: Array<{ name: string; query: string; mcp: Record<string, unknown>; slugs: string[] }> = [
+export const REST_FILTER_CASES: Array<{ name: string; query: string; mcp: Record<string, unknown>; slugs: string[]; planAware?: true }> = [
   { name: 'no params', query: '', mcp: {}, slugs: ALL_KNOWN_SLUGS },
-  { name: 'monthly_fee_max=0', query: 'monthly_fee_max=0', mcp: { monthly_fee_max: 0 },
-    slugs: [K.mercury, K.bluevine, K.novo, K.found, K.grasshopper, K.lili, K.ramp, K.relay, K.rho] },
+  // chase and citibank cost $15 but their fee can be waived to $0, so they pass (plan-aware matching, bancadia-db 121)
+  { name: 'monthly_fee_max=0', query: 'monthly_fee_max=0', mcp: { monthly_fee_max: 0 }, slugs: ALL_KNOWN_SLUGS, planAware: true },
   { name: 'minimum_opening_deposit_max=0', query: 'minimum_opening_deposit_max=0', mcp: { minimum_opening_deposit_max: 0 },
     slugs: ALL_KNOWN_SLUGS.filter((s) => s !== K.citibank && s !== K.grasshopper) },
   { name: 'entity_types_accepted=sole_prop', query: 'entity_types_accepted=sole_prop', mcp: { entity_types_accepted: ['sole_prop'] },

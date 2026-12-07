@@ -6,7 +6,7 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "monthly_fee_max": {"type": "number", "description": "Max monthly fee, USD"},
+          "monthly_fee_max": {"type": "number", "description": "Max monthly fee, USD; waivable fees pass"},
           "minimum_opening_deposit_max": {"type": "number", "description": "Max opening deposit, USD"},
           "entity_types_accepted": {"type": "array", "items": {"type": "string"}, "description": "Must accept ALL: llc, s_corp, c_corp, sole_prop, partnership, nonprofit"},
           "available_states": {"type": "array", "items": {"type": "string"}, "description": "Two-letter codes; must serve ALL"},
@@ -30,7 +30,7 @@
           "has_active_promotion": {"type": "boolean", "description": "true: only current promotions (rows include them); false: none. Some banks only"},
           "free_transactions_min": {"type": "number", "description": "Min free transactions per month"},
           "min_insured_usd": {"type": "number", "description": "Min total FDIC/extended coverage, USD; unpublished extended amounts go to possible_matches"},
-          "apy_min": {"type": "number", "description": "Min apy_max (best case), decimal: 0.02 = 2%"},
+          "apy_min": {"type": "number", "description": "Min plan APY (best case), decimal: 0.02 = 2%"},
           "integrations_any": {"type": "array", "items": {"type": "string"}, "description": "Integrates with ANY: quickbooks, xero, stripe (aliases like qbo ok) or built-in: native-{ar,ap,tax-planning,bookkeeping}, tap-to-pay"},
           "integrations_all": {"type": "array", "items": {"type": "string"}, "description": "Integrates with ALL (same slugs)"},
           "min_limits": {"type": "object", "additionalProperties": {"type": "number"}, "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all"},

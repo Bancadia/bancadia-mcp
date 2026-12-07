@@ -82,11 +82,20 @@ export async function rpc(fn: string, args: Record<string, unknown>) {
 export async function activeListings() {
   const { data, error } = await db
     .from('business_deposit_accounts')
-    .select('id, listing_slug, monthly_fee, is_affiliate_tracked')
+    .select('id, listing_slug, monthly_fee, minimum_opening_deposit, is_affiliate_tracked')
     .eq('listing_status', 'active')
     .eq('product_type', 'checking')
   if (error) throw new Error(error.message)
-  return data as Array<{ id: string; listing_slug: string; monthly_fee: number; is_affiliate_tracked: boolean }>
+  return data as Array<{ id: string; listing_slug: string; monthly_fee: number; minimum_opening_deposit: number | null; is_affiliate_tracked: boolean }>
+}
+
+// shortcut: tests of plan-aware matching (bancadia-db migration 121) skip on a database without it, because CI runs
+// against hosted dev, which gets the migration only when it is deployed. Drop this once dev has 121.
+let planAwareProbe: Promise<boolean> | undefined
+export function planAware() {
+  planAwareProbe ??= rpc('list_business_checking', { p_filters: { monthly_fee_max: 1e9 }, p_limit: 1, p_offset: 0 })
+    .then((d) => Boolean(d.rows[0]?.matched_plan))
+  return planAwareProbe
 }
 
 // affiliate-tracked first, then monthly fee, then id (spec: DB sort precedence without sort/rank)

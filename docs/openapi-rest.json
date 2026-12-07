@@ -46,7 +46,7 @@
             "name": "monthly_fee_max",
             "in": "query",
             "required": false,
-            "description": "Max monthly fee, USD",
+            "description": "Max monthly fee, USD; waivable fees pass",
             "schema": {
               "type": "number"
             }
@@ -262,7 +262,7 @@
             "name": "apy_min",
             "in": "query",
             "required": false,
-            "description": "Min apy_max (best case), decimal: 0.02 = 2%",
+            "description": "Min plan APY (best case), decimal: 0.02 = 2%",
             "schema": {
               "type": "number"
             }
@@ -1521,7 +1521,7 @@
             "name": "monthly_fee_max",
             "in": "query",
             "required": false,
-            "description": "Max monthly fee, USD",
+            "description": "Max monthly fee, USD; waivable fees pass",
             "schema": {
               "type": "number"
             }
@@ -1737,7 +1737,7 @@
             "name": "apy_min",
             "in": "query",
             "required": false,
-            "description": "Min apy_max (best case), decimal: 0.02 = 2%",
+            "description": "Min plan APY (best case), decimal: 0.02 = 2%",
             "schema": {
               "type": "number"
             }
@@ -2178,9 +2178,33 @@
           "free_transactions_per_month": {
             "type": "integer"
           },
+          "matched_plan": {
+            "type": "object",
+            "description": "Present with monthly_fee_max, apy_min, an integrations filter or min_limits: the one plan that meets all of them (\"all plans\" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.",
+            "required": [
+              "plan",
+              "monthly_fee"
+            ],
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "monthly_fee": {
+                "type": "number",
+                "description": "The plan's list price, USD per month."
+              },
+              "waiver_condition": {
+                "type": "string"
+              },
+              "apy": {
+                "type": "number",
+                "description": "Present with apy_min: the best rate on this plan, paired savings or treasury included, as a decimal."
+              }
+            }
+          },
           "matched": {
             "type": "array",
-            "description": "Present with an integrations filter.",
+            "description": "Present with an integrations filter: the matching integrations on matched_plan.",
             "items": {
               "type": "object",
               "additionalProperties": true
@@ -2188,7 +2212,7 @@
           },
           "matched_limits": {
             "type": "array",
-            "description": "Present with min_limits: the values that met it, all from one plan. value is a number or \"unlimited\".",
+            "description": "Present with min_limits: the values that met it, all from matched_plan. value is a number or \"unlimited\".",
             "items": {
               "type": "object",
               "additionalProperties": true
@@ -2408,7 +2432,7 @@
               },
               "excluded_by": {
                 "type": "object",
-                "description": "Per filter, how many listings it excludes on its own.",
+                "description": "Per filter, how many listings it excludes on its own. For the plan-level filters (monthly_fee_max, apy_min, integrations, min_limits) a listing counts under what its closest plan misses.",
                 "additionalProperties": {
                   "type": "integer"
                 }
@@ -2438,7 +2462,7 @@
               },
               "limits_not_on_record": {
                 "type": "array",
-                "description": "Only with min_limits: listings that did not match only because a requested limit is not stored. Not a no. plan is the closest plan and missing is what that plan lacks; another plan may have it.",
+                "description": "Only with min_limits: listings that did not match only because a requested limit is not stored. Not a no. plan is the closest plan that passes the other plan-level filters (monthly_fee_max, apy_min, integrations) and missing is what that plan lacks; another plan may have it.",
                 "items": {
                   "type": "object",
                   "properties": {
