@@ -46,6 +46,7 @@ const ROW_COLUMNS = {
   features: { text: 'description', category: 'category', page: 'source_page' },
   promotions: { text: 'condition_description' },
   'plan-tiers': { text: 'plan_name' },
+  rates: { text: 'requirements', category: 'earned_in' },
 } as const satisfies Partial<Record<ResourceName, { text: string; category?: string; page?: string }>>
 
 async function attachRows(c: C, reviews: Row[]): Promise<Row[]> {
@@ -56,7 +57,7 @@ async function attachRows(c: C, reviews: Row[]): Promise<Row[]> {
     const ids = wanted(name)
     if (!ids.length) continue
     const cols = ROW_COLUMNS[name] as { text: string; category?: string; page?: string }
-    const hasPlan = name === 'fees' || name === 'features'
+    const hasPlan = name === 'fees' || name === 'features' || name === 'rates'
     const select = ['id', cols.text, cols.category, cols.page, hasPlan ? 'plan_tier_id' : undefined].filter(Boolean).join(', ')
     const { data, error } = await db(c).from(RESOURCES[name].table).select(select).in('id', ids)
     if (error) { console.error(`admin reviews row lookup failed (table=${RESOURCES[name].table})`, error.message); continue }

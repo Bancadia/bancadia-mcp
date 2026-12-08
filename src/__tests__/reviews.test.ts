@@ -128,6 +128,17 @@ describe('reads', () => {
     expect((await res.json<{ data: Record<string, unknown>[] }>()).data[0]!.row).toBeNull()
   })
 
+  it('a rate review shows its requirements, where it is earned and its plan', async () => {
+    const PLAN = '55555555-5555-4555-8555-555555555555'
+    setup({
+      verification_reviews: [done([{ ...review({ resource: 'rates', row_id: FEE }), listing: null, fact_check: null }])],
+      business_deposit_rates: [done([{ id: FEE, requirements: 'Spend $500/month', earned_in: 'checking', plan_tier_id: PLAN }])],
+      business_deposit_plan_tiers: [done([{ id: PLAN, plan_name: 'Standard' }])],
+    })
+    expect((await (await call('')).json<{ data: Record<string, unknown>[] }>()).data[0]!.row)
+      .toEqual({ text: 'Spend $500/month', source_page: null, category: 'checking', plan_name: 'Standard' })
+  })
+
   it.each(['?state=bogus', '?kind=nope', '?listing_id=x', '?limit=0', '?limit=500', '?cursor=@@'])('400 for %s', async (qs) => {
     setup()
     expect((await call(qs)).status).toBe(400)

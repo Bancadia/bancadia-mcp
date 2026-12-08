@@ -357,6 +357,7 @@ describe('reads', () => {
           business_deposit_account_features: [{ id: 'x', sort_order: null, created_at: '1', business_deposit_feature_integrations: [] }],
           business_deposit_plan_tiers: [], business_deposit_promotions: [], business_deposit_account_target_segments: [],
           listing_sources: [{ id: 's1', created_at: '1' }],
+          business_deposit_rates: [{ id: 'r2', sort_order: 2, created_at: '1' }, { id: 'r1', sort_order: 1, created_at: '2' }],
         }),
       },
     })
@@ -366,7 +367,8 @@ describe('reads', () => {
     expect(text).not.toContain('tracker_url')
     expect(text).not.toContain('is_affiliate_tracked')
     const { data } = JSON.parse(text) as { data: Record<string, any> }
-    expect(Object.keys(data).sort()).toEqual(['account', 'checking', 'features', 'fees', 'plan_tiers', 'promotions', 'sources', 'target_segments'])
+    expect(Object.keys(data).sort()).toEqual(['account', 'checking', 'features', 'fees', 'plan_tiers', 'promotions', 'rates', 'sources', 'target_segments'])
+    expect(data.rates.map((r: { id: string }) => r.id)).toEqual(['r1', 'r2'])
     expect(data.fees.map((f: { id: string }) => f.id)).toEqual(['f1', 'f2'])
     expect(data.account.institution).toEqual({ name: 'I', display_name: null })
   })
@@ -430,6 +432,34 @@ describe('sources', () => {
     const m = setup({ rpc: done({ source_type: ['product_page'] }) })
     expect((await call('/enums/sources')).status).toBe(200)
     expect(m.rpc).toHaveBeenCalledWith('admin_field_enums', { p_resource: 'sources' })
+  })
+})
+
+describe('rates', () => {
+  const body = { earned_in: 'checking', apy: 0.013, is_up_to: false, max_balance: 250000, requirements: 'r', plan_tier_id: FEATURE }
+
+  it('create, update and delete go through admin_mutate on business_deposit_rates', async () => {
+    const m = setup({ rpc: done({ id: ROW, listing_id: LISTING, ...body }) })
+    expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json(body) })).status).toBe(201)
+    expect(m.rpc).toHaveBeenLastCalledWith('admin_mutate', expect.objectContaining({ p_op: 'create', p_table: 'business_deposit_rates', p_payload: body }))
+    expect((await call(`/${LISTING}/rates/${ROW}`, { method: 'PUT', body: json({ min_balance: null, expect: { apy: 0.013 } }) })).status).toBe(200)
+    expect(m.rpc).toHaveBeenLastCalledWith('admin_mutate', expect.objectContaining({ p_op: 'update', p_row_id: ROW, p_payload: { min_balance: null }, p_expected: { apy: 0.013 } }))
+    expect((await call(`/${LISTING}/rates/${ROW}`, { method: 'DELETE' })).status).toBe(200)
+    expect(m.rpc).toHaveBeenLastCalledWith('admin_mutate', expect.objectContaining({ p_op: 'delete', p_table: 'business_deposit_rates' }))
+  })
+
+  it('needs earned_in and apy, and refuses unknown keys and wrong types', async () => {
+    const m = setup()
+    for (const bad of [{ apy: 0.01 }, { earned_in: 'checking' }, { ...body, apy: '1%' }, { ...body, apy: null }, { ...body, listing_id: ROW }, { ...body, value: 1 }]) {
+      expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json(bad) })).status).toBe(422)
+    }
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('enums for rates resolve through admin_field_enums', async () => {
+    const m = setup({ rpc: done({ earned_in: ['checking'] }) })
+    expect((await call('/enums/rates')).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_field_enums', { p_resource: 'rates' })
   })
 })
 
