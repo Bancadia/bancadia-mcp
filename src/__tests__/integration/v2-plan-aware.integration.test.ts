@@ -16,7 +16,7 @@ import { mcpOk, rest, db } from './v2-helpers'
 // bancadia-db migration 121 yet).
 const LOCAL = ['127.0.0.1', 'localhost'].includes(new URL(env.SUPABASE_URL).hostname)
 
-// No real listing comes near BIG, so only the throwaway listing can meet these limits.
+// No real listing's numeric limit comes near BIG; real "unlimited" ones can still match.
 const BIG = 900_000_000
 const DAILY = 'daily_check_deposit_limit_usd'
 const WEEKLY = 'weekly_check_deposit_limit_usd'
@@ -180,7 +180,7 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     expect(r.status).toBe(200)
     const pick = (rows: any[]) => rows.map((x) => [x.listing_slug, x.matched_plan, x.matched_limits])
     expect(pick(r.body.data)).toEqual(pick(m.rows))
-    expect(r.body.data.map((x: any) => x.listing_slug)).toEqual([P])
+    expect(r.body.data.map((x: any) => x.listing_slug)).toContain(P)
     const ma = await list({ apy_min: 0.95 })
     const ra = await rest('/business-checking-listings?apy_min=0.95&limit=20')
     expect(pick(ra.body.data)).toEqual(pick(ma.rows))

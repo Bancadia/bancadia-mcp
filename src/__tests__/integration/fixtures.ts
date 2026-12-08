@@ -28,8 +28,8 @@ export const ALL_KNOWN_SLUGS: string[] = Object.values(KNOWN_SLUGS)
 
 // business_checking_details.apy_default / apy_max for every interest-bearing
 // listing, read from the seeded local database (bancadia-db migration 052's
-// backfill). Stored as decimals (0.03 = 3%). The other 8 checking listings
-// are interest_bearing = false and have NULL for both -- including
+// backfill). Stored as decimals (0.03 = 3%). Listings with no
+// reachable rate are interest_bearing = false with NULL or 0 for both.
 // karat-business-checking was non-interest-bearing from migration 059 until
 // migration 091 made it interest-bearing (apy_default 0, apy_max 0.01). Deliberately chosen so apy_default and apy_max diverge for
 // found/bluevine -- that's what lets a test tell "filters on apy_max" apart
@@ -44,6 +44,10 @@ export const APY_EXPECTED = {
   'karat-business-checking': { apy_default: 0, apy_max: 0.01 },
   // Novo is interest-bearing in prod data: checking 0.00% default, 2.00% max.
   [KNOWN_SLUGS.novo]: { apy_default: 0, apy_max: 0.02 },
+  // Rates reachable through a separate treasury/savings product, as stored in prod data.
+  [KNOWN_SLUGS.mercury]: { apy_default: 0, apy_max: 0.0436 },
+  'relay-business-checking': { apy_default: 0, apy_max: 0.0321 },
+  'lili-business-checking': { apy_default: 0, apy_max: 0.04 },
 } as const
 
 export const APY_SLUGS: string[] = Object.keys(APY_EXPECTED)
@@ -106,7 +110,7 @@ export const REST_FILTER_CASES: Array<{ name: string; query: string; mcp: Record
   { name: 'cash_deposit_available=true', query: 'cash_deposit_available=true', mcp: { cash_deposit_available: true },
     slugs: [K.bluevine, K.citibank, K.found, K.chase, K.grasshopper, K.lili, K.relay] }, // grasshopper since migration 088
   { name: 'free_transactions_min=20', query: 'free_transactions_min=20', mcp: { free_transactions_min: 20 }, slugs: [K.citibank, K.chase] },
-  { name: 'apy_min=0.02', query: 'apy_min=0.02', mcp: { apy_min: 0.02 }, slugs: [K.ramp, K.found, K.bluevine, K.lili, K.novo] },
+  { name: 'apy_min=0.02', query: 'apy_min=0.02', mcp: { apy_min: 0.02 }, slugs: [K.ramp, K.found, K.bluevine, K.lili, K.novo, K.mercury, 'relay-business-checking'] },
   { name: 'rtp_network=fednow', query: 'rtp_network=fednow', mcp: { rtp_network: 'fednow' }, slugs: [K.found, K.grasshopper] },
   { name: 'rtp_network=both', query: 'rtp_network=both', mcp: { rtp_network: 'both' }, slugs: [K.mercury] },
   { name: 'combo: fee 0 + interest_bearing + nonprofit', query: 'monthly_fee_max=0&interest_bearing=true&entity_types_accepted=nonprofit',

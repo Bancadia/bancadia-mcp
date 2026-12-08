@@ -138,15 +138,15 @@ describe('query_business_checking — real local Supabase', () => {
     const apyScoped = (results: Array<{ listing_slug: string }>) =>
       results.filter((r) => APY_SLUGS.includes(r.listing_slug)).map((r) => r.listing_slug)
 
-    it('returns apy_max and apy_default as seeded, with both null for non-interest-bearing listings', async () => {
+    it('returns apy_max and apy_default as seeded, with both 0 for a listing with no rate', async () => {
       const results = await run({})
       for (const [slug, expected] of Object.entries(APY_EXPECTED)) {
         const row = results.find((r) => r.listing_slug === slug)
         expect(row, `${slug} missing from results`).toBeDefined()
         expect(row).toMatchObject(expected)
       }
-      const mercury = results.find((r) => r.listing_slug === KNOWN_SLUGS.mercury)
-      expect(mercury).toMatchObject({ apy_max: null, apy_default: null })
+      const chase = results.find((r) => r.listing_slug === KNOWN_SLUGS.chase)
+      expect(chase).toMatchObject({ apy_max: 0, apy_default: 0 })
       // Karat's checking account itself is not interest-bearing, but apy_max (1%) is reachable
       // through its Automated Tax Planning account (its values are in APY_EXPECTED).
       const karat = results.find((r) => r.listing_slug === 'karat-business-checking')
@@ -157,7 +157,7 @@ describe('query_business_checking — real local Supabase', () => {
       const slugs = apyScoped(await run({ apy_min: 0.02 }))
       // ramp and novo sit exactly on the threshold, so this also proves gte is inclusive.
       expect(slugs.sort()).toEqual(
-        [KNOWN_SLUGS.ramp, KNOWN_SLUGS.found, KNOWN_SLUGS.bluevine, KNOWN_SLUGS.novo].sort()
+        [KNOWN_SLUGS.ramp, KNOWN_SLUGS.found, KNOWN_SLUGS.bluevine, KNOWN_SLUGS.novo, KNOWN_SLUGS.mercury, 'relay-business-checking', 'lili-business-checking'].sort()
       )
     })
 
@@ -167,18 +167,18 @@ describe('query_business_checking — real local Supabase', () => {
       expect(slugs).not.toContain('highbeam-business-checking') // 0.0132
     })
 
-    it('apy_min also excludes NULL-apy_max listings (the !inner join restricts rows)', async () => {
+    it('apy_min also excludes listings with no rate (the !inner join restricts rows)', async () => {
       const results = await run({ apy_min: 0.0001 })
       const slugs = results.map((r) => r.listing_slug)
-      // The non-interest-bearing checking listings have NULL apy_max.
-      for (const slug of [KNOWN_SLUGS.mercury, KNOWN_SLUGS.chase, KNOWN_SLUGS.citibank]) {
+      // These checking listings have no rate.
+      for (const slug of [KNOWN_SLUGS.chase, KNOWN_SLUGS.citibank]) {
         expect(slugs).not.toContain(slug)
       }
       expect(apyScoped(results).sort()).toEqual([...APY_SLUGS].sort())
     })
 
     it('apy_min above every seeded apy_max returns none of the seeded listings', async () => {
-      const results = await run({ apy_min: 0.034 })
+      const results = await run({ apy_min: 0.044 })
       expect(apyScoped(results)).toEqual([])
     })
   })
