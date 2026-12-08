@@ -31,7 +31,7 @@ Ask the user which listing slug(s) to sync, or whether to use `--all`. Never gue
 ```bash
 node scripts/local/sync-listing.mjs <listing-slug>          # dry run, writes nothing
 node scripts/local/sync-listing.mjs <listing-slug> --yes    # apply, then it re-reads dev and verifies it matches prod
-node scripts/local/sync-listing.mjs --all                   # dry run for every prod listing that also exists in dev
+node scripts/local/sync-listing.mjs --all                   # dry run for every prod listing
 node scripts/local/sync-listing.mjs --all --yes
 ```
 
@@ -42,7 +42,9 @@ node scripts/local/sync-listing.mjs --all --yes
 
 The script also copies global vocab first: missing enum values and missing `limit_key_vocab` slugs are added to dev before any listing is synced (otherwise features using a new limit key fail with a 422 foreign-key error).
 
-Limits to tell the user if relevant: the listing must already exist in dev (matched by slug); `listing_status`, publish schedule and verification flags are not synced; changed child rows are deleted and recreated so their dev UUIDs change.
+A prod listing missing in dev (matched by slug) is created and set **active**, whatever its prod status, with a placeholder `tracker_url`, so its `/go/` link in dev and local is not real. The dry run only says it would be created. Name every created listing in the report. This needs the prod admin API to return `institution_type`.
+
+Limits to tell the user if relevant: `listing_status` of existing dev listings, publish schedule and verification flags are not synced; changed child rows are deleted and recreated so their dev UUIDs change.
 
 ### If the script fails with 401 or 403 (expired or wrong token)
 

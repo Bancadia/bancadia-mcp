@@ -100,6 +100,7 @@ describe('admin API reads (real schema: every selected column must exist)', () =
     expect(Object.keys(data).sort()).toEqual(['account', 'checking', 'features', 'fees', 'plan_tiers', 'promotions', 'sources', 'target_segments'])
     expect(data.account.id).toBe(listingId)
     expect(data.account.institution.name).toBeTruthy()
+    expect(data.account.institution.institution_type).toBeTruthy()
     for (const f of data.features) expect(Array.isArray(f.business_deposit_feature_integrations)).toBe(true)
   })
 

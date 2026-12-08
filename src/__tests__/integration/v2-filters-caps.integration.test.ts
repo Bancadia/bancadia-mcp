@@ -44,13 +44,13 @@ describe('new boolean filters', () => {
 // Proves: keys named in fields (and columns of boolean filters in use) keep false/null instead of being dropped.
 describe('explicit false/null on requested fields', () => {
   it('requested fields appear on every row even when false or null', async () => {
-    const d = await list({ fields: ['multicurrency_support', 'apy_max'] })
+    const d = await list({ fields: ['multicurrency_support', 'daily_debit_limit'] })
     for (const r of d.rows) {
       expect(r).toHaveProperty('multicurrency_support')
-      expect(r).toHaveProperty('apy_max')
+      expect(r).toHaveProperty('daily_debit_limit')
     }
     expect(d.rows.some((r: any) => r.multicurrency_support === false || r.multicurrency_support === null)).toBe(true)
-    expect(d.rows.some((r: any) => r.apy_max === null)).toBe(true)
+    expect(d.rows.some((r: any) => r.daily_debit_limit === null)).toBe(true)
   })
 
   it('default rows stay slim (no explicit nulls)', async () => {

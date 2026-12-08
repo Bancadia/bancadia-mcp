@@ -142,7 +142,7 @@ const NESTED = [
     .filter((n) => n !== 'features')
     .map((n) => `${RESOURCES[n].table}(${columnsOf(RESOURCES[n]).join(',')})`),
   `business_deposit_account_features(${columnsOf(RESOURCES.features).join(',')}, business_deposit_feature_integrations(${INTEGRATION_COLUMNS.join(',')}))`,
-  'institutions(name, display_name)',
+  `institutions(${INSTITUTION_COLUMNS.filter((k) => k !== 'id').join(',')})`,
 ].join(', ')
 
 const bySortOrder = (rows: Record<string, unknown>[] | null | undefined, keys: string[]) =>
