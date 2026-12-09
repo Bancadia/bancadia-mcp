@@ -18,7 +18,7 @@ const list = (args: Record<string, unknown> = {}, opts: Parameters<typeof mcp>[2
 const slugs = (d: any) => d.rows.map((r: any) => r.listing_slug) as string[]
 const DEFAULTS = ['institution_name', 'product_name', 'monthly_fee', 'minimum_opening_deposit', 'insurance_type', 'apy_max', 'apy_default', 'free_transactions_per_month', 'rates']
 // Not selectable; appears automatically next to its parent when data exists.
-const AUTO = ['outgoing_domestic_wire_fee_note']
+const AUTO = ['outgoing_domestic_wire_fee_note', 'apy_max_earned_in', 'rates_not_matched'] // rates_not_matched / apy_max_earned_in: bancadia-db 127
 
 // Proves: `fields` selects columns (listing_slug and application_url always stay), default rows are slim, and
 // unit-bearing values like 0 survive slimming.

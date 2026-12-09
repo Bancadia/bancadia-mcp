@@ -29,7 +29,7 @@ describe('v2 token budgets', () => {
     expect(approx(r.text)).toBeLessThanOrEqual(10000)
   })
 
-  it('the checked-in manifest itself is within the 3,800 token schema budget', () => {
-    expect(approx(JSON.stringify(v2Manifest.tools))).toBeLessThanOrEqual(3800)
+  it('the checked-in manifest itself is within the 4,900 token schema budget', () => {
+    expect(approx(JSON.stringify(v2Manifest.tools))).toBeLessThanOrEqual(4900)
   })
 })

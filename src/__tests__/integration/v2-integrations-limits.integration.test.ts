@@ -165,7 +165,13 @@ describe('v2 min_limits', () => {
     expect(above).toContain(K.mercury)
     expect(above).not.toContain(K.bluevine)
     expect(above).not.toContain(K.relay)
-    expect((await list({ min_limits: { sub_accounts: 101 } })).total_matches).toBe(0)
+    // above every stored number only "unlimited" listings match (it satisfies any threshold)
+    const act = new Set((await activeListings()).map((l) => l.id))
+    const { data: feats } = await db.from('business_deposit_account_features').select('listing_id, limits').not('limits', 'is', null)
+    const vals = (feats ?? []).filter((f) => act.has(f.listing_id)).map((f) => ({ id: f.listing_id, v: (f.limits as Record<string, unknown>)?.sub_accounts }))
+    const max = Math.max(0, ...vals.map((x) => x.v).filter((v): v is number => typeof v === 'number'))
+    const unlimited = new Set(vals.filter((x) => x.v === 'unlimited').map((x) => x.id))
+    expect((await list({ min_limits: { sub_accounts: max + 1 } })).total_matches).toBe(unlimited.size)
   })
 
   it('keys are case-insensitive and all keys must match', async () => {

@@ -76,13 +76,13 @@ describe('REST OpenAPI (v2)', () => {
 
   it('defines is_up_to with the canonical wording and documents the rate row', () => {
     const rate = spec.components.schemas.Rate
-    expect(Object.keys(rate.properties)).toEqual(['apy', 'earned_in', 'plan', 'is_up_to', 'min_balance', 'max_balance', 'requirements', 'source_url', 'as_of'])
+    expect(Object.keys(rate.properties)).toEqual(['apy', 'earned_in', 'plan', 'is_up_to', 'min_balance', 'max_balance', 'requirements', 'plan_monthly_fee', 'plan_waiver_condition', 'source_url', 'as_of'])
     expect(rate.properties.is_up_to.description).toBe(
       '`is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say "up to" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row\'s plan, balances and requirements; it can still change.',
     )
     expect(spec.components.schemas.BankRow.properties.rates.items.$ref).toBe('#/components/schemas/Rate')
     expect(spec.components.schemas.Listing.properties.rates.items.$ref).toBe('#/components/schemas/Rate')
-    expect(paramNames('/business-checking-listings')).toContain('balance_usd')
+    expect(paramNames('/business-checking-listings')).toContain('expected_balance_usd')
   })
 
   it('never mentions affiliate status anywhere in the document', () => {

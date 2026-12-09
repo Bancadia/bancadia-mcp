@@ -121,6 +121,22 @@ describe('v2 argument to RPC mapping', () => {
     expect(p.p_sections ?? undefined).toBeUndefined()
   })
 
+  it('expected_balance_usd and its old name balance_usd reach the DB as sent, on /mcp and REST; limits is a plain field and section', async () => {
+    const db = setupDb({ list_business_checking: { data: listPayload() }, get_listing_sections: { data: listingPayload() } })
+    await callMcp('list_business_checking', { apy_min: 0.02, expected_balance_usd: 5000, fields: ['limits'] })
+    await callMcp('list_business_checking', { balance_usd: 5000 })
+    const rest = await callRest('/business-checking-listings?balance_usd=5000&apy_min=0.02')
+    expect(rest.status).toBe(200)
+    await callRest('/business-checking-listings?expected_balance_usd=5000')
+    const p = (i: number) => db.rpc.mock.calls[i]![1] as Json
+    expect(p(0)).toMatchObject({ p_filters: { apy_min: 0.02, expected_balance_usd: 5000 }, p_fields: ['limits'] })
+    expect(p(1).p_filters).toEqual({ balance_usd: 5000 })
+    expect(p(2).p_filters).toEqual({ balance_usd: 5000, apy_min: 0.02 })
+    expect(p(3).p_filters).toEqual({ expected_balance_usd: 5000 })
+    await callMcp('get_listing', { slugs: ['a'], sections: ['limits'] })
+    expect(db.rpc.mock.calls[4]![1]).toEqual({ p_slugs: ['a'], p_sections: ['limits'] })
+  })
+
   it('REST query strings map the same way (integers, arrays, min_limits key:number pairs)', async () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
     const r = await callRest('/business-checking-listings?limit=5&offset=10&entity_types_accepted=LLC,nonprofit&min_limits=sub_accounts:12,free_wires:2&rank_industries=Ecommerce')

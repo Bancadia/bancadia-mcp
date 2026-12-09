@@ -124,12 +124,16 @@ describe('v2 get_listing', () => {
       const count = async (table: string) => (await db.from(table as never).select('*', { count: 'exact', head: true }).eq('listing_id', id)).count ?? 0
       const promos = await db.from('business_deposit_promotions').select('expiry_date').eq('listing_id', id)
       const visible = (promos.data ?? []).filter((p) => p.expiry_date === null || p.expiry_date >= today).length
+      // limits:N = distinct plan scopes (NULL plan = 'all plans') holding a non-empty limits object
+      const feats = await db.from('business_deposit_account_features').select('plan_tier_id, limits').eq('listing_id', id)
+      const scopes = new Set((feats.data ?? []).filter((f: any) => f.limits && Object.keys(f.limits).length > 0).map((f: any) => f.plan_tier_id ?? 'all'))
       const expected = Object.entries({
         tiers: await count('business_deposit_plan_tiers'),
         rates: await count('business_deposit_rates'),
         fees: await count('business_deposit_fees'),
         features: await count('business_deposit_account_features'),
         promotions: visible,
+        limits: scopes.size,
       }).filter(([, n]) => n > 0).map(([k, n]) => `${k}:${n}`)
       expect([...l.detail_has].sort()).toEqual(expected.sort())
     }

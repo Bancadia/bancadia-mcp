@@ -22,7 +22,7 @@ const WEEKLY = 'weekly_check_deposit_limit_usd'
 
 // Proves: price, limits, integrations and APY are judged on one plan; a fee waivable to $0 passes a cap with its
 // condition; waivable matches order after outright ones unless a sort is given; rates come from the rates table with
-// their terms, and balance_usd decides which count for apy_min (bancadia-db migrations 123, 124).
+// their terms, and expected_balance_usd decides which count for apy_min (bancadia-db migrations 123, 124, 127).
 describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwaway listings)', () => {
   const tag = crypto.randomUUID().slice(0, 8)
   // P: plans Free $0, Mid $30 (waivable), Top $90 (no waiver). Q: no plans, $25, waivable. R: no plans, $25, fixed.
@@ -123,23 +123,26 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
   it('apy_min is judged on the same plan as the price cap', async () => {
     expect(row(await list({ monthly_fee_max: 0, apy_min: 0.95 }), P)).toBeUndefined()
     expect(row(await list({ monthly_fee_max: 0, apy_min: 0.92 }), P).matched_plan)
-      .toEqual({ plan: 'Mid', monthly_fee: 30, waiver_condition: 'Keep $10,000 on deposit', apy: 0.92 })
+      .toMatchObject({ plan: 'Mid', monthly_fee: 30, waiver_condition: 'Keep $10,000 on deposit', apy: 0.92, earned_in: 'checking' })
   })
 
-  it('rows carry every rate, highest first, with its terms and no empty keys; apy_min does not filter them', async () => {
+  it('rows carry the rates that pass apy_min, highest first, with terms, plan price and no empty keys; the rest are counted', async () => {
     const r = row(await list({ apy_min: 0.95 }), P)
-    expect(r.matched_plan).toEqual({ plan: 'Top', monthly_fee: 90, apy: 0.95 })
-    expect(r.rates).toEqual([{ ...TOP, plan: 'Top' }, { ...MID, plan: 'Mid' }])
+    expect(r.matched_plan).toMatchObject({ plan: 'Top', monthly_fee: 90, apy: 0.95 })
+    expect(r.rates).toEqual([{ ...TOP, plan: 'Top', plan_monthly_fee: 90 }])
+    expect(r.rates_not_matched).toBe(1) // Mid is below apy_min
+    expect(row(await list({}), P).rates).toEqual([{ ...TOP, plan: 'Top', plan_monthly_fee: 90 }, { ...MID, plan: 'Mid', plan_monthly_fee: 30, plan_waiver_condition: 'Keep $10,000 on deposit' }])
     // no plan key = every plan; source_url and as_of stay out of list rows
     expect(row(await list({ apy_min: 0.96 }), T).rates).toEqual([FUND])
   })
 
-  it('balance_usd: a rate with a higher min_balance does not count for apy_min; alone it excludes nothing', async () => {
-    expect(row(await list({ apy_min: 0.96, balance_usd: 250_000 }), T).matched_plan).toEqual({ plan: 'all plans', monthly_fee: 0, apy: 0.96 })
-    const low = await list({ apy_min: 0.96, balance_usd: 10_000 })
+  it('expected_balance_usd: a rate with a higher min_balance does not count for apy_min; alone it excludes no listing', async () => {
+    expect(row(await list({ apy_min: 0.96, expected_balance_usd: 250_000 }), T).matched_plan).toMatchObject({ plan: 'all plans', monthly_fee: 0, apy: 0.96, earned_in: 'money_market_fund' })
+    expect(row(await list({ apy_min: 0.96, balance_usd: 250_000 }), T)).toBeDefined() // old name
+    const low = await list({ apy_min: 0.96, expected_balance_usd: 10_000 })
     expect(row(low, T)).toBeUndefined()
     expect(low.excluded_by.apy_min).toBeGreaterThan(0)
-    expect((await list({ balance_usd: 0 })).total_matches).toBe((await list({})).total_matches)
+    expect((await list({ expected_balance_usd: 0 })).total_matches).toBe((await list({})).total_matches)
   })
 
   it('apy_max, apy_default and interest_bearing are calculated from the rates', async () => {
@@ -198,8 +201,8 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     const pick = (rows: any[]) => rows.map((x) => [x.listing_slug, x.matched_plan, x.matched_limits])
     expect(pick(r.body.data)).toEqual(pick(m.rows))
     expect(r.body.data.map((x: any) => x.listing_slug)).toContain(P)
-    const ma = await list({ apy_min: 0.96, balance_usd: 250_000 })
-    const ra = await rest('/business-checking-listings?apy_min=0.96&balance_usd=250000&limit=20')
+    const ma = await list({ apy_min: 0.96, expected_balance_usd: 250_000 })
+    const ra = await rest('/business-checking-listings?apy_min=0.96&expected_balance_usd=250000&limit=20')
     expect(pick(ra.body.data)).toEqual(pick(ma.rows))
     expect(ra.body.data.map((x: any) => [x.listing_slug, x.rates])).toEqual(ma.rows.map((x: any) => [x.listing_slug, x.rates]))
     expect(ra.body.data.map((x: any) => x.listing_slug)).toContain(T)
