@@ -194,7 +194,7 @@ reviews.get('/:id', async (c) => {
 
 // ── decisions ──────────────────────────────────────────────────────────────────────────────────────────────────
 const factsSchema = z.array(z.object({
-  entity: z.enum(['fee', 'feature', 'plan', 'promotion', 'account', 'details']),
+  entity: z.enum(['fee', 'feature', 'plan', 'promotion', 'account', 'details', 'rate']),
   entity_id: z.uuid(),
   slot: z.string().min(1),
   fingerprint: z.string().min(1),

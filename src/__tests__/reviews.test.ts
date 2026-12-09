@@ -139,6 +139,13 @@ describe('reads', () => {
       .toEqual({ text: 'Spend $500/month', source_page: null, category: 'checking', plan_name: 'Standard' })
   })
 
+  it('a decision on a rate fact is written to its fact_checks row', async () => {
+    const fact = { ...FACT, entity: 'rate', slot: 'apy' }
+    const m = setup({ verification_reviews: [done(review({ resource: 'rates', evidence: { facts: [fact] } })), decided], fact_checks: [done([{ id: 'fc' }])] })
+    expect((await decide('accept')).status).toBe(200)
+    expect(m.calls).toContainEqual({ table: 'fact_checks', op: 'eq', args: ['entity', 'rate'] })
+  })
+
   it.each(['?state=bogus', '?kind=nope', '?listing_id=x', '?limit=0', '?limit=500', '?cursor=@@'])('400 for %s', async (qs) => {
     setup()
     expect((await call(qs)).status).toBe(400)
