@@ -85,7 +85,7 @@ export const ok = (c: C, data: unknown, status: 200 | 201 = 200) =>
   c.json({ data, meta: { request_id: c.get('requestId') } }, status)
 
 export const DB_STATUS: Record<string, ProblemStatus> = {
-  P0002: 404, '23505': 409, P0409: 409, '23503': 422, '23502': 422, '23514': 422, '22023': 422, '22P02': 422, '22003': 422, '22007': 422,
+  P0002: 404, '23505': 409, P0409: 409, '23503': 422, '23502': 422, '23514': 422, '22023': 422, '22P02': 422, '22003': 422, '22007': 422, '22008': 422,
 }
 // The messages of these SQLSTATEs describe the caller's input (the 22023/P0002 ones are written by us); anything
 // else is an internal error and gets a fixed message.
