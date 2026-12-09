@@ -289,7 +289,7 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     expect((await j(await w('', 'GET'))).data.rates.map((r: { id: string }) => r.id)).toEqual([rate.id])
 
     for (const bad of [
-      { apy: 0 }, { apy: 1.3 }, { earned_in: 'nope' }, { min_balance: 300000 }, { requirements: ' ' },
+      { apy: 0 }, { apy: 1.3 }, { apy: 0.01755 }, { as_of: '2026-13-45' }, { earned_in: 'nope' }, { min_balance: 300000 }, { requirements: ' ' },
       { plan_tier_id: '99999999-9999-4999-8999-999999999999' },
     ]) {
       const res = await w(`/rates/${rate.id}`, 'PUT', bad)

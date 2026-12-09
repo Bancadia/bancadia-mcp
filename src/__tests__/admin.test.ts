@@ -319,7 +319,7 @@ describe('compare-and-set (expect)', () => {
 
 describe('database errors', () => {
   it.each([
-    ['P0002', 404], ['P0409', 409], ['22P02', 422], ['22023', 422], ['23505', 409], ['23503', 422], ['23502', 422],
+    ['P0002', 404], ['P0409', 409], ['22P02', 422], ['22023', 422], ['23505', 409], ['23503', 422], ['23502', 422], ['22008', 422],
   ])('maps SQLSTATE %s to %i', async (code, status) => {
     setup({ rpc: done(null, { message: 'db says no', code }) })
     const res = await call(`/${LISTING}/fees/${ROW}`, { method: 'PUT', body: json({ amount: 1 }) })
@@ -453,6 +453,17 @@ describe('rates', () => {
     for (const bad of [{ apy: 0.01 }, { earned_in: 'checking' }, { ...body, apy: '1%' }, { ...body, apy: null }, { ...body, listing_id: ROW }, { ...body, value: 1 }]) {
       expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json(bad) })).status).toBe(422)
     }
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('refuses an apy with more than 4 decimal places on create and update (the column would round it)', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    for (const apy of [0.0175, 0.0321, 0.0436, 0.0001, 0.9999]) {
+      expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json({ ...body, apy }) })).status, String(apy)).toBe(201)
+    }
+    m.rpc.mockClear()
+    expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json({ ...body, apy: 0.01755 }) })).status).toBe(422)
+    expect((await call(`/${LISTING}/rates/${ROW}`, { method: 'PUT', body: json({ apy: 0.00001 }) })).status).toBe(422)
     expect(m.rpc).not.toHaveBeenCalled()
   })
 
