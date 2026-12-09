@@ -51,6 +51,15 @@ describe('apyDisplay with rates', () => {
     expect(presentRow({ ...base, matched_plan: { plan: 'Plus' } }).apy_display).toBe('Up to 4.83% APY (conditions apply)')
     expect(presentRow(base).apy_display).toBe('Up to 4.83% APY (conditions apply)')
   })
+  it('presentRow shows no apy_max when rates were left out and no matched rate remains', () => {
+    const base = { apy_max: 0.0483, apy_default: 0.01, matched_plan: { plan: 'all plans', monthly_fee: 0 } }
+    expect(presentRow({ ...base, rates_not_matched: 3 }).apy_display).toBeUndefined()
+    expect(presentRow({ ...base, rates: [], rates_not_matched: 3 }).apy_display).toBeUndefined()
+    expect(presentRow(base).apy_display).toBe('Up to 4.83% APY (conditions apply)')
+  })
+  it('presentRow flags a matched rate that has requirements', () => {
+    expect(presentRow({ apy_max: 0.02, matched_plan: { plan: 'Plus', apy: 0.02, earned_in: 'checking', requirements: '10 debit purchases' } }).apy_display).toBe('2% APY (conditions apply)')
+  })
   it('presentRow reads the rates on the row', () => {
     expect(presentRow({ apy_max: 0.0436, apy_default: 0, rates: [row('money_market_fund', 0.0436)] }).apy_display).toBe('Up to 4.36% yield (money market fund, conditions apply)')
   })

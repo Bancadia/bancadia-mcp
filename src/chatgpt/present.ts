@@ -43,7 +43,8 @@ export function apyDisplay(max: unknown, dflt: unknown, rates?: unknown, earnedI
 }
 
 // A row sent with apy_min or expected_balance_usd carries matched_plan.apy, the rate the caller qualifies for.
-// The card quotes that one, never the listing-wide apy_max the filters may have ruled out.
+// The card quotes that one. With no matched rate and some rates left out (rates_not_matched), apy_max may be a
+// rate the filters ruled out, so the card shows none; with nothing left out every rate qualifies and apy_max stays.
 function matchedApyDisplay(mp: Row): string | undefined {
   const a = num(mp.apy)
   if (!a || a <= 0) return undefined
@@ -51,7 +52,7 @@ function matchedApyDisplay(mp: Row): string | undefined {
   const fund = e ? YIELD[e] : undefined
   const linked = e && e !== 'checking' && e !== 'sub_account' && !fund ? `not a checking rate, earned in ${e.replace(/_/g, ' ')}` : undefined
   const min = num(mp.min_balance)
-  const notes = [fund, linked, min ? `${usd(min)} minimum balance` : undefined].filter(Boolean).join(', ')
+  const notes = [fund, linked, min ? `${usd(min)} minimum balance` : undefined, mp.requirements ? 'conditions apply' : undefined].filter(Boolean).join(', ')
   return `${mp.is_up_to ? 'Up to ' : ''}${pct(a)} ${fund ? 'yield' : 'APY'}${notes ? ` (${notes})` : ''}`
 }
 
@@ -59,7 +60,7 @@ export function presentRow(r: Row): Row {
   const fee = num(r.monthly_fee)
   const dep = num(r.minimum_opening_deposit)
   const mp = r.matched_plan as Row | undefined
-  const apy = (mp && matchedApyDisplay(mp)) ?? apyDisplay(r.apy_max, r.apy_default, r.rates, r.apy_max_earned_in)
+  const apy = (mp && matchedApyDisplay(mp)) ?? (num(r.rates_not_matched) ? undefined : apyDisplay(r.apy_max, r.apy_default, r.rates, r.apy_max_earned_in))
   return {
     ...r,
     ...(fee !== null ? { monthly_fee_display: `${usd(fee)}/month` } : {}),
