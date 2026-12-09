@@ -45,6 +45,9 @@ describe('v2 limits and rates on real listings', () => {
         expect(x.apy).toBeGreaterThanOrEqual(apyMin)
         expect(x.min_balance ?? 0).toBeLessThanOrEqual(balance)
       }
+      const mp = r.matched_plan
+      if (mp?.apy !== undefined) expect(mp.apy).toBeGreaterThanOrEqual(apyMin)
+      if (mp?.min_balance !== undefined) expect(mp.min_balance).toBeLessThanOrEqual(balance)
       const all = (await listing({ slugs: [r.listing_slug], sections: ['rates'] })).listings[0].rates ?? []
       expect((r.rates ?? []).length + (r.rates_not_matched ?? 0)).toBe(all.length)
       if (r.rates_not_matched !== undefined) expect(r.rates_not_matched).toBeGreaterThan(0)
