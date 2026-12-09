@@ -42,10 +42,24 @@ export function apyDisplay(max: unknown, dflt: unknown, rates?: unknown, earnedI
   return `Up to ${pct(m)} ${unit}${notes ? ` (${notes})` : ''}`
 }
 
+// A row sent with apy_min or expected_balance_usd carries matched_plan.apy, the rate the caller qualifies for.
+// The card quotes that one, never the listing-wide apy_max the filters may have ruled out.
+function matchedApyDisplay(mp: Row): string | undefined {
+  const a = num(mp.apy)
+  if (!a || a <= 0) return undefined
+  const e = typeof mp.earned_in === 'string' ? mp.earned_in : undefined
+  const fund = e ? YIELD[e] : undefined
+  const linked = e && e !== 'checking' && e !== 'sub_account' && !fund ? `not a checking rate, earned in ${e.replace(/_/g, ' ')}` : undefined
+  const min = num(mp.min_balance)
+  const notes = [fund, linked, min ? `${usd(min)} minimum balance` : undefined].filter(Boolean).join(', ')
+  return `${mp.is_up_to ? 'Up to ' : ''}${pct(a)} ${fund ? 'yield' : 'APY'}${notes ? ` (${notes})` : ''}`
+}
+
 export function presentRow(r: Row): Row {
   const fee = num(r.monthly_fee)
   const dep = num(r.minimum_opening_deposit)
-  const apy = apyDisplay(r.apy_max, r.apy_default, r.rates, r.apy_max_earned_in)
+  const mp = r.matched_plan as Row | undefined
+  const apy = (mp && matchedApyDisplay(mp)) ?? apyDisplay(r.apy_max, r.apy_default, r.rates, r.apy_max_earned_in)
   return {
     ...r,
     ...(fee !== null ? { monthly_fee_display: `${usd(fee)}/month` } : {}),

@@ -17,7 +17,7 @@ export function parseQueryParams(
   for (const key of new Set(searchParams.keys())) {
     const prop = props[key]
     if (!prop) {
-      const valid = Object.keys(props)
+      const valid = Object.keys(props).filter((k) => k !== 'balance_usd') // balance_usd: accepted old name, not advertised
       return { error: valid.length ? `Unknown query parameter '${key}'. Valid parameters: ${valid.join(', ')}` : 'This route takes no query parameters.' }
     }
     const values = searchParams.getAll(key)
