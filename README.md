@@ -26,31 +26,24 @@ For production use, optionally obtain a bearer token (credits usage to you) from
 
 ## Available tools
 
-| Tool                          | Purpose                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `query_business_checking`      | Filter business checking listings (fees, entity types, states, RTP rails, integrations, APY, etc.) |
-| `get_business_checking_listing`| Full detail on one listing by `listing_slug` — fees and features, including per-plan-tier breakdowns |
+| Tool | Purpose |
+| ---- | ------- |
+| `list_business_checking` | Slim, paged list of business checking listings with the usual filters (fees, entity types, states, RTP rails, integrations, APY, etc.) |
+| `search_facts` | Full-text search of fee and feature details |
+| `fees_by_type` | Compare specific fees across listings |
+| `get_listing` | 1-4 listings, chosen sections (summary, tiers, rates, fees, features, promotions) |
 
-See `src/lib/tools.ts` for the full JSON Schema of each tool's arguments, or query `GET /.well-known/mcp` / `tools/list` directly.
-
-### Profiles (`legacy` and `v2`)
-
-The MCP tool set is chosen per session. The default is `MCP_PROFILE` (`wrangler.toml`, currently `v2`); a client opts into the old two-tool set at `initialize` with the header `X-Bancadia-Profile: legacy` or the URL query `?profile=legacy` (header wins; read once, stored on the session). A tool name outside the session's profile is `-32601 Unknown tool`.
-
-| Profile | Tools |
-| ------- | ----- |
-| `legacy` | `query_business_checking`, `get_business_checking_listing` (unchanged) |
-| `v2` | `list_business_checking`, `search_facts`, `fees_by_type`, `get_listing` — slim, paged JSON backed by Postgres functions; schema in `docs/v2-tool-manifest.json`, behavior in `docs/v2-tool-spec.md` |
+Slim, paged JSON backed by Postgres functions; schema in `docs/v2-tool-manifest.json`, behavior in `docs/v2-tool-spec.md`. The earlier `query_business_checking` and `get_business_checking_listing` tools and the `legacy` profile are retired: a client that still sends `X-Bancadia-Profile` or `?profile=` at `initialize` is served these four tools, and the old tool names are `-32601 Unknown tool`.
 
 v2 rows carry `rates` (every interest rate or yield on the account with its terms; `earned_in` says where it is earned, no `plan` means every plan, and `is_up_to = true` means `apy` is a ceiling the customer may not reach). `get_listing` returns them with `source_url` and `as_of` in its `rates` section (default sections: summary, tiers, rates). `balance_usd` stops rates that need a higher balance from counting for `apy_min`; an `is_up_to` rate counts at its ceiling. v2 lists accept the usual filters plus `has_active_promotion` (true: only listings with a current promotion, rows include it; recorded for only some banks) plus `remote_deposit_capture`, `check_writing_available`, `multicurrency_support`, `bill_pay_available`, `virtual_cards_available`, `corporate_card_available`, `physical_debit_card_available` (booleans) and `min_insured_usd` (banks with extended coverage but no published amount come back in `possible_matches`, with an `application_url`). Fields named in `fields` always appear (`false` = not offered, `null` = not published); `outgoing_domestic_wire_fee_note` qualifies its value automatically. `get_listing` takes `query` (only matching features; features are capped, see `features_shown`/`features_truncated`), `fees_by_type` takes 1-5 fee types (`fees_omitted` when capped) and `search_facts` retries a zero-hit multi-term query as any-term (`relaxed: true`). Lists default to 7 rows (max 20, clamped; `next_offset` pages). DB validation errors (SQLSTATE `22023`) are returned as `-32602` with the valid values. `npm run measure:tokens` prints the v2 schema and default-list token sizes for a running Worker.
 
-### REST API (always v2)
+### REST API
 
-Resource-oriented routes, all with `{ data, meta }` envelopes: `GET /v1/business-checking-listings` (list; `data` is an array of rows, default 7 / max 20, paging in `meta`), `/business-checking-listings/{listing_slug}[?sections=]`, `/business-checking-listings/{listing_slug}/fees|features|promotions|plans|rates` (no query params; `meta.listing` carries the tracked link), and the cross-listing reads `/business-checking-listings/-/fees` and `/-/facts` (use `-` in place of `{listing_slug}` to read across all listings). `GET /v1/business-checking` and `/v1/business-checking/{listing_slug}` remain as deprecated aliases (`Deprecation: true` and a successor-version `Link` header). REST ignores `MCP_PROFILE`. This is a breaking change from the earlier REST list (which returned every listing with full detail). OpenAPI: `GET /v1/openapi.json`, checked in as `docs/openapi-rest.json` (regenerate with `npx tsx scripts/print-openapi.ts > docs/openapi-rest.json`; a test fails on drift).
+Resource-oriented routes, all with `{ data, meta }` envelopes: `GET /v1/business-checking-listings` (list; `data` is an array of rows, default 7 / max 20, paging in `meta`), `/business-checking-listings/{listing_slug}[?sections=]`, `/business-checking-listings/{listing_slug}/fees|features|promotions|plans|rates` (no query params; `meta.listing` carries the tracked link), and the cross-listing reads `/business-checking-listings/-/fees` and `/-/facts` (use `-` in place of `{listing_slug}` to read across all listings). `GET /v1/business-checking` and `/v1/business-checking/{listing_slug}` remain as deprecated aliases (`Deprecation: true` and a successor-version `Link` header). This is a breaking change from the earlier REST list (which returned every listing with full detail). OpenAPI: `GET /v1/openapi.json`, checked in as `docs/openapi-rest.json` (regenerate with `npx tsx scripts/print-openapi.ts > docs/openapi-rest.json`; a test fails on drift).
 
 ### `application_url` attribution tags
 
-Every `application_url` returned by `tools/call` is an absolute `https://bancadia.com/go/...` link with attribution params appended: `src=mcp` (`src=rest` on the REST API) and `qr=<request_id>`, where `request_id` is a UUID generated once per `tools/call` and also written as that call's `query_events.request_id` and on each of its `query_match_events` rows (so a `/go` click can be joined back to the tool call, and listing, that surfaced it). Params already present on the stored URL are never overwritten. Every call to a known tool gets a `query_events` row — including zero-result calls, calls rejected for invalid arguments (`status = 'invalid_args'`) and failed calls (`status = 'error'`) — while `query_match_events` holds one row per returned listing. Host-prefixing and tagging happen in one layer: `applyApplicationUrlHost` (`src/lib/urls.ts`) for legacy tools, `tagResponse` (`src/lib/tag-response.ts`, with a runtime assert that every bank row is tagged) for v2, both applied in `runTool`.
+Every `application_url` returned by `tools/call` is an absolute `https://bancadia.com/go/...` link with attribution params appended: `src=mcp` (`src=rest` on the REST API) and `qr=<request_id>`, where `request_id` is a UUID generated once per `tools/call` and also written as that call's `query_events.request_id` and on each of its `query_match_events` rows (so a `/go` click can be joined back to the tool call, and listing, that surfaced it). Params already present on the stored URL are never overwritten. Every call to a known tool gets a `query_events` row — including zero-result calls, calls rejected for invalid arguments (`status = 'invalid_args'`) and failed calls (`status = 'error'`) — while `query_match_events` holds one row per returned listing. Host-prefixing and tagging happen in one layer: `tagResponse` (`src/lib/tag-response.ts`, with a runtime assert that every bank row is tagged), applied in `runTool`.
 
 **Clients and agents should pass `application_url` through unmodified, including its query string.** Stripping the params loses attribution for that click.
 

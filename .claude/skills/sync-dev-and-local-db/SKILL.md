@@ -96,7 +96,7 @@ The enum seed (`dev-enums.sql`, listed first in `bancadia-db/supabase/config.tom
 - **`invalid input value for enum ...` (22P02) during seed:** the enum is outside the seven admin resources, or the seed files are stale. Re-run `npm run db:sync-from-dev`. If it still fails, find the missing labels and add a numbered migration in `../bancadia-db/supabase/migrations/` with `ALTER TYPE <enum> ADD VALUE IF NOT EXISTS '<label>';` (compare `admin_field_enums(<resource>)` on dev against local: `docker exec supabase_db_bancadia-db psql -U postgres -At -c "select admin_field_enums('fees')"`).
 - **`unsafe use of new value ... (55P04)`:** an enum add and its use ended up in the same seed batch. Keep `dev-enums.sql` as its own file, before `dev-data.sql`.
 - **`Missing ... Run: npm run db:sync-from-dev`:** run it (needs `DEV_SUPABASE_SECRET_KEY` in `.env`).
-- **Integration test fails only because dev's data changed:** fix it automatically: update the test or golden with `npm run capture:goldens` (or edit the literal), then re-run `npm run test:integration`. Do this ONLY if the failure is caused by the synced data (values differ from what dev now holds). For any other failure (code bug, schema/migration, auth, infra), do not touch tests: report it. Do not edit seeds to make local match a test.
+- **Integration test fails only because dev's data changed:** fix it automatically: update the literal in the test, then re-run `npm run test:integration`. Do this ONLY if the failure is caused by the synced data (values differ from what dev now holds). For any other failure (code bug, schema/migration, auth, infra), do not touch tests: report it. Do not edit seeds to make local match a test.
 
 ## Finish
 

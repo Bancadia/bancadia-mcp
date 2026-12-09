@@ -90,7 +90,7 @@ describe('REST OpenAPI (v2)', () => {
   })
 })
 
-// Proves: the hand-written MCP transport document lists the v2 tools next to the legacy ones.
+// Proves: the hand-written MCP transport document lists the four v2 tools.
 describe('openapi.yaml (MCP transport document)', () => {
   it.each(['list_business_checking', 'search_facts', 'fees_by_type', 'get_listing'])('mentions %s', (name) => {
     expect(openapiYaml).toContain(name)

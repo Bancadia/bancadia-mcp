@@ -357,19 +357,6 @@ describe('v2 logging from returned_ids', () => {
     await callRest('/business-checking-listings?limit=2&offset=2')
     expect(db.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ channel: 'rest', profile: 'v2', session_id: null, offset: 2, total_matches: 5 }))
   })
-
-  it('a legacy-profile call is logged with profile legacy', async () => {
-    // legacy path still uses table queries; give it an empty result
-    const chain: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'order', 'lte', 'gte']) chain[m] = vi.fn().mockReturnValue(chain)
-    chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve)
-    const { mockAnalyticsTables } = await import('./helpers')
-    const { createSupabaseClient } = await import('../lib/supabase')
-    const t = mockAnalyticsTables(chain)
-    vi.mocked(createSupabaseClient).mockReturnValue({ from: t.from } as never)
-    await callMcp('query_business_checking', {}, { profile: 'legacy' })
-    expect(t.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ tool_name: 'query_business_checking', profile: 'legacy' }))
-  })
 })
 
 describe('v2 never exposes affiliate fields', () => {

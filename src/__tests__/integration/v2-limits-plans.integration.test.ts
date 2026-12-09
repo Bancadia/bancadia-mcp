@@ -109,13 +109,9 @@ describe.runIf(LOCAL)('min_limits across plans (local database, throwaway listin
     expect(miss.body.meta.limits_not_on_record.map((x: any) => x.slug)).toContain(slug)
   })
 
-  it('both get_listing tools return the stored limits, "unlimited" included', async () => {
-    const v2 = (await mcpOk('get_listing', { slugs: [slug], sections: ['features'] })).data
-    const legacy = (await mcpOk('get_business_checking_listing', { listing_slug: slug }, { profile: 'legacy' })).data
-    for (const out of [v2, legacy]) {
-      const text = JSON.stringify(out)
-      expect(text).toContain(`"${ACH}":"unlimited"`)
-      expect(text).toContain(`"${DAILY}":${BIG}`)
-    }
+  it('get_listing returns the stored limits, "unlimited" included', async () => {
+    const text = JSON.stringify((await mcpOk('get_listing', { slugs: [slug], sections: ['features'] })).data)
+    expect(text).toContain(`"${ACH}":"unlimited"`)
+    expect(text).toContain(`"${DAILY}":${BIG}`)
   })
 })

@@ -24,6 +24,8 @@ import app from '../index'
 import { createSupabaseClient } from '../lib/supabase'
 import { mockAnalyticsTables, mockRedis, withSession } from './helpers'
 
+const rpc = vi.fn().mockResolvedValue({ data: { rows: [], total_matches: 0, returned_ids: [] }, error: null })
+
 function post(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/', {
     method: 'POST',
@@ -36,7 +38,7 @@ const toolsCallBody = {
   jsonrpc: '2.0',
   id: 1,
   method: 'tools/call',
-  params: { name: 'query_business_checking', arguments: {} },
+  params: { name: 'list_business_checking', arguments: {} },
 }
 
 // Build a Supabase chain that handles both:
@@ -64,12 +66,13 @@ describe('auth middleware', () => {
 
     vi.mocked(createSupabaseClient).mockReturnValue({
       from: vi.fn().mockImplementation(() => makeSupabaseChain()),
+      rpc,
     } as unknown as ReturnType<typeof createSupabaseClient>)
   })
 
   it('allows anonymous tools/call (no Authorization) and logs developer_id null, channel mcp', async () => {
     const { from, eventInsert } = mockAnalyticsTables(makeSupabaseChain())
-    vi.mocked(createSupabaseClient).mockReturnValue({ from } as unknown as ReturnType<typeof createSupabaseClient>)
+    vi.mocked(createSupabaseClient).mockReturnValue({ from, rpc } as unknown as ReturnType<typeof createSupabaseClient>)
 
     const ctx = createExecutionContext()
     const response = await app.fetch(post(toolsCallBody, { 'User-Agent': 'test-agent' }), env, ctx)
@@ -96,7 +99,7 @@ describe('auth middleware', () => {
   it('logs the developer id for a valid token', async () => {
     mockRedis({ tokenValid: true })
     const { from, eventInsert } = mockAnalyticsTables(makeSupabaseChain())
-    vi.mocked(createSupabaseClient).mockReturnValue({ from } as unknown as ReturnType<typeof createSupabaseClient>)
+    vi.mocked(createSupabaseClient).mockReturnValue({ from, rpc } as unknown as ReturnType<typeof createSupabaseClient>)
 
     const ctx = createExecutionContext()
     await app.fetch(post(toolsCallBody, { Authorization: 'Bearer sk_valid_token' }), env, ctx)

@@ -1,28 +1,11 @@
 import type { Env } from '../types'
-import { TOOLS } from './tools'
 import { TOOLS_V2, V2_TOOL_NAMES } from './tools-v2'
-import type { Profile } from './profile'
 import { normalizeArgs, validateStates } from './normalize-args'
 import { mapDbError } from './db-errors'
 import { tagResponse } from './tag-response'
 import { V2_HANDLERS } from '../handlers/v2'
 import { validateArgs } from './validate-args'
-import { applyApplicationUrlHost } from './urls'
 import { recordQueryEvent, type QueryMeta } from './analytics'
-import { handleQueryBusinessChecking } from '../handlers/query-business-checking'
-import { handleGetBusinessCheckingListing } from '../handlers/get-business-checking-listing'
-
-type ToolHandler = (
-  args: Record<string, unknown>,
-  env: Env,
-  ctx: Pick<ExecutionContext, 'waitUntil'>,
-  meta: QueryMeta
-) => Promise<object[]>
-
-const toolHandlers: Record<string, ToolHandler> = {
-  query_business_checking: handleQueryBusinessChecking,
-  get_business_checking_listing: handleGetBusinessCheckingListing,
-}
 
 export type RunToolResult =
   | { status: 'ok'; results: object }
@@ -33,8 +16,7 @@ export type RunToolResult =
 export const failureMessage = (r: Exclude<RunToolResult, { status: 'ok' }>): string =>
   r.status === 'invalid_args' ? r.message : 'Internal error while querying listings. Please retry.'
 
-export const isKnownTool = (name: string, profile: Profile = 'legacy'): boolean =>
-  profile === 'v2' ? V2_TOOL_NAMES.has(name) : name in toolHandlers
+export const isKnownTool = (name: string): boolean => V2_TOOL_NAMES.has(name)
 
 const LIST_NOTES =
   'Absent field = not offered or not published; true with no amount = offered, amount not published. Use fields to select more columns.'
@@ -43,8 +25,8 @@ const LIST_HINT = 'Free-text fee and feature details are searchable: call search
 
 type Payload = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
-// v2 pipeline: validate, normalize, rpc, map errors, strip internals, tag + assert, log.
-async function runV2(
+// Shared by MCP tools/call and REST (v2 only): validate, normalize, rpc, map errors, strip internals, tag + assert, log.
+export async function runTool(
   name: string,
   args: Record<string, unknown>,
   meta: QueryMeta,
@@ -101,36 +83,5 @@ async function runV2(
     return { status: 'ok', results: payload }
   } catch (err) {
     return fail(err)
-  }
-}
-
-// Shared by MCP tools/call and REST: validate against the tool's schema, run
-// the handler, tag application_url (src = meta.channel, qr = meta.requestId),
-// and log rejected/failed calls. The raw error stays in Worker logs only.
-export async function runTool(
-  name: string,
-  args: Record<string, unknown>,
-  meta: QueryMeta,
-  env: Env,
-  ctx: Pick<ExecutionContext, 'waitUntil'>
-): Promise<RunToolResult> {
-  if (V2_TOOL_NAMES.has(name)) return runV2(name, args, meta, env, ctx)
-  const invalid = validateArgs(args, TOOLS.find((t) => t.name === name)!.inputSchema)
-  if (invalid) {
-    ctx.waitUntil(recordQueryEvent(env, meta, args, { status: 'invalid_args', errorMessage: invalid }))
-    return { status: 'invalid_args', message: invalid }
-  }
-  try {
-    const results = await toolHandlers[name]!(args, env, ctx, meta)
-    return { status: 'ok', results: applyApplicationUrlHost(results, { src: meta.channel, qr: meta.requestId }) }
-  } catch (err) {
-    console.error(`${meta.channel} ${name} failed (request_id=${meta.requestId})`, err)
-    ctx.waitUntil(
-      recordQueryEvent(env, meta, args, {
-        status: 'error',
-        errorMessage: err instanceof Error ? err.message : String(err),
-      })
-    )
-    return { status: 'error' }
   }
 }

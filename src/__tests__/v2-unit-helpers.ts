@@ -24,9 +24,9 @@ export function setupDb(responses: Record<string, RpcResult>) {
 export async function callMcp(
   name: string,
   args: Record<string, unknown> = {},
-  opts: { profile?: 'legacy' | 'v2'; envOverride?: Record<string, string> } = {}
+  opts: { envOverride?: Record<string, string> } = {}
 ) {
-  mockRedis({ tokenValid: true, tokenDeveloperId: null, sessionProfile: opts.profile ?? 'v2' })
+  mockRedis({ tokenValid: true, tokenDeveloperId: null })
   const ctx = createExecutionContext()
   const res = await app.fetch(
     new Request('http://localhost/', {
