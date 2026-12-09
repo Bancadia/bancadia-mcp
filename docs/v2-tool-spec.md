@@ -136,7 +136,7 @@ One `query_events` row per call (also for `invalid_args` and `error`):
 | offset | list: the effective offset (`max(args.offset ?? 0, 0)`); other tools null |
 | fields | list: normalized `fields` array if sent, else null; other tools null |
 
-`query_match_events`: only for banks in the DB function's `returned_ids` (`listing_id = id`, `listing_slug = slug`, `result_rank = rank` (global rank incl. offset), `institution_id = null`). Never for matches beyond the page, `matches_overview`, `possible_matches`, `no_match` or `not_found`. `returned_ids` (and any other key the DB marks internal) is removed from every client response (MCP and REST). Legacy logging unchanged except `profile = 'legacy'`.
+`query_match_events`: only for banks in the DB function's `returned_ids` (`listing_id = id`, `listing_slug = slug`, `result_rank = rank` (global rank incl. offset), `institution_id = null`). Never for matches beyond the page, `matches_overview`, `possible_matches`, `no_match` or `not_found`. `returned_ids` (and any other key the DB marks internal) is removed from every client response (MCP and REST).
 
 ## 7. REST (always v2)
 
