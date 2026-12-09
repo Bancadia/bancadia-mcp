@@ -97,14 +97,14 @@ describe('admin API reads (real schema: every selected column must exist)', () =
     expect(text).not.toContain('tracker_url')
     expect(text).not.toContain('is_affiliate_tracked')
     const { data } = JSON.parse(text)
-    expect(Object.keys(data).sort()).toEqual(['account', 'checking', 'features', 'fees', 'plan_tiers', 'promotions', 'sources', 'target_segments'])
+    expect(Object.keys(data).sort()).toEqual(['account', 'checking', 'features', 'fees', 'plan_tiers', 'promotions', 'rates', 'sources', 'target_segments'])
     expect(data.account.id).toBe(listingId)
     expect(data.account.institution.name).toBeTruthy()
     expect(data.account.institution.institution_type).toBeTruthy()
     for (const f of data.features) expect(Array.isArray(f.business_deposit_feature_integrations)).toBe(true)
   })
 
-  it.each(['fees', 'features', 'promotions', 'plan-tiers', 'target-segments', 'integrations', 'sources', 'details'])(
+  it.each(['fees', 'features', 'promotions', 'plan-tiers', 'target-segments', 'integrations', 'sources', 'rates', 'details'])(
     'GET /{id}/%s works against the live columns',
     async (name) => {
       const res = await api(`/${listingId}/${name}`)
@@ -133,6 +133,7 @@ describe('admin API reads (real schema: every selected column must exist)', () =
       expect(data).not.toHaveProperty('listing_status')
     }
     if (resource === 'integrations') expect(data).toEqual({})
+    if (resource === 'rates') expect(data.earned_in).toEqual(expect.arrayContaining(['checking', 'sub_account', 'investment_portfolio']))
   })
 
   it('serves the integration vocabulary', async () => {
@@ -279,6 +280,34 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     }
   })
 
+  it('rates round-trip, are audited, and the database refuses bad values and another listing\'s plan', async () => {
+    const tier = (await j(await w('/plan-tiers', 'POST', { plan_name: 'IT Rate Plan' }))).data
+    const created = await w('/rates', 'POST', { earned_in: 'checking', apy: 0.013, plan_tier_id: tier.id, max_balance: 250000, as_of: '2026-12-08' })
+    expect(created.status, await created.clone().text()).toBe(201)
+    const rate = (await j(created)).data
+    expect(rate).toMatchObject({ listing_id: id, apy: 0.013, is_up_to: false, min_balance: null, max_balance: 250000 })
+    expect((await j(await w('', 'GET'))).data.rates.map((r: { id: string }) => r.id)).toEqual([rate.id])
+
+    for (const bad of [
+      { apy: 0 }, { apy: 1.3 }, { apy: 0.01755 }, { as_of: '2026-13-45' }, { earned_in: 'nope' }, { min_balance: 300000 }, { requirements: ' ' },
+      { plan_tier_id: '99999999-9999-4999-8999-999999999999' },
+    ]) {
+      const res = await w(`/rates/${rate.id}`, 'PUT', bad)
+      expect(res.status, JSON.stringify(bad)).toBe(422)
+    }
+    expect((await w(`/rates/${rate.id}`, 'PUT', { apy: 0.02, expect: { apy: 0.013 } })).status).toBe(200)
+    expect((await w(`/rates/${rate.id}`, 'PUT', { apy: 0.03, expect: { apy: 0.013 } })).status).toBe(409)
+    expect((await j(await w(`/rates/${rate.id}`, 'GET'))).data.apy).toBe(0.02)
+
+    // deleting the plan takes its rates with it
+    expect((await w(`/plan-tiers/${tier.id}`, 'DELETE')).status).toBe(200)
+    expect((await w(`/rates/${rate.id}`, 'GET')).status).toBe(404)
+
+    const every = (await j(await w('/rates', 'POST', { earned_in: 'sub_account', apy: 0.01, is_up_to: true }))).data
+    expect((await w(`/rates/${every.id}`, 'DELETE')).status).toBe(200)
+    expect((await audits()).some((a) => (a.after_values as any)?.table === 'business_deposit_rates')).toBe(true)
+  })
+
   it('details: updates both tables in one call; protected and affiliate columns are refused', async () => {
     const res = await w('/details', 'PUT', { account: { minimum_opening_deposit: 123 }, checking: { free_transactions_per_month: 7 } })
     expect(res.status, await res.clone().text()).toBe(200)
@@ -360,7 +389,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${slug}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
     expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
-    for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
+    for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources', 'rates']) expect(got[k]).toEqual([])
   })
 
   it('a read-scope API token is a 403 and creates nothing', async () => {

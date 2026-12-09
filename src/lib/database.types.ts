@@ -734,6 +734,70 @@ export type Database = {
           },
         ]
       }
+      business_deposit_rates: {
+        Row: {
+          apy: number
+          as_of: string | null
+          created_at: string
+          earned_in: Database["public"]["Enums"]["rate_earned_in_enum"]
+          id: string
+          is_up_to: boolean
+          listing_id: string
+          max_balance: number | null
+          min_balance: number | null
+          plan_tier_id: string | null
+          requirements: string | null
+          sort_order: number | null
+          source_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          apy: number
+          as_of?: string | null
+          created_at?: string
+          earned_in: Database["public"]["Enums"]["rate_earned_in_enum"]
+          id?: string
+          is_up_to?: boolean
+          listing_id: string
+          max_balance?: number | null
+          min_balance?: number | null
+          plan_tier_id?: string | null
+          requirements?: string | null
+          sort_order?: number | null
+          source_url?: string | null
+        }
+        Update: {
+          apy?: number
+          as_of?: string | null
+          created_at?: string
+          earned_in?: Database["public"]["Enums"]["rate_earned_in_enum"]
+          id?: string
+          is_up_to?: boolean
+          listing_id?: string
+          max_balance?: number | null
+          min_balance?: number | null
+          plan_tier_id?: string | null
+          requirements?: string | null
+          sort_order?: number | null
+          source_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_deposit_rates_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_deposit_rates_plan_tier_id_fkey"
+            columns: ["plan_tier_id"]
+            isOneToOne: false
+            referencedRelation: "business_deposit_plan_tiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_savings_details: {
         Row: {
           apy: number
@@ -2487,6 +2551,16 @@ export type Database = {
       insurance_type_enum: "fdic" | "ncua" | "uninsured"
       listing_status_enum: "draft" | "active" | "paused" | "scheduled"
       query_event_status_enum: "ok" | "invalid_args" | "error"
+      rate_earned_in_enum:
+        | "checking"
+        | "sub_account"
+        | "savings"
+        | "money_market_account"
+        | "money_market_fund"
+        | "cash_sweep"
+        | "treasury_securities"
+        | "certificate_of_deposit"
+        | "investment_portfolio"
       rtp_network_enum: "fednow" | "rtp_network" | "both" | "none"
       target_segment_category_enum: "industry_vertical" | "business_profile"
       target_segment_enum:
@@ -2738,6 +2812,17 @@ export const Constants = {
       insurance_type_enum: ["fdic", "ncua", "uninsured"],
       listing_status_enum: ["draft", "active", "paused", "scheduled"],
       query_event_status_enum: ["ok", "invalid_args", "error"],
+      rate_earned_in_enum: [
+        "checking",
+        "sub_account",
+        "savings",
+        "money_market_account",
+        "money_market_fund",
+        "cash_sweep",
+        "treasury_securities",
+        "certificate_of_deposit",
+        "investment_portfolio",
+      ],
       rtp_network_enum: ["fednow", "rtp_network", "both", "none"],
       target_segment_category_enum: ["industry_vertical", "business_profile"],
       target_segment_enum: [

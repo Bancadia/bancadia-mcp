@@ -173,6 +173,7 @@ admin.get('/:id', withListing(async (c, id) => {
     fees: rel('fees'),
     features: rel('features'),
     plan_tiers: rel('plan-tiers'),
+    rates: rel('rates'),
     promotions: rel('promotions'),
     target_segments: rel('target-segments'),
     sources: rel('sources'),
@@ -209,7 +210,7 @@ admin.put('/:id/details', withListing(async (c, id) => {
   return ok(c, { account: pick(r.business_deposit_accounts, ACCOUNT_COLUMNS), checking: pick(r.business_checking_details, CHECKING_COLUMNS) })
 }))
 
-// ── single-table sub-resources: fees, features, promotions, plan-tiers, target-segments, sources ───────────────────────
+// ── single-table sub-resources: fees, features, promotions, plan-tiers, rates, target-segments, sources ───────────────────────
 for (const name of Object.keys(RESOURCES) as ResourceName[]) {
   const r = RESOURCES[name]
   const cols = columnsOf(r)

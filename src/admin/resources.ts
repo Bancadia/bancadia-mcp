@@ -78,6 +78,20 @@ const planTierShape = {
   is_default: bool.optional(),
 } satisfies Shape<TablesInsert<'business_deposit_plan_tiers'>>
 
+// One interest rate (bancadia-db 123). apy is a fraction (0.013 = 1.3%); a null plan_tier_id means every plan.
+const rateShape = {
+  plan_tier_id: uuidN,
+  earned_in: s,
+  apy: num.multipleOf(0.0001), // numeric(6,4) would round a finer value silently
+  is_up_to: bool.optional(),
+  min_balance: numN,
+  max_balance: numN,
+  requirements: sn,
+  source_url: sn,
+  as_of: sn,
+  sort_order: intN,
+} satisfies Shape<TablesInsert<'business_deposit_rates'>>
+
 const targetSegmentShape = {
   category: s,
   segment: s,
@@ -114,6 +128,7 @@ export const RESOURCES = {
     table: 'business_deposit_plan_tiers', shape: planTierShape, readonly: ['created_at', 'updated_at'],
     order: ['sort_order', 'created_at'],
   },
+  rates: { table: 'business_deposit_rates', shape: rateShape, readonly: ['created_at'], order: ['sort_order', 'created_at'] },
   'target-segments': {
     table: 'business_deposit_account_target_segments', shape: targetSegmentShape, readonly: ['created_at'],
     order: ['created_at'],
@@ -239,7 +254,7 @@ export const integrationCreateSchema = z.strictObject({ integration_slug: s, ...
 export const integrationUpdateSchema = z.strictObject(integrationFields)
 
 // resources with enum dropdowns: the names admin_field_enums (099) understands
-export const ENUM_RESOURCES = ['details', 'fees', 'features', 'promotions', 'plan-tiers', 'target-segments', 'integrations', 'sources']
+export const ENUM_RESOURCES = ['details', 'fees', 'features', 'promotions', 'plan-tiers', 'rates', 'target-segments', 'integrations', 'sources']
 export const enumValueSchema = z.strictObject({ value: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/) })
 
 export const limitKeySchema = z.strictObject({
