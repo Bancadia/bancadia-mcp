@@ -2441,9 +2441,18 @@ export type Database = {
         Args: { p_j: Json; p_label: string }
         Returns: string[]
       }
+      mcp_limit_scopes: {
+        Args: { p_listing: string }
+        Returns: {
+          as_of: string
+          lim: Json
+          plan_tier_id: string
+          source_url: string
+        }[]
+      }
       mcp_plan_tiers_json: { Args: { p_listing: string }; Returns: Json }
       mcp_rates_json: {
-        Args: { p_listing: string; p_with_source: boolean }
+        Args: { p_ids?: string[]; p_listing: string; p_with_source: boolean }
         Returns: Json
       }
       mcp_resolve_integrations: {
