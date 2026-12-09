@@ -90,10 +90,10 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     if (fees.error) throw fees.error
     const details = await db.from('business_checking_details').insert([{ listing_id: p }, { listing_id: t }])
     if (details.error) throw details.error
-    // rates no real listing reaches
+    // rates no real listing reaches (a batch insert sends null for a missing key, is_up_to is NOT NULL)
     const rates = await db.from('business_deposit_rates' as never).insert([
-      { listing_id: p, plan_tier_id: plan.Mid, ...MID },
-      { listing_id: p, plan_tier_id: plan.Top, ...TOP },
+      { listing_id: p, plan_tier_id: plan.Mid, is_up_to: false, ...MID },
+      { listing_id: p, plan_tier_id: plan.Top, is_up_to: false, ...TOP },
       { listing_id: t, ...FUND, source_url: 'https://example.com/rates', as_of: '2026-12-01' },
     ] as never)
     if (rates.error) throw rates.error

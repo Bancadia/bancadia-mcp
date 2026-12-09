@@ -260,7 +260,8 @@ describe.runIf(LOCAL)('admin API writes (local database, throwaway listing)', ()
     const promo = (await j(await w('/promotions', 'POST', { bonus_amount: 300, condition_description: 'it promo' }))).data
     expect((await w(`/promotions/${promo.id}`, 'PUT', { bonus_amount: 400 })).status).toBe(200)
     const tier = (await j(await w('/plan-tiers', 'POST', { plan_name: 'IT Plan', monthly_fee: 5 }))).data
-    expect((await w(`/plan-tiers/${tier.id}`, 'PUT', { apy: 1.5 })).status).toBe(200)
+    expect((await w(`/plan-tiers/${tier.id}`, 'PUT', { apy: 1.5 })).status).toBe(422) // rates replaced plan APY (migration 124)
+    expect((await w(`/plan-tiers/${tier.id}`, 'PUT', { plan_name: 'Pro' })).status).toBe(200)
     // a fee may point at this listing's own tier, never at another listing's
     const fee = (await j(await w('/fees', 'POST', { fee_type: 'other', description: 'tiered', plan_tier_id: tier.id }))).data
     expect((await w(`/fees/${fee.id}`, 'PUT', { plan_tier_id: '99999999-9999-4999-8999-999999999999' })).status).toBe(422)
@@ -346,7 +347,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
   it('creates a paused checking listing with a new institution, readable through GET /{id}', async () => {
     const slug = nextSlug()
     const inst = nextInstitution()
-    const res = await create({ institution: inst, account: account(slug), checking: { interest_bearing: true } })
+    const res = await create({ institution: inst, account: account(slug), checking: { physical_debit_card_available: true } })
     expect(res.status, await res.clone().text()).toBe(201)
     const { data } = await j(res)
     expect(res.headers.get('Location')).toBe(`/v1/listings/${data.account.id}`)
@@ -359,7 +360,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     expect(JSON.stringify(got)).not.toContain('tracker_url')
     expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${slug}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
-    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: true, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
+    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: false, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources']) expect(got[k]).toEqual([])
   })
 
@@ -410,7 +411,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
   })
 
   it.each([
-    ['numeric overflow in checking (22003)', { checking: { apy_max: 100000 } }],
+    ['a calculated field in checking (read-only, 22023)', { checking: { apy_max: 0.01 } }],
     ['a bad available_states value (23514)', { account: { available_states: ['XX'] } }],
   ])('%s is a 422 and rolls the whole create back', async (_n, extra) => {
     const slug = nextSlug()

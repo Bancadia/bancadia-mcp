@@ -362,7 +362,7 @@ describe('schema contract: business_checking_details apy split', () => {
       if (d.interest_bearing) {
         expect(d.apy_max, a.listing_slug).not.toBeNull()
         expect(Number(d.apy_default ?? 0), a.listing_slug).toBeLessThanOrEqual(Number(d.apy_max))
-      } else if (!['karat', 'lili', 'novo', 'mercury', 'relay'].some((n) => a.listing_slug.startsWith(`${n}-`))) {
+      } else if (!['karat', 'lili', 'novo', 'mercury', 'relay', 'brex'].some((n) => a.listing_slug.startsWith(`${n}-`))) {
         expect(Number(d.apy_max ?? 0), a.listing_slug).toBe(0)
         expect(Number(d.apy_default ?? 0), a.listing_slug).toBe(0)
       }

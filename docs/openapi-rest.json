@@ -927,8 +927,8 @@
                     "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000",
                     "detail_has": [
                       "tiers:1",
-                      "fees:17",
-                      "rates:1"
+                      "rates:1",
+                      "fees:17"
                     ],
                     "tiers": [
                       {
@@ -2216,8 +2216,8 @@
                     "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000",
                     "detail_has": [
                       "tiers:1",
-                      "fees:17",
-                      "rates:1"
+                      "rates:1",
+                      "fees:17"
                     ],
                     "tiers": [
                       {

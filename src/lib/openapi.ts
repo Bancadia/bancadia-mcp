@@ -95,7 +95,7 @@ const meta0 = { count: 1, request_id: ID, filters: {} }
 const bankRow = { listing_slug: 'found-online-business-checking', institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', monthly_fee: 0, minimum_opening_deposit: 0, insurance_type: 'fdic', apy_max: 0.0125, apy_default: 0.0125, free_transactions_per_month: 0, rates: [{ apy: 0.0125, earned_in: 'checking' }], application_url: URL_EXAMPLE }
 const fact = { topic: 'fees', plan: 'all plans', snippet: 'One free cash deposit each month; after that a $2.00 fee ...', source_url: 'https://found.com/help/can-i-deposit-cash', as_of: '2026-11-09' }
 const feeRow = { fee_type: 'cash_deposit', plan: 'all plans', amount: 2, amount_status: 'set', fee_unit: 'per_transaction', description: 'Cash deposit fee' }
-const listingDetail = { slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'fees:17', 'rates:1'], tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true }], rates: [{ apy: 0.0125, earned_in: 'checking', source_url: 'https://found.com/pricing', as_of: '2026-11-09' }] }
+const listingDetail = { slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:17'], tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true }], rates: [{ apy: 0.0125, earned_in: 'checking', source_url: 'https://found.com/pricing', as_of: '2026-11-09' }] }
 
 const L = '/business-checking-listings'
 const WILDCARD = 'Use - in place of {listing_slug} to read across all listings.'
