@@ -86,6 +86,15 @@ describe('GET /v1/business-checking-listings', () => {
     )
   })
 
+  // Ranking and filtering (affiliate-first included) live in the DB function; the Worker must not reorder or drop filters.
+  it('keeps the DB order and forwards filters to the DB function', async () => {
+    const slugs = ['aff', 'plain']
+    const rpc = setup({ data: { ...listData, rows: slugs.map((s) => ({ listing_slug: s, application_url: `/go/${s}/checking` })), total_matches: 2, returned: 2 } })
+    const res = await call('/v1/business-checking-listings?monthly_fee_max=5')
+    expect((await res.json<{ data: { listing_slug: string }[] }>()).data.map((r) => r.listing_slug)).toEqual(slugs)
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_filters: { monthly_fee_max: 5 } })
+  })
+
   it('credits a valid token and rate limits by token', async () => {
     setup({ data: listData })
     const res = await call('/v1/business-checking-listings', { headers: { Authorization: 'Bearer sk_test' } })
