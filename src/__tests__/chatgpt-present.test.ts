@@ -35,6 +35,12 @@ describe('apyDisplay with rates', () => {
   it('an is_up_to rate is quoted as up to, also when it is the default', () => {
     expect(apyDisplay(0.02, 0.02, [row('checking', 0.02, { is_up_to: true })])).toBe('Up to 2% APY')
   })
+  it('a linked apy_max (apy_max_earned_in) is not called a checking rate, also when the rate was trimmed from rates', () => {
+    expect(apyDisplay(0.04, 0, [], 'savings')).toBe('Up to 4% APY (not a checking rate, earned in savings, conditions apply)')
+    expect(apyDisplay(0.04, 0.01, [row('checking', 0.01)], 'money_market_fund')).toBe('Up to 4% yield (money market fund, conditions apply)')
+    expect(apyDisplay(0.04, 0.04, [], 'checking')).toBe('4% APY')
+    expect(apyDisplay(0.04, 0.01, [], 'sub_account')).toBe('Up to 4% APY (conditions apply)')
+  })
   it('presentRow reads the rates on the row', () => {
     expect(presentRow({ apy_max: 0.0436, apy_default: 0, rates: [row('money_market_fund', 0.0436)] }).apy_display).toBe('Up to 4.36% yield (money market fund, conditions apply)')
   })

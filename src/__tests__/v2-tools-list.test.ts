@@ -33,7 +33,7 @@ const initialize = (opts: Parameters<typeof rpc>[1] = {}) =>
 beforeEach(() => vi.clearAllMocks())
 
 // Proves: the v2 manifest is the checked-in docs/v2-tool-manifest.json, and fits the
-// token budget (real tokens ~= chars / 2.16; measured 3,197 real tokens, budget = measured + ~3%).
+// token budget (real tokens ~= chars / 2.16; measured 3,197 real tokens before the limits and rates work; the ceiling is the estimate + ~10%).
 describe('v2 tools/list', () => {
   it('a session lists exactly the four v2 tools, deep-equal to docs/v2-tool-manifest.json', async () => {
     const res = await toolsList()
@@ -42,9 +42,9 @@ describe('v2 tools/list', () => {
     expect(body.result).toEqual(v2Manifest)
   })
 
-  it('schema budget: JSON.stringify(tools) <= 3,800 tokens (chars / 2.16)', async () => {
+  it('schema budget: JSON.stringify(tools) <= 4,900 tokens (chars / 2.16)', async () => {
     const body = await (await toolsList()).json<{ result: { tools: unknown[] } }>()
-    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(3800)
+    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(4900)
   })
 
   it('v2 list schema uses rank_industries/rank_profiles (RANK ONLY) and no target_* names', async () => {
@@ -64,15 +64,21 @@ describe('v2 tools/list', () => {
     expect(text).not.toMatch(/affiliate|tracker/i)
   })
 
-  // bancadia-db migration 124: every rate is a row in `rates`; balance_usd qualifies them for apy_min.
-  it('describes balance_usd, the rates field and section, and what is_up_to means', async () => {
+  // bancadia-db migration 124: every rate is a row in `rates`; expected_balance_usd qualifies them with apy_min.
+  it('describes expected_balance_usd, the rates field and section, and what is_up_to means', async () => {
     const tools = (await (await toolsList()).json<any>()).result.tools
     const [list, , , get] = tools
-    expect(list.inputSchema.properties.balance_usd.type).toBe('number')
+    expect(list.inputSchema.properties.expected_balance_usd.type).toBe('number')
+    expect(list.inputSchema.properties.expected_balance_usd.description).toBe('The balance the customer expects to keep in this account, in USD (e.g. 50000). Rates that need a higher minimum balance are not counted and not returned.')
+    expect(list.inputSchema.properties.balance_usd).toBeUndefined() // old name: accepted, not advertised
+    expect(list.inputSchema.properties.fields.description).toMatch(/\blimits\b/)
+    expect(list.description).toMatch(/rates_not_matched[^.]*[.;]/)
+    expect(list.description).toMatch(/apy_max_earned_in/)
+    expect(list.description).not.toMatch(/not filtered/i)
     expect(list.inputSchema.properties.fields.description).toMatch(/\brates\b/)
     expect(list.description).toContain("is_up_to = apy is a ceiling, the customer may earn less; quote as 'up to'. Absent = published rate.")
     expect(list.description).toMatch(/apy_min and apy sorts count it at its ceiling/)
-    expect(get.inputSchema.properties.sections.description).toBe('summary, tiers, rates, fees, features, promotions. Default summary, tiers, rates')
+    expect(get.inputSchema.properties.sections.description).toBe('summary, tiers, rates, fees, features, promotions, limits (per plan). Default summary, tiers, rates')
   })
 })
 
