@@ -121,7 +121,6 @@ export type Database = {
           ach_debit_block_available: boolean
           apy_default: number | null
           apy_max: number | null
-          apy_tiers: Json | null
           atm_fee_reimbursement: boolean
           atm_fee_reimbursement_limit: number | null
           atm_network: string | null
@@ -161,7 +160,6 @@ export type Database = {
           ach_debit_block_available?: boolean
           apy_default?: number | null
           apy_max?: number | null
-          apy_tiers?: Json | null
           atm_fee_reimbursement?: boolean
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
@@ -200,7 +198,6 @@ export type Database = {
           ach_debit_block_available?: boolean
           apy_default?: number | null
           apy_max?: number | null
-          apy_tiers?: Json | null
           atm_fee_reimbursement?: boolean
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
@@ -637,9 +634,6 @@ export type Database = {
       }
       business_deposit_plan_tiers: {
         Row: {
-          apy: number | null
-          apy_condition: string | null
-          apy_max_balance_eligible: number | null
           created_at: string
           id: string
           is_default: boolean
@@ -653,9 +647,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          apy?: number | null
-          apy_condition?: string | null
-          apy_max_balance_eligible?: number | null
           created_at?: string
           id?: string
           is_default?: boolean
@@ -668,9 +659,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          apy?: number | null
-          apy_condition?: string | null
-          apy_max_balance_eligible?: number | null
           created_at?: string
           id?: string
           is_default?: boolean
@@ -2387,6 +2375,11 @@ export type Database = {
         }
         Returns: Json
       }
+      business_rates_derive: { Args: { p_listing: string }; Returns: undefined }
+      business_rates_verifier_switch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       fees_by_type: {
         Args: {
           p_fee_types: string[]
@@ -2453,6 +2446,10 @@ export type Database = {
         Returns: string[]
       }
       mcp_plan_tiers_json: { Args: { p_listing: string }; Returns: Json }
+      mcp_rates_json: {
+        Args: { p_listing: string; p_with_source: boolean }
+        Returns: Json
+      }
       mcp_resolve_integrations: {
         Args: { p_names: string[] }
         Returns: string[]
