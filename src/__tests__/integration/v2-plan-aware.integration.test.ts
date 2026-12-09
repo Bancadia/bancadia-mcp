@@ -23,7 +23,6 @@ const WEEKLY = 'weekly_check_deposit_limit_usd'
 // Proves: price, limits, integrations and APY are judged on one plan; a fee waivable to $0 passes a cap with its
 // condition; waivable matches order after outright ones unless a sort is given; rates come from the rates table with
 // their terms, and expected_balance_usd decides which count for apy_min (bancadia-db migrations 123, 124, 127).
-// NOT RUN against the migrated DB when written: re-verify the 127 shapes (matched_plan rate fields, trimmed rates, plan_monthly_fee) once dev has migration 127.
 describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwaway listings)', () => {
   const tag = crypto.randomUUID().slice(0, 8)
   // P: plans Free $0, Mid $30 (waivable), Top $90 (no waiver). Q: no plans, $25, waivable. R: no plans, $25, fixed.
