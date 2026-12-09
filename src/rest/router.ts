@@ -141,7 +141,7 @@ rest.get(`${L}/-/facts`, (c) =>
 rest.get(`${L}/-/fees`, (c) =>
   serve(c, 'fees_by_type', schemaOf('fees_by_type'), same, (p) => ({ data: p })))
 // Sub-resources take no query params; data is that section's array, meta.listing carries the tagged link.
-const SECTIONS = { fees: 'fees', features: 'features', promotions: 'promotions', plans: 'tiers' } as const
+const SECTIONS = { fees: 'fees', features: 'features', promotions: 'promotions', plans: 'tiers', rates: 'rates' } as const
 for (const [route, section] of Object.entries(SECTIONS)) {
   rest.get(`${L}/:listing_slug/${route}`, (c) =>
     c.req.param('listing_slug') === '-'

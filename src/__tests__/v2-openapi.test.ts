@@ -17,14 +17,15 @@ describe('REST OpenAPI (v2)', () => {
     expect(checkedIn).toEqual(JSON.parse(JSON.stringify(spec)))
   })
 
-  it('has the ten operations: 8 resource routes and the 2 deprecated aliases', () => {
+  it('has the eleven operations: 9 resource routes and the 2 deprecated aliases', () => {
     expect(Object.keys(spec.paths).sort()).toEqual([
       '/business-checking', '/business-checking-listings', '/business-checking-listings/-/facts', '/business-checking-listings/-/fees',
       '/business-checking-listings/{listing_slug}', '/business-checking-listings/{listing_slug}/features', '/business-checking-listings/{listing_slug}/fees',
-      '/business-checking-listings/{listing_slug}/plans', '/business-checking-listings/{listing_slug}/promotions', '/business-checking/{listing_slug}',
+      '/business-checking-listings/{listing_slug}/plans', '/business-checking-listings/{listing_slug}/promotions', '/business-checking-listings/{listing_slug}/rates',
+      '/business-checking/{listing_slug}',
     ])
     const ids = Object.values(spec.paths).map((p: any) => p.get.operationId)
-    expect(new Set(ids).size).toBe(10)
+    expect(new Set(ids).size).toBe(11)
   })
 
   it('only the two old aliases are deprecated, and they point at their successors', () => {
@@ -35,7 +36,7 @@ describe('REST OpenAPI (v2)', () => {
   })
 
   it('sub-resource routes take only the path parameter; the wildcard is documented', () => {
-    for (const r of ['fees', 'features', 'promotions', 'plans'])
+    for (const r of ['fees', 'features', 'promotions', 'plans', 'rates'])
       expect(paramNames(`/business-checking-listings/{listing_slug}/${r}`)).toEqual(['listing_slug'])
     expect(paramNames('/business-checking-listings/{listing_slug}')).toEqual(['listing_slug', 'sections'])
     const text = JSON.stringify(spec)
@@ -53,7 +54,7 @@ describe('REST OpenAPI (v2)', () => {
   })
 
   it('every operation documents 200 with an example, and the 400/401/429/500 problem responses', () => {
-    expect(Object.keys(spec.paths)).toHaveLength(10)
+    expect(Object.keys(spec.paths)).toHaveLength(11)
     for (const p of Object.values(spec.paths) as any[]) {
       const op = p.get
       expect(op.responses['200'].content['application/json'].example).toBeDefined()
@@ -71,6 +72,17 @@ describe('REST OpenAPI (v2)', () => {
     const example = op.responses['200'].content['application/json'].example
     expect(Array.isArray(example.data)).toBe(true)
     expect(example.meta.total_matches).toBeDefined()
+  })
+
+  it('defines is_up_to with the canonical wording and documents the rate row', () => {
+    const rate = spec.components.schemas.Rate
+    expect(Object.keys(rate.properties)).toEqual(['apy', 'earned_in', 'plan', 'is_up_to', 'min_balance', 'max_balance', 'requirements', 'source_url', 'as_of'])
+    expect(rate.properties.is_up_to.description).toBe(
+      '`is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say "up to" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row\'s plan, balances and requirements; it can still change.',
+    )
+    expect(spec.components.schemas.BankRow.properties.rates.items.$ref).toBe('#/components/schemas/Rate')
+    expect(spec.components.schemas.Listing.properties.rates.items.$ref).toBe('#/components/schemas/Rate')
+    expect(paramNames('/business-checking-listings')).toContain('balance_usd')
   })
 
   it('never mentions affiliate status anywhere in the document', () => {

@@ -16,9 +16,9 @@ import { mcpOk, mcpErr, mcp, rpc, deepKeys, db, activeListings, K } from './v2-h
 const list = (args: Record<string, unknown> = {}, opts: Parameters<typeof mcp>[2] = {}) =>
   mcpOk('list_business_checking', { limit: 20, ...args }, opts).then((r) => r.data)
 const slugs = (d: any) => d.rows.map((r: any) => r.listing_slug) as string[]
-const DEFAULTS = ['institution_name', 'product_name', 'monthly_fee', 'minimum_opening_deposit', 'insurance_type', 'apy_max', 'apy_default', 'free_transactions_per_month']
+const DEFAULTS = ['institution_name', 'product_name', 'monthly_fee', 'minimum_opening_deposit', 'insurance_type', 'apy_max', 'apy_default', 'free_transactions_per_month', 'rates']
 // Not selectable; appears automatically next to its parent when data exists.
-const AUTO = ['apy_max_condition', 'outgoing_domestic_wire_fee_note']
+const AUTO = ['outgoing_domestic_wire_fee_note']
 
 // Proves: `fields` selects columns (listing_slug and application_url always stay), default rows are slim, and
 // unit-bearing values like 0 survive slimming.

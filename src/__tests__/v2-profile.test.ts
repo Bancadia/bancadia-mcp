@@ -44,9 +44,9 @@ describe('v2 tools/list', () => {
     expect(body.result).toEqual(v2Manifest)
   })
 
-  it('schema budget: JSON.stringify(tools) <= 3,630 tokens (chars / 2.16)', async () => {
+  it('schema budget: JSON.stringify(tools) <= 3,800 tokens (chars / 2.16)', async () => {
     const body = await (await toolsList('v2')).json<{ result: { tools: unknown[] } }>()
-    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(3630)
+    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(3800)
   })
 
   it('v2 list schema uses rank_industries/rank_profiles (RANK ONLY) and no target_* names', async () => {
@@ -64,6 +64,17 @@ describe('v2 tools/list', () => {
     const text = JSON.stringify(result)
     expect(text).toMatch(/decimal/)
     expect(text).not.toMatch(/affiliate|tracker/i)
+  })
+
+  // bancadia-db migration 124: every rate is a row in `rates`; balance_usd qualifies them for apy_min.
+  it('describes balance_usd, the rates field and section, and what is_up_to means', async () => {
+    const tools = (await (await toolsList('v2')).json<any>()).result.tools
+    const [list, , , get] = tools
+    expect(list.inputSchema.properties.balance_usd.type).toBe('number')
+    expect(list.inputSchema.properties.fields.description).toMatch(/\brates\b/)
+    expect(list.description).toContain("is_up_to = apy is a ceiling, the customer may earn less; quote as 'up to'. Absent = published rate.")
+    expect(list.description).toMatch(/apy_min and apy sorts count it at its ceiling/)
+    expect(get.inputSchema.properties.sections.description).toBe('summary, tiers, rates, fees, features, promotions. Default summary, tiers, rates')
   })
 
   it('differs from the legacy manifest', async () => {

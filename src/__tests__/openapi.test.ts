@@ -32,7 +32,7 @@ describe('openapi document', () => {
     const ops = Object.values(spec.paths).map((p: any) => p.get)
     expect(ops.map((o: any) => o.operationId).sort()).toEqual([
       'compareBusinessCheckingFees', 'getBusinessCheckingAccount', 'getBusinessCheckingListing', 'getBusinessCheckingListingFeatures',
-      'getBusinessCheckingListingFees', 'getBusinessCheckingListingPlans', 'getBusinessCheckingListingPromotions',
+      'getBusinessCheckingListingFees', 'getBusinessCheckingListingPlans', 'getBusinessCheckingListingPromotions', 'getBusinessCheckingListingRates',
       'listBusinessCheckingAccounts', 'listBusinessCheckingListings', 'searchBusinessCheckingFacts',
     ])
     for (const o of ops) {

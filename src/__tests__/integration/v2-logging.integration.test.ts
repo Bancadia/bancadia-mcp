@@ -79,7 +79,7 @@ describe('v2 query_events columns', () => {
 
 // Proves: REST sub-resource routes are logged as get_listing with the section, and record the one bank returned.
 describe('REST sub-route logging', () => {
-  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers']])('/%s -> get_listing sections [%s]', async (route, section) => {
+  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])('/%s -> get_listing sections [%s]', async (route, section) => {
     const r = await rest(`/business-checking-listings/${K.relay}/${route}`)
     expect(r.status).toBe(200)
     const { data } = await db.from('query_events').select('*, query_match_events(listing_slug, result_rank)').eq('request_id', r.requestId)

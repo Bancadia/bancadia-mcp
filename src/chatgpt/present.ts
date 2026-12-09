@@ -21,20 +21,28 @@ export function insuranceDisplay(type: unknown, extended: unknown, extendedLimit
   return t === 'fdic' ? 'FDIC insured' : t === 'ncua' ? 'NCUA insured' : 'Uninsured'
 }
 
-export function apyDisplay(max: unknown, dflt: unknown): string | undefined {
+// Securities pay a yield, not an APY.
+const YIELD: Record<string, string> = {
+  money_market_fund: 'money market fund', treasury_securities: 'treasury securities', investment_portfolio: 'investment portfolio',
+}
+
+export function apyDisplay(max: unknown, dflt: unknown, rates?: unknown): string | undefined {
   const m = num(max)
   if (!m || m <= 0) return undefined // 0/absent: not offered or not published, so say nothing
   const d = num(dflt)
-  if (d === m) return `${pct(m)} APY`
-  // max above the default means a condition (balance tier, plan, activity) unlocks it; the detail
-  // is in apy_tiers/plan_tiers, not on the tile.
-  return d === null ? `Up to ${pct(m)} APY` : `Up to ${pct(m)} APY (conditions apply)`
+  const top = (Array.isArray(rates) ? (rates as Row[]) : []).filter((r) => r.apy === m)
+  const fund = top.every((r) => YIELD[String(r.earned_in)]) ? YIELD[String(top[0]?.earned_in)] : undefined
+  const unit = fund ? 'yield' : 'APY'
+  if (d === m) return `${top.length && top.every((r) => r.is_up_to) ? 'Up to ' : ''}${pct(m)} ${unit}`
+  // max above the default means a condition (balance tier, plan, activity) unlocks it; the detail is in rates.
+  const notes = [fund, d === null ? undefined : 'conditions apply'].filter(Boolean).join(', ')
+  return `Up to ${pct(m)} ${unit}${notes ? ` (${notes})` : ''}`
 }
 
 export function presentRow(r: Row): Row {
   const fee = num(r.monthly_fee)
   const dep = num(r.minimum_opening_deposit)
-  const apy = apyDisplay(r.apy_max, r.apy_default)
+  const apy = apyDisplay(r.apy_max, r.apy_default, r.rates)
   return {
     ...r,
     ...(fee !== null ? { monthly_fee_display: `${usd(fee)}/month` } : {}),

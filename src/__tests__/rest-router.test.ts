@@ -174,7 +174,7 @@ describe('sub-resources, wildcard and deprecated aliases', () => {
     returned_ids: [{ id: 'l1', slug: 'found-business-checking', rank: 1 }],
   }
 
-  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers']])('/%s calls get_listing with sections [%s]', async (route, section) => {
+  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])('/%s calls get_listing with sections [%s]', async (route, section) => {
     const rpc = setup({ data: sectionData })
     const res = await call(`/v1/business-checking-listings/found-business-checking/${route}`)
     expect(res.status).toBe(200)
