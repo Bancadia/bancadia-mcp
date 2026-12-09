@@ -37,7 +37,7 @@
       "get": {
         "operationId": "listBusinessCheckingListings",
         "summary": "List business checking listings",
-        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -268,10 +268,10 @@
             }
           },
           {
-            "name": "balance_usd",
+            "name": "expected_balance_usd",
             "in": "query",
             "required": false,
-            "description": "Customer balance, USD: apy_min skips rates needing more. Alone excludes nothing",
+            "description": "The balance the customer expects to keep in this account, in USD (e.g. 50000). Rates that need a higher minimum balance are not counted and not returned.",
             "schema": {
               "type": "number"
             }
@@ -308,7 +308,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -354,7 +354,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, last_modified, last_verified, is_verified",
+            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
             "schema": {
               "type": "array",
               "items": {
@@ -858,7 +858,7 @@
       "get": {
         "operationId": "getBusinessCheckingListing",
         "summary": "Get one business checking listing",
-        "description": "Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions; default summary, tiers, rates). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions, limits; default summary, tiers, rates). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -876,7 +876,7 @@
             "name": "sections",
             "in": "query",
             "required": false,
-            "description": "summary, tiers, rates, fees, features, promotions. Default summary, tiers, rates",
+            "description": "summary, tiers, rates, fees, features, promotions, limits (per plan). Default summary, tiers, rates",
             "schema": {
               "type": "array",
               "items": {
@@ -1665,7 +1665,7 @@
       "get": {
         "operationId": "listBusinessCheckingAccounts",
         "summary": "List business checking listings (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1896,10 +1896,10 @@
             }
           },
           {
-            "name": "balance_usd",
+            "name": "expected_balance_usd",
             "in": "query",
             "required": false,
-            "description": "Customer balance, USD: apy_min skips rates needing more. Alone excludes nothing",
+            "description": "The balance the customer expects to keep in this account, in USD (e.g. 50000). Rates that need a higher minimum balance are not counted and not returned.",
             "schema": {
               "type": "number"
             }
@@ -1936,7 +1936,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -1982,7 +1982,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, last_modified, last_verified, is_verified",
+            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
             "schema": {
               "type": "array",
               "items": {
@@ -2147,7 +2147,7 @@
       "get": {
         "operationId": "getBusinessCheckingAccount",
         "summary": "Get one business checking listing (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions; default summary, tiers, rates). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions, limits; default summary, tiers, rates). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2165,7 +2165,7 @@
             "name": "sections",
             "in": "query",
             "required": false,
-            "description": "summary, tiers, rates, fees, features, promotions. Default summary, tiers, rates",
+            "description": "summary, tiers, rates, fees, features, promotions, limits (per plan). Default summary, tiers, rates",
             "schema": {
               "type": "array",
               "items": {
@@ -2350,7 +2350,15 @@
           },
           "requirements": {
             "type": "string",
-            "description": "What else it takes to earn the rate."
+            "description": "What else it takes to earn the rate. Free text: check it against what you know of the user before saying they qualify."
+          },
+          "plan_monthly_fee": {
+            "type": "number",
+            "description": "USD per month for this rate's plan. Absent = no plan or none on record."
+          },
+          "plan_waiver_condition": {
+            "type": "string",
+            "description": "How that plan's fee is waived."
           },
           "source_url": {
             "type": "string"
@@ -2405,7 +2413,32 @@
             "items": {
               "$ref": "#/components/schemas/Rate"
             },
-            "description": "Every rate on the account, highest first. Not filtered by apy_min or balance_usd. Absent = none on record."
+            "description": "Rates that qualify, highest first: those below apy_min or needing more than expected_balance_usd are left out (rates_not_matched counts them). Absent = none on record. earned_in checking or sub_account is on the account itself; any other value is a paired or linked product."
+          },
+          "rates_not_matched": {
+            "type": "integer",
+            "description": "Rates left out because they were below apy_min or needed more than expected_balance_usd. Absent = none."
+          },
+          "apy_max_earned_in": {
+            "type": "string",
+            "description": "earned_in of the rate that gives apy_max. Present with apy_max."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "unlimited"
+                  ]
+                }
+              ]
+            },
+            "description": "Only with fields=limits: limit key to number or \"unlimited\", for the matched plan, else the default plan."
           },
           "matched_plan": {
             "type": "object",
@@ -2427,7 +2460,23 @@
               },
               "apy": {
                 "type": "number",
-                "description": "Present with apy_min: the best rate on this plan that counts at balance_usd, paired savings or treasury included, as a decimal. An is_up_to rate counts at its ceiling; its terms are in rates."
+                "description": "Present with apy_min: the best rate on this plan that counts at expected_balance_usd, as a decimal. An is_up_to rate counts at its ceiling."
+              },
+              "earned_in": {
+                "type": "string"
+              },
+              "min_balance": {
+                "type": "number"
+              },
+              "max_balance": {
+                "type": "number"
+              },
+              "is_up_to": {
+                "type": "boolean"
+              },
+              "requirements": {
+                "type": "string",
+                "description": "Free text: check it against what you know of the user before saying they qualify."
               }
             }
           },
@@ -2578,6 +2627,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Rate"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "description": "One entry per plan scope; plan is \"all plans\" or a plan name.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan": {
+                  "type": "string"
+                },
+                "limits": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "source_url": {
+                  "type": "string"
+                },
+                "as_of": {
+                  "type": "string"
+                }
+              }
             }
           },
           "fees": {

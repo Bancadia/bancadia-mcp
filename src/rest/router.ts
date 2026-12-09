@@ -121,8 +121,12 @@ const same = (a: Record<string, unknown>) => a
 const NOT_FOUND = 'Unknown endpoint. See https://api.bancadia.com/v1/openapi.json.'
 const L = '/business-checking-listings'
 
+// balance_usd is the old name of expected_balance_usd: still parsed, passed to the DB as sent, not advertised.
+const listSchema = schemaOf('list_business_checking')
+const listParams = { properties: { ...listSchema.properties, balance_usd: listSchema.properties.expected_balance_usd } }
+
 const list = (c: Ctx) =>
-  serve(c, 'list_business_checking', schemaOf('list_business_checking'), same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
+  serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
 
 // `-` is the wildcard segment ("across all listings"), never a slug.
 const single = (c: Ctx) =>
