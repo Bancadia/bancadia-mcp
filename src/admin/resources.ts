@@ -71,9 +71,6 @@ const planTierShape = {
   sort_order: int.optional(),
   monthly_fee: num.optional(),
   monthly_fee_waiver_condition: sn,
-  apy: numN,
-  apy_max_balance_eligible: intN,
-  apy_condition: sn,
   source_url: sn,
   is_default: bool.optional(),
 } satisfies Shape<TablesInsert<'business_deposit_plan_tiers'>>
@@ -187,7 +184,6 @@ const checkingShape = {
   interest_bearing: bool,
   apy_max: numN,
   apy_default: numN,
-  apy_tiers: json,
   rtp_supported: bool,
   rtp_network: sn,
   accounting_integration_available: bool,
