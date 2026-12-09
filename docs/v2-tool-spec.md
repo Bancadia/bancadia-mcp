@@ -5,20 +5,9 @@ says what the Worker does on top of it. Tests that encode this file live in `src
 `src/__tests__/integration/v2-*.integration.test.ts`. The v2 tool manifest (names, schemas, descriptions) is
 `docs/v2-tool-manifest.json`: **the v2 `tools/list` result must deep-equal it** (a test enforces this).
 
-## 1. Profiles
+## 1. Tool surface
 
-| | legacy | v2 |
-|---|---|---|
-| MCP tools | `query_business_checking`, `get_business_checking_listing` (code and output unchanged) | `list_business_checking`, `search_facts`, `fees_by_type`, `get_listing` |
-| REST | never | always (the REST surface is v2 only, whatever `MCP_PROFILE` says) |
-
-- Env var `MCP_PROFILE` = `legacy` | `v2`. Default `legacy` (add `MCP_PROFILE = "legacy"` to `wrangler.toml [vars]`; the later flip is that one line). Add it to `Env` in `src/types.ts`.
-- Per-request override, read **once at `initialize`** (session creation): header `X-Bancadia-Profile: v2` or query `?profile=v2` on the MCP URL (header wins). Valid values are `legacy` and `v2`, case-insensitive; anything else is ignored (falls back to env).
-- Stored on the session record (`SessionRecord.profile`, written by `createSession(env, protocolVersion, profile)`); the stored value is the **resolved** profile (override if valid, else `env.MCP_PROFILE`, else `legacy`). Effective profile for `tools/list` and `tools/call` = `record.profile ?? env.MCP_PROFILE ?? 'legacy'` (old sessions without `profile` follow the env).
-- A tool name that is not in the session's profile gets the existing unknown-tool error (`-32601`, HTTP 404).
-- `GET /.well-known/mcp` lists the tools of the env-default profile.
-- `query_events.profile` = `legacy` | `v2` for every logged event (REST events: `v2`).
-- Legacy output must stay byte-identical (modulo timestamps, `qr`, array order) to `src/__tests__/__golden__/*.json` (captured before any change with `npm run capture:goldens`; the legacy `tools/list` golden is byte exact).
+The MCP tools are `list_business_checking`, `search_facts`, `fees_by_type` and `get_listing`; REST serves the same four. The earlier `legacy` profile (`query_business_checking`, `get_business_checking_listing`), the `MCP_PROFILE` env var and the session-stored profile are retired. `X-Bancadia-Profile` and `?profile=` are ignored, so a client that asks for `legacy` is served these tools; the old tool names are the unknown-tool error (`-32601`, HTTP 404). `GET /.well-known/mcp` and `tools/list` list the four tools. `query_events.profile` is always written as `v2`.
 
 ## 2. Arguments
 
@@ -122,7 +111,7 @@ After the DB returns (and after `returned_ids` is removed) `runTool` runs the po
 | fees_by_type | each element of the (unwrapped) array |
 | get_listing | `listings[]` |
 
-Then `assertAllTagged(toolName, payload): void` throws `Error` (message starts `untagged application_url`) if any bank-bearing row lacks a string `application_url` that starts with `https://bancadia.com/`, has no `src`, or has no `qr`. `runTool` treats the throw as a server error (`status: 'error'`, logged as `error`; the client gets the generic internal error, never an untagged payload). `application_url` is always present on those rows, including under `fields` selection, paging and multi-slug; `possible_matches` entries are tagged and asserted like rows; `matches_overview` never carries one (by design). Legacy keeps `applyApplicationUrlHost`.
+Then `assertAllTagged(toolName, payload): void` throws `Error` (message starts `untagged application_url`) if any bank-bearing row lacks a string `application_url` that starts with `https://bancadia.com/`, has no `src`, or has no `qr`. `runTool` treats the throw as a server error (`status: 'error'`, logged as `error`; the client gets the generic internal error, never an untagged payload). `application_url` is always present on those rows, including under `fields` selection, paging and multi-slug; `possible_matches` entries are tagged and asserted like rows; `matches_overview` never carries one (by design).
 
 ## 5. Errors
 
@@ -141,9 +130,9 @@ One `query_events` row per call (also for `invalid_args` and `error`):
 | request_id, tool_name, session_id, channel, user_agent, developer_id | as today (tool_name = the v2 tool name) |
 | query_filters | the args as received (before normalization) |
 | status | `ok` / `invalid_args` / `error` |
-| profile | `v2` (REST and v2 MCP) or `legacy` |
+| profile | always `v2` |
 | result_count | rows returned: list `returned`; search_facts `hits.length`; fees_by_type `results.length`; get_listing `listings.length` |
-| total_matches | list `total_matches`; search_facts `banks_matched`; fees_by_type `results.length`; get_listing `listings.length`. null on errors and for legacy |
+| total_matches | list `total_matches`; search_facts `banks_matched`; fees_by_type `results.length`; get_listing `listings.length`. null on errors |
 | offset | list: the effective offset (`max(args.offset ?? 0, 0)`); other tools null |
 | fields | list: normalized `fields` array if sent, else null; other tools null |
 
@@ -173,8 +162,8 @@ Guard: `tokens ~= chars / 2.16` (a fixed ratio measured on the real tokenizer fo
 
 ## 9. Files 2B is expected to change or add
 
-New: `src/lib/tools-v2.ts` (manifest, must equal `docs/v2-tool-manifest.json`), `src/lib/normalize-args.ts`, `src/lib/tag-response.ts`, `src/lib/db-errors.ts`, `src/lib/profile.ts`, `src/handlers/v2.ts` (4 rpc handlers), `scripts/measure-tokens.mjs`, `docs/openapi-rest.json`.
-Changed: `src/types.ts` (`MCP_PROFILE`), `wrangler.toml`, `src/index.ts` (profile at initialize, per-profile tools/list and tools/call, v2 result wrapping), `src/lib/session.ts`, `src/lib/run-tool.ts` (v2 pipeline: validate, normalize, rpc, map errors, strip internals, tag, assert, log), `src/lib/analytics.ts` (new columns, `returned_ids`-based match rows), `src/lib/validate-args.ts`, `src/lib/tools.ts` (profile-aware manifest), `src/rest/router.ts` and `params.ts`, `src/lib/openapi.ts`, `openapi.yaml`, `README.md`, `CLAUDE.md`, `package.json` (`measure:tokens`).
+New: `src/lib/tools-v2.ts` (manifest, must equal `docs/v2-tool-manifest.json`), `src/lib/normalize-args.ts`, `src/lib/tag-response.ts`, `src/lib/db-errors.ts`, `src/handlers/v2.ts` (4 rpc handlers), `scripts/measure-tokens.mjs`, `docs/openapi-rest.json`.
+Changed: `src/index.ts` (v2 result wrapping), `src/lib/session.ts`, `src/lib/run-tool.ts` (v2 pipeline: validate, normalize, rpc, map errors, strip internals, tag, assert, log), `src/lib/analytics.ts` (new columns, `returned_ids`-based match rows), `src/lib/validate-args.ts`, `src/rest/router.ts` and `params.ts`, `src/lib/openapi.ts`, `openapi.yaml`, `README.md`, `CLAUDE.md`, `package.json` (`measure:tokens`).
 Existing tests that encode the old REST/`query_business_checking`-over-REST behavior and must be migrated by 2B (they are not edited in phase 2A): `rest-router.test.ts`, `openapi.test.ts` (mapper contract), `rate-limit.test.ts` / `auth.test.ts` REST cases that assert the legacy REST body, and `integration/rest-business-checking.integration.test.ts`.
 
 ## 10. Known DB gaps / ambiguities

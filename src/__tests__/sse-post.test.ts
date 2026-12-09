@@ -23,6 +23,8 @@ import app from '../index'
 import { createSupabaseClient } from '../lib/supabase'
 import { mockRedis, withSession } from './helpers'
 
+const rpc = vi.fn().mockResolvedValue({ data: { rows: [], total_matches: 0, returned_ids: [] }, error: null })
+
 function post(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/', {
     method: 'POST',
@@ -68,6 +70,7 @@ describe('POST response mode', () => {
     mockRedis()
     vi.mocked(createSupabaseClient).mockReturnValue({
       from: vi.fn().mockReturnValue(makeSupabaseChain()),
+      rpc,
     } as unknown as ReturnType<typeof createSupabaseClient>)
   })
 
@@ -88,7 +91,7 @@ describe('POST response mode', () => {
 
   it('tools/call responds with text/event-stream carrying the tool result', async () => {
     const request = post(
-      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'query_business_checking', arguments: {} } },
+      { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_business_checking', arguments: {} } },
       { Authorization: 'Bearer sk_test_token' }
     )
     const ctx = createExecutionContext()
@@ -123,7 +126,7 @@ describe('POST response mode', () => {
   it('HTTP-level errors (e.g. unauthorized tools/call) stay plain JSON even when SSE is accepted', async () => {
     mockRedis({ tokenValid: false })
     const request = post(
-      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'query_business_checking', arguments: {} } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_business_checking', arguments: {} } },
       { Authorization: 'Bearer sk_invalid_token' }
     )
     const ctx = createExecutionContext()

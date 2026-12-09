@@ -16,14 +16,13 @@ export type McpResult =
   | { ok: true; data: Json; text: string; status: number }
   | { ok: false; code: number; message: string; status: number }
 
-// One MCP tools/call through the real app. `profile` is stored on the (mocked) session record,
-// exactly where the Worker is specified to read it (spec section 1).
+// One MCP tools/call through the real app.
 export async function mcp(
   name: string,
   args: Record<string, unknown> = {},
-  opts: { sessionId?: string; profile?: 'legacy' | 'v2'; envOverride?: Record<string, string> } = {}
+  opts: { sessionId?: string; envOverride?: Record<string, string> } = {}
 ): Promise<McpResult> {
-  mockRedis({ tokenValid: true, tokenDeveloperId: null, sessionProfile: opts.profile ?? 'v2' })
+  mockRedis({ tokenValid: true, tokenDeveloperId: null })
   const ctx = createExecutionContext()
   const res = await app.fetch(
     new Request('http://localhost/', {

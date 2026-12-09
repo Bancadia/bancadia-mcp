@@ -228,11 +228,9 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
   })
 
   it('16. anonymous MCP tools/call (no Authorization) succeeds and logs developer_id NULL, channel mcp', async () => {
-    // earlier v2 helpers leave a v2-profile session mock behind; this legacy tool needs a legacy session
-    mockRedis({ tokenValid: true, tokenDeveloperId: null, sessionProfile: 'legacy' })
-    const m = await mcp('query_business_checking', { monthly_fee_max: -1 }, ANON_SESSION_ID)
+    mockRedis({ tokenValid: true, tokenDeveloperId: null })
+    const m = await mcp('list_business_checking', { limit: 1 }, ANON_SESSION_ID)
     expect(m.status).toBe(200)
-    expect(m.results).toEqual([])
     const { data, error } = await db.from('query_events').select('channel, developer_id, session_id, status').eq('session_id', ANON_SESSION_ID)
     expect(error).toBeNull()
     expect(data).toEqual([{ channel: 'mcp', developer_id: null, session_id: ANON_SESSION_ID, status: 'ok' }])

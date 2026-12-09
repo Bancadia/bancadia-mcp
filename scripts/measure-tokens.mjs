@@ -6,7 +6,7 @@ const approx = (s) => Math.ceil(s.length / 2.16)
 const post = (body, headers = {}) =>
   fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }) })
 
-const init = await post({ method: 'initialize', params: { protocolVersion: '2025-06-18' } }, { 'X-Bancadia-Profile': 'v2' })
+const init = await post({ method: 'initialize', params: { protocolVersion: '2025-06-18' } })
 const session = init.headers.get('Mcp-Session-Id')
 if (!session) throw new Error(`initialize failed: ${init.status}`)
 const h = { 'Mcp-Session-Id': session }
