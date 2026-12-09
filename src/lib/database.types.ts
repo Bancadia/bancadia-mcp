@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -2376,10 +2376,6 @@ export type Database = {
         Returns: Json
       }
       business_rates_derive: { Args: { p_listing: string }; Returns: undefined }
-      business_rates_verifier_switch: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
       fees_by_type: {
         Args: {
           p_fee_types: string[]
