@@ -308,7 +308,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -1936,7 +1936,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -2413,7 +2413,7 @@
             "items": {
               "$ref": "#/components/schemas/Rate"
             },
-            "description": "Rates that qualify, highest first: those below apy_min or needing more than expected_balance_usd are left out (rates_not_matched counts them). Absent = none on record. earned_in checking or sub_account is on the account itself; any other value is a paired or linked product."
+            "description": "Rates that qualify, highest first: those below apy_min or needing more than expected_balance_usd are left out (rates_not_matched counts them). Absent = none on record, or none qualify (then rates_not_matched is set). earned_in checking or sub_account is on the account itself; any other value is a paired or linked product."
           },
           "rates_not_matched": {
             "type": "integer",
@@ -2442,7 +2442,7 @@
           },
           "matched_plan": {
             "type": "object",
-            "description": "Present with monthly_fee_max, apy_min, an integrations filter or min_limits: the one plan that meets all of them (\"all plans\" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.",
+            "description": "Present with monthly_fee_max, apy_min, expected_balance_usd, an integrations filter or min_limits: the one plan that meets all of them (\"all plans\" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.",
             "required": [
               "plan",
               "monthly_fee"
@@ -2460,7 +2460,7 @@
               },
               "apy": {
                 "type": "number",
-                "description": "Present with apy_min: the best rate on this plan that counts at expected_balance_usd, as a decimal. An is_up_to rate counts at its ceiling."
+                "description": "With apy_min or expected_balance_usd: the qualifying rate on this plan, on the account itself first, then the highest. A decimal; an is_up_to rate counts at its ceiling."
               },
               "earned_in": {
                 "type": "string"
