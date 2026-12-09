@@ -71,7 +71,7 @@ describe('v2 REST envelopes', () => {
     expect(r.body.meta).toMatchObject({ count: 2, request_id: r.requestId })
   })
 
-  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers']])(
+  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])(
     'sub-route /%s: data is that section array (same rows as MCP get_listing), meta.listing names the bank',
     async (route, section) => {
       // first seeded listing that has rows in this section (promotions are sparse in the seed; relay has none)
@@ -103,7 +103,7 @@ describe('v2 REST envelopes', () => {
   })
 
   it('sub-routes take no query parameters (400), unknown slug is 404', async () => {
-    for (const sub of ['fees', 'features', 'promotions', 'plans']) {
+    for (const sub of ['fees', 'features', 'promotions', 'plans', 'rates']) {
       expect((await rest(`/business-checking-listings/${K.relay}/${sub}?sections=fees`)).status).toBe(400)
       expect((await rest(`/business-checking-listings/nope-nope/${sub}`)).status).toBe(404)
     }
@@ -150,9 +150,10 @@ describe('v2 REST envelopes', () => {
     expect(r.body.meta).toMatchObject({ count: 1, request_id: r.requestId })
   })
 
-  it('single listing, default sections: summary and tiers', async () => {
+  it('single listing, default sections: summary, tiers and rates', async () => {
     const r = await rest(`/business-checking-listings/${K.found}`)
     expect(r.body.data.summary).toBeDefined()
+    expect(r.body.data.rates.length).toBeGreaterThan(0)
     expect(r.body.data.detail_has.length).toBeGreaterThan(0)
   })
 

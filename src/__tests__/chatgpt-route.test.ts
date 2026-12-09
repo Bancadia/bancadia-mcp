@@ -118,7 +118,7 @@ describe('chatgpt MCP surface', () => {
     expect(body.result.structuredContent.rows[0].monthly_fee_display).toBeUndefined() // fixture row has no fee: nothing invented
     expect(body.result.structuredContent.rows[0].application_url).toMatch(/^https:\/\/bancadia\.com\/go\/.*[?&]src=chatgpt&/)
     expect(body.result.content[0].text).toMatch(/Do not list or restate the cards or write any links/)
-    expect(call[1].p_fields).toEqual(expect.arrayContaining(['apy_default', 'deposit_insurance_extended', 'cash_deposit_available', 'outgoing_domestic_wire_fee'])) // card + model-context fields
+    expect(call[1].p_fields).toEqual(expect.arrayContaining(['apy_default', 'rates', 'deposit_insurance_extended', 'cash_deposit_available', 'outgoing_domestic_wire_fee'])) // card + model-context fields
     expect(db.eventInsert.mock.calls[0]![0]).toMatchObject({ channel: 'chatgpt', session_id: null, tool_name: 'list_business_checking' })
     expect(db.eventInsert.mock.calls[0]![0]).not.toHaveProperty('chat_conversation_id')
   })
@@ -157,13 +157,13 @@ describe('chatgpt MCP surface', () => {
     expect(t.description).toMatch(/ONLY values in the returned data/)
   })
 
-  it('get_listing: defaults to all five sections, passes slugs through (compare up to 4), strips links, logs get_listing', async () => {
+  it('get_listing: defaults to all six sections, passes slugs through (compare up to 4), strips links, logs get_listing', async () => {
     const db = setupDb({ get_listing_sections: { data: listingPayload() } })
     const { body } = await rpc('tools/call', { name: 'get_listing', arguments: { slugs: ['a-bank', 'b-bank'] } })
     const [fn, args] = db.rpc.mock.calls[0]!
     expect(fn).toBe('get_listing_sections')
     expect(args.p_slugs).toEqual(['a-bank', 'b-bank'])
-    expect(args.p_sections).toEqual(['summary', 'tiers', 'fees', 'features', 'promotions'])
+    expect(args.p_sections).toEqual(['summary', 'tiers', 'rates', 'fees', 'features', 'promotions'])
     expect(body.result.structuredContent.listings[0].fees).toBeTruthy()
     expect(JSON.stringify(body.result)).not.toMatch(/application_url|bancadia\.com\/go/)
     expect(db.eventInsert.mock.calls[0]![0]).toMatchObject({ channel: 'chatgpt', session_id: null, tool_name: 'get_listing' })

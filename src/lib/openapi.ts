@@ -29,6 +29,27 @@ function parameters(name: string, only?: string[]) {
     })
 }
 
+// Canonical wording (bancadia-db standardization-rules.md): use as written wherever APY is described.
+const IS_UP_TO =
+  '`is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say "up to" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row\'s plan, balances and requirements; it can still change.'
+
+const rate = {
+  type: 'object',
+  description: 'One interest rate or yield. Empty keys are omitted. source_url and as_of appear only on a single listing (the rates section), not in list rows.',
+  required: ['apy', 'earned_in'],
+  properties: {
+    apy: { type: 'number', description: 'Decimal (0.02 = 2%). For a fund, securities or a portfolio this is a yield, not an APY.' },
+    earned_in: { type: 'string', description: 'Where it is earned: checking (the main balance), sub_account (inside checking), or a separate account opened alongside checking: savings, money_market_account, money_market_fund, cash_sweep, treasury_securities, certificate_of_deposit, investment_portfolio (value can fall).' },
+    plan: { type: 'string', description: 'Plan name. Absent = every plan.' },
+    is_up_to: { type: 'boolean', description: IS_UP_TO },
+    min_balance: { type: 'number', description: 'USD needed for this rate. Absent = no minimum.' },
+    max_balance: { type: 'number', description: 'USD ceiling of this rate. Absent = no ceiling.' },
+    requirements: { type: 'string', description: 'What else it takes to earn the rate.' },
+    source_url: { type: 'string' },
+    as_of: { type: 'string', format: 'date' },
+  },
+}
+
 const problemResponse = (description: string) => ({
   description,
   content: { 'application/problem+json': { schema: ref('Problem') } },
@@ -71,10 +92,10 @@ const envelope = (data: Schema, m: Schema) => ({ type: 'object', required: ['dat
 const arrayOf = (name: string) => ({ type: 'array', items: ref(name) })
 const meta0 = { count: 1, request_id: ID, filters: {} }
 
-const bankRow = { listing_slug: 'found-online-business-checking', institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', monthly_fee: 0, minimum_opening_deposit: 0, insurance_type: 'fdic', apy_max: 0.0125, apy_default: 0.0125, free_transactions_per_month: 0, application_url: URL_EXAMPLE }
+const bankRow = { listing_slug: 'found-online-business-checking', institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', monthly_fee: 0, minimum_opening_deposit: 0, insurance_type: 'fdic', apy_max: 0.0125, apy_default: 0.0125, free_transactions_per_month: 0, rates: [{ apy: 0.0125, earned_in: 'checking' }], application_url: URL_EXAMPLE }
 const fact = { topic: 'fees', plan: 'all plans', snippet: 'One free cash deposit each month; after that a $2.00 fee ...', source_url: 'https://found.com/help/can-i-deposit-cash', as_of: '2026-11-09' }
 const feeRow = { fee_type: 'cash_deposit', plan: 'all plans', amount: 2, amount_status: 'set', fee_unit: 'per_transaction', description: 'Cash deposit fee' }
-const listingDetail = { slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'fees:17'], tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true }] }
+const listingDetail = { slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:17'], tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true }], rates: [{ apy: 0.0125, earned_in: 'checking', source_url: 'https://found.com/pricing', as_of: '2026-11-09' }] }
 
 const L = '/business-checking-listings'
 const WILDCARD = 'Use - in place of {listing_slug} to read across all listings.'
@@ -88,7 +109,7 @@ const section = (route: string, title: string, key: string) => ({
   get: {
     operationId: `getBusinessCheckingListing${title}`,
     summary: `Get a listing's ${route}`,
-    description: `Returns only the ${route} section of one listing (the same rows as get_listing sections=${key}). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
+    description: `${key === 'rates' ? `Every interest rate on the listing. ${IS_UP_TO} ` : ''}Returns only the ${route} section of one listing (the same rows as get_listing sections=${key}). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
     tags: ['Business checking'],
     parameters: [slugParam],
     responses: {
@@ -119,7 +140,7 @@ export function buildOpenApi() {
   const single = {
     operationId: 'getBusinessCheckingListing',
     summary: 'Get one business checking listing',
-    description: `Detail on one listing by its listing_slug; choose sections (summary, tiers, fees, features, promotions). ${TRACKED_LINK}`,
+    description: `Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions; default summary, tiers, rates). ${TRACKED_LINK}`,
     tags: ['Business checking'],
     parameters: [slugParam, ...parameters('get_listing', ['sections'])],
     responses: {
@@ -183,6 +204,7 @@ export function buildOpenApi() {
       [`${L}/{listing_slug}/features`]: section('features', 'Features', 'features'),
       [`${L}/{listing_slug}/promotions`]: section('promotions', 'Promotions', 'promotions'),
       [`${L}/{listing_slug}/plans`]: section('plans', 'Plans', 'tiers'),
+      [`${L}/{listing_slug}/rates`]: section('rates', 'Rates', 'rates'),
       '/business-checking': deprecate(list, 'listBusinessCheckingAccounts', `GET ${L}`),
       '/business-checking/{listing_slug}': deprecate(single, 'getBusinessCheckingAccount', `GET ${L}/{listing_slug}`),
     },
@@ -196,6 +218,7 @@ export function buildOpenApi() {
         },
       },
       schemas: {
+        Rate: rate,
         BankRow: {
           type: 'object',
           description: 'A listing row. Slim: null, false, empty and missing values are omitted. Columns depend on the fields parameter; the default set is shown.',
@@ -208,14 +231,15 @@ export function buildOpenApi() {
             monthly_fee: { type: 'number' },
             minimum_opening_deposit: { type: 'number' },
             insurance_type: { type: 'string' },
-            apy_max: { type: 'number', description: 'Best rate the account can pay, as a decimal (0.02 = 2%).' },
-            apy_default: { type: 'number', description: 'Standard rate, as a decimal.' },
+            apy_max: { type: 'number', description: 'Highest rate in rates, wherever it is earned, as a decimal (0.02 = 2%). An is_up_to rate counts at its ceiling.' },
+            apy_default: { type: 'number', description: 'Highest checking rate with no minimum balance, on the default plan or every plan, as a decimal. It may still have requirements.' },
             free_transactions_per_month: { type: 'integer' },
+            rates: { ...arrayOf('Rate'), description: 'Every rate on the account, highest first. Not filtered by apy_min or balance_usd. Absent = none on record.' },
             matched_plan: {
               type: 'object',
               description: 'Present with monthly_fee_max, apy_min, an integrations filter or min_limits: the one plan that meets all of them ("all plans" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.',
               required: ['plan', 'monthly_fee'],
-              properties: { plan: { type: 'string' }, monthly_fee: { type: 'number', description: 'The plan\'s list price, USD per month.' }, waiver_condition: { type: 'string' }, apy: { type: 'number', description: 'Present with apy_min: the best rate on this plan, paired savings or treasury included, as a decimal.' }, apy_condition: { type: 'string', description: 'With apy: what earning that rate requires (balance, subscription, activity), as stored for that rate; "not on record" when the data does not say. Absent when the rate is the listing\'s base rate (apy_default) and needs none.' } },
+              properties: { plan: { type: 'string' }, monthly_fee: { type: 'number', description: 'The plan\'s list price, USD per month.' }, waiver_condition: { type: 'string' }, apy: { type: 'number', description: 'Present with apy_min: the best rate on this plan that counts at balance_usd, paired savings or treasury included, as a decimal. An is_up_to rate counts at its ceiling; its terms are in rates.' } },
             },
             matched: { type: 'array', description: 'Present with an integrations filter: the matching integrations on matched_plan.', items: { type: 'object', additionalProperties: true } },
             matched_limits: { type: 'array', description: 'Present with min_limits: the values that met it, all from matched_plan. value is a number or "unlimited".', items: { type: 'object', additionalProperties: true } },
@@ -253,6 +277,7 @@ export function buildOpenApi() {
             detail_has: { type: 'array', items: { type: 'string' } },
             summary: { type: 'object', additionalProperties: true },
             tiers: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            rates: arrayOf('Rate'),
             fees: { type: 'array', items: { type: 'object', additionalProperties: true } },
             features: { type: 'array', items: { type: 'object', additionalProperties: true } },
             promotions: { type: 'array', items: { type: 'object', additionalProperties: true } },

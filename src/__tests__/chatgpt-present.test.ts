@@ -16,6 +16,30 @@ describe('apyDisplay', () => {
     expect(apyDisplay(max, dflt)).toBeUndefined())
 })
 
+describe('apyDisplay with rates', () => {
+  const row = (earned_in: string, apy: number, extra = {}) => ({ apy, earned_in, ...extra })
+
+  it.each([
+    ['money_market_fund', 'money market fund'],
+    ['treasury_securities', 'treasury securities'],
+    ['investment_portfolio', 'investment portfolio'],
+  ])('a %s top rate is a yield, never APY', (earned_in, words) => {
+    expect(apyDisplay(0.0436, 0, [row(earned_in, 0.0436, { is_up_to: true })])).toBe(`Up to 4.36% yield (${words}, conditions apply)`)
+  })
+  it('a deposit rate at the top stays APY, even when a fund pays the same', () => {
+    expect(apyDisplay(0.04, 0, [row('money_market_fund', 0.04), row('savings', 0.04)])).toBe('Up to 4% APY (conditions apply)')
+  })
+  it('a lower fund yield does not relabel the top deposit rate', () => {
+    expect(apyDisplay(0.033, 0.013, [row('checking', 0.033), row('money_market_fund', 0.01)])).toBe('Up to 3.3% APY (conditions apply)')
+  })
+  it('an is_up_to rate is quoted as up to, also when it is the default', () => {
+    expect(apyDisplay(0.02, 0.02, [row('checking', 0.02, { is_up_to: true })])).toBe('Up to 2% APY')
+  })
+  it('presentRow reads the rates on the row', () => {
+    expect(presentRow({ apy_max: 0.0436, apy_default: 0, rates: [row('money_market_fund', 0.0436)] }).apy_display).toBe('Up to 4.36% yield (money market fund, conditions apply)')
+  })
+})
+
 // insurance_type is NOT NULL (fdic|ncua|uninsured). Active listings today: 9 extended ($3M-$125M), 4 plain FDIC.
 describe('insuranceDisplay', () => {
   it.each([
