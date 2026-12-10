@@ -54,6 +54,17 @@ describe('v2 limits and rates on real listings', () => {
     }
   })
 
+  // runs on dev in CI too, so it asserts the ordering rule on whatever listings are there
+  it('with apy_min, every account-native rate match ranks before every linked one, also under apy_max_desc', async () => {
+    for (const sort of [undefined, 'apy_max_desc']) {
+      const d = await list({ apy_min: 0.001, sort })
+      const native = d.rows.map((r: any) => ['checking', 'sub_account'].includes(r.matched_plan.earned_in))
+      expect(native).toContain(true)
+      expect(native).toContain(false) // both kinds present, or the order proves nothing
+      expect(native.lastIndexOf(true)).toBeLessThan(native.indexOf(false))
+    }
+  })
+
   it('REST balance_usd is the old name of expected_balance_usd', async () => {
     const a = await rest('/business-checking-listings?apy_min=0.02&balance_usd=5000&limit=20')
     const b = await rest('/business-checking-listings?apy_min=0.02&expected_balance_usd=5000&limit=20')
