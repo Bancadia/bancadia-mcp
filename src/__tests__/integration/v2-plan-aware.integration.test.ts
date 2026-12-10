@@ -182,6 +182,14 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     expect(waivable.indexOf(true)).toBeGreaterThan(waivable.lastIndexOf(false))
   })
 
+  it('with apy_min, a rate on the account itself ranks above a higher linked rate, also under apy_max_desc', async () => {
+    const order = (d: any) => d.rows.map((r: any) => r.listing_slug).filter((s: string) => s === P || s === T)
+    expect(order(await list({ apy_min: 0.9 }))).toEqual([P, T]) // checking 0.95 before money market fund 0.96
+    expect(order(await list({ apy_min: 0.9, sort: 'apy_max_desc' }))).toEqual([P, T])
+    expect(order(await list({ sort: 'apy_max_desc' }))).toEqual([T, P]) // no rate filter: a pure rate sort
+    expect(row(await list({ apy_min: 0.9, fields: ['apy_max'] }), T).apy_max_earned_in).toBe('money_market_fund')
+  })
+
   it('an explicit sort wins over outright-first', async () => {
     const d = await list({ monthly_fee_max: 0, sort: 'monthly_fee_desc' })
     expect(d.rows[0].listing_slug).toBe(Q) // $25, the highest fee, though it only passes once waived
