@@ -561,7 +561,7 @@ describe('POST / creates a listing', () => {
     listing_slug: 'acme-business-checking', product_name: 'Acme Business Checking',
     insurance_type: 'fdic', entity_types_accepted: ['llc'], tracker_url: 'https://partner.example/acme?ref=bancadia',
   }
-  const valid = { institution, account, checking: { interest_bearing: true } }
+  const valid = { institution_slug: 'acme', institution, account, checking: { interest_bearing: true } }
   const created = done({
     institutions: { id: INST, ...institution, is_active: true },
     business_deposit_accounts: { id: LISTING, institution_id: INST, product_type: 'checking', listing_status: 'paused', ...account, tracker_url: 'https://secret', is_affiliate_tracked: true, tsv: 'x' },
@@ -583,21 +583,21 @@ describe('POST / creates a listing', () => {
     expect(data.checking).toEqual({ listing_id: LISTING, interest_bearing: true })
     expect(m.rpc).toHaveBeenCalledTimes(1)
     expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', {
-      p_institution_id: null, p_institution: institution, p_account: { ...account, application_url: '/go/acme-business-checking' }, p_details: { interest_bearing: true },
+      p_institution_id: null, p_institution: institution, p_account: { ...account, application_url: '/go/acme/business-checking' }, p_details: { interest_bearing: true },
       p_actor_id: ADMIN_USER.id, p_actor_label: ADMIN_USER.email,
     })
   })
 
   it('existing institution: passes the id and no institution payload; no checking sends {}', async () => {
     const m = setup({ rpc: created })
-    expect((await post({ institution_id: INST, account })).status).toBe(201)
+    expect((await post({ institution_slug: 'acme', institution_id: INST, account })).status).toBe(201)
     expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', expect.objectContaining({ p_institution_id: INST, p_institution: null, p_details: {} }))
   })
 
   it.each([
     ['both institution_id and institution', { ...valid, institution_id: INST }],
-    ['neither institution_id nor institution', { account }],
-    ['a malformed institution_id', { institution_id: 'not-a-uuid', account }],
+    ['neither institution_id nor institution', { institution_slug: 'acme', account }],
+    ['a malformed institution_id', { institution_slug: 'acme', institution_id: 'not-a-uuid', account }],
   ])('422 for %s, before any query', async (_n, b) => {
     const m = setup()
     expect((await post(b)).status).toBe(422)
@@ -631,6 +631,10 @@ describe('POST / creates a listing', () => {
     ['a null checking.apy_default', { ...valid, checking: { apy_default: null } }],
     ['an unknown top-level key', { ...valid, bogus: 1 }],
     ['a bad slug format', { ...valid, account: { ...account, listing_slug: 'Acme_Checking' } }],
+    ['a missing institution_slug', { institution, account }],
+    ['an institution_slug that does not start listing_slug', { ...valid, institution_slug: 'other' }],
+    ['an institution_slug that is the whole listing_slug', { ...valid, institution_slug: account.listing_slug }],
+    ['an institution_slug that stops mid-word', { ...valid, institution_slug: 'acm' }],
   ])('422 for %s, and nothing is written', async (_n, b) => {
     const m = setup()
     expect((await post(b)).status).toBe(422)
@@ -654,7 +658,7 @@ describe('POST / creates a listing', () => {
 
   it('DB validation errors pass through; unmapped ones are a generic 500', async () => {
     setup({ rpc: done(null, { message: `institution ${INST} not found`, code: '22023' }) })
-    const res = await post({ institution_id: INST, account })
+    const res = await post({ institution_slug: 'acme', institution_id: INST, account })
     expect(res.status).toBe(422)
     expect((await res.json<{ detail: string }>()).detail).toBe(`institution ${INST} not found`)
     setup({ rpc: done(null, { message: 'relation "secret_table" does not exist', code: '42P01' }) })
