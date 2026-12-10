@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -2376,10 +2376,6 @@ export type Database = {
         Returns: Json
       }
       business_rates_derive: { Args: { p_listing: string }; Returns: undefined }
-      business_rates_verifier_switch: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
       fees_by_type: {
         Args: {
           p_fee_types: string[]
@@ -2445,9 +2441,18 @@ export type Database = {
         Args: { p_j: Json; p_label: string }
         Returns: string[]
       }
+      mcp_limit_scopes: {
+        Args: { p_listing: string }
+        Returns: {
+          as_of: string
+          lim: Json
+          plan_tier_id: string
+          source_url: string
+        }[]
+      }
       mcp_plan_tiers_json: { Args: { p_listing: string }; Returns: Json }
       mcp_rates_json: {
-        Args: { p_listing: string; p_with_source: boolean }
+        Args: { p_ids?: string[]; p_listing: string; p_with_source: boolean }
         Returns: Json
       }
       mcp_resolve_integrations: {
