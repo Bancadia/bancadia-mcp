@@ -257,6 +257,15 @@ describe('details compare-and-set (expect)', () => {
     }))
   })
 
+  it('null (unknown) reaches the RPC, in the payload and in expect', async () => {
+    const m = setup({ rpc: done({ business_deposit_accounts: null, business_checking_details: { listing_id: LISTING } }) })
+    const checking = { cash_deposit_available: null, rtp_supported: null }
+    expect((await put({ checking, expect: { checking } })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledWith('admin_update_details', expect.objectContaining({
+      p_details: checking, p_expected: { business_checking_details: checking },
+    }))
+  })
+
   it('mismatch is a 409 naming the column', async () => {
     setup({ rpc: done(null, { message: 'row changed: column business_deposit_accounts.product_name no longer matches the expected value', code: 'P0409' }) })
     const res = await put({ account: { product_name: 'N' }, expect: EXPECT })

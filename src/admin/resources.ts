@@ -16,6 +16,7 @@ const numN = num.nullable().optional()
 const int = z.number().int()
 const intN = int.nullable().optional()
 const bool = z.boolean()
+const boolN = bool.nullable() // null = unknown
 const uuidN = z.uuid().nullable().optional()
 const json = z.json().nullable().optional()
 // Keys are checked by the database against limit_key_vocab (22023 -> 422). A write replaces the whole object.
@@ -178,13 +179,13 @@ const checkingShape = {
   outgoing_international_wire_fee: numN,
   incoming_domestic_wire_fee: num,
   incoming_international_wire_fee: numN,
-  cash_deposit_available: bool,
+  cash_deposit_available: boolN,
   cash_deposit_fee_per_100: numN,
   monthly_cash_deposit_limit: intN,
   interest_bearing: bool,
   apy_max: numN,
   apy_default: numN,
-  rtp_supported: bool,
+  rtp_supported: boolN,
   rtp_network: sn,
   accounting_integration_available: bool,
   tax_integration_available: bool,

@@ -125,7 +125,7 @@ export type Database = {
           atm_fee_reimbursement_limit: number | null
           atm_network: string | null
           bill_pay_available: boolean
-          cash_deposit_available: boolean
+          cash_deposit_available: boolean | null
           cash_deposit_fee_per_100: number | null
           check_writing_available: boolean
           corporate_card_available: boolean
@@ -148,7 +148,7 @@ export type Database = {
           positive_pay_available: boolean
           remote_deposit_capture: boolean
           rtp_network: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported: boolean
+          rtp_supported: boolean | null
           savings_buckets_supported: boolean
           sub_accounts_supported: boolean
           tax_integration_available: boolean
@@ -164,7 +164,7 @@ export type Database = {
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
           bill_pay_available?: boolean
-          cash_deposit_available?: boolean
+          cash_deposit_available?: boolean | null
           cash_deposit_fee_per_100?: number | null
           check_writing_available?: boolean
           corporate_card_available?: boolean
@@ -187,7 +187,7 @@ export type Database = {
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported?: boolean
+          rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
           sub_accounts_supported?: boolean
           tax_integration_available?: boolean
@@ -202,7 +202,7 @@ export type Database = {
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
           bill_pay_available?: boolean
-          cash_deposit_available?: boolean
+          cash_deposit_available?: boolean | null
           cash_deposit_fee_per_100?: number | null
           check_writing_available?: boolean
           corporate_card_available?: boolean
@@ -225,7 +225,7 @@ export type Database = {
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported?: boolean
+          rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
           sub_accounts_supported?: boolean
           tax_integration_available?: boolean
