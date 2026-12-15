@@ -356,7 +356,9 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     adminJwt = await signIn(admin, true)
   })
   afterAll(async () => { await db.auth.admin.deleteUser(adminId) }) // admin_users row cascades
-  const create = (payload: unknown) => api('', { method: 'POST', token: adminJwt, body: body(payload) })
+  // institution_slug must be a word-boundary prefix of listing_slug (it-create-<hex>)
+  const INSTITUTION_SLUG = 'it-create'
+  const create = (payload: object) => api('', { method: 'POST', token: adminJwt, body: body({ institution_slug: INSTITUTION_SLUG, ...payload }) })
   const accountBySlug = async (slug: string) =>
     (await db.from('business_deposit_accounts').select('id, institution_id').eq('listing_slug', slug).maybeSingle()).data
   const institutionsNamed = async (name: string) => (await db.from('institutions').select('id').eq('name', name)).data!
@@ -387,7 +389,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
 
     const got = (await j(await api(`/${data.account.id}`))).data
     expect(JSON.stringify(got)).not.toContain('tracker_url')
-    expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${slug}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
+    expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${INSTITUTION_SLUG}/${slug.slice(INSTITUTION_SLUG.length + 1)}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
     expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: false, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources', 'rates']) expect(got[k]).toEqual([])
@@ -396,7 +398,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
   it('a read-scope API token is a 403 and creates nothing', async () => {
     const slug = nextSlug()
     const inst = nextInstitution()
-    const res = await api('', { method: 'POST', token: READ_TOKEN, body: body({ institution: inst, account: account(slug) }) })
+    const res = await api('', { method: 'POST', token: READ_TOKEN, body: body({ institution_slug: INSTITUTION_SLUG, institution: inst, account: account(slug) }) })
     expect(res.status).toBe(403)
     expect(await accountBySlug(slug)).toBeNull()
     expect(await institutionsNamed(inst.name)).toHaveLength(0)
@@ -404,7 +406,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
 
   it('a write-scope API token creates a paused listing', async () => {
     const slug = nextSlug()
-    const res = await api('', { method: 'POST', token: WRITE_TOKEN, body: body({ institution: nextInstitution(), account: account(slug) }) })
+    const res = await api('', { method: 'POST', token: WRITE_TOKEN, body: body({ institution_slug: INSTITUTION_SLUG, institution: nextInstitution(), account: account(slug) }) })
     expect(res.status).toBe(201)
     expect((await j(res)).data.account).toMatchObject({ listing_slug: slug, listing_status: 'paused' })
   })

@@ -190,11 +190,11 @@ describe('v2 min_limits', () => {
     }
   })
 
-  it('pinned: Ramp RTP send cap is 350000 (all plans); one dollar above excludes it', async () => {
-    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350000 } })
+  it('pinned: Ramp RTP send cap is 1000000 (all plans); one dollar above excludes it', async () => {
+    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 1000000 } })
     const ramp = d.rows.find((r: any) => r.listing_slug === 'ramp-business-checking')
-    expect(ramp.matched_limits[0]).toMatchObject({ key: 'per_transaction_rtp_send_limit_usd', value: 350000, unit: 'usd', plan: 'all plans' })
-    expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
+    expect(ramp.matched_limits[0]).toMatchObject({ key: 'per_transaction_rtp_send_limit_usd', value: 1000000, unit: 'usd', plan: 'all plans' })
+    expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: 1000001 } }))).not.toContain('ramp-business-checking')
   })
 
   it.each([
