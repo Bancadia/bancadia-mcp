@@ -29,6 +29,7 @@ const TABLES = [
   'business_deposit_account_features',
   'business_deposit_feature_integrations',
   'business_deposit_plan_tiers',
+  'business_deposit_rates',
   'business_deposit_promotions',
   'business_deposit_account_target_segments',
 ]
@@ -62,7 +63,7 @@ for (const t of TABLES) {
 // dev's rows (22P02). Replay every dev label through admin_add_enum_value (idempotent, resolves the type itself).
 // They go in their own seed file (config.toml runs it first, as a separate batch): a new enum value cannot be used
 // in the transaction that adds it, and Supabase sends each seed file as one batch.
-const ENUM_RESOURCES = ['details', 'fees', 'features', 'promotions', 'plan-tiers', 'target-segments', 'integrations']
+const ENUM_RESOURCES = ['details', 'fees', 'features', 'promotions', 'plan-tiers', 'rates', 'target-segments', 'integrations']
 const enumSql = []
 for (const resource of ENUM_RESOURCES) {
   const { data: fields, error } = await dev.rpc('admin_field_enums', { p_resource: resource })
