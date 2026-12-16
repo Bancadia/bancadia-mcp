@@ -22,7 +22,11 @@ function parameters(name: string, only?: string[]) {
         name: k,
         in: 'query',
         required: (toolSchema(name).required ?? []).includes(k),
-        description: object ? `${description}. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.` : description,
+        description: object
+          ? `${description}. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.`
+          : k === 'sort'
+            ? `${description}. When sort is omitted, results are ordered by monthly fee (lowest first), then institution name A-Z, then product name A-Z.`
+            : description,
         schema: object ? { type: 'string' } : schema,
         ...(schema.type === 'array' ? { style: 'form', explode: false } : {}),
       }

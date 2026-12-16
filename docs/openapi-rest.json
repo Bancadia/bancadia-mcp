@@ -345,7 +345,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc",
+            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc. When sort is omitted, results are ordered by monthly fee (lowest first), then institution name A-Z, then product name A-Z.",
             "schema": {
               "type": "string"
             }
@@ -1973,7 +1973,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc",
+            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc. When sort is omitted, results are ordered by monthly fee (lowest first), then institution name A-Z, then product name A-Z.",
             "schema": {
               "type": "string"
             }
