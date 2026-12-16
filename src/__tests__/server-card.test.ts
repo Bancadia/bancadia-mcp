@@ -33,6 +33,8 @@ describe('GET /server-card (SEP-2127)', () => {
 
   it('answers If-None-Match with 304', async () => {
     const etag = (await get()).headers.get('ETag')!
-    expect((await get({ 'If-None-Match': etag })).status).toBe(304)
+    const res = await get({ 'If-None-Match': etag })
+    expect(res.status).toBe(304)
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*')
   })
 })

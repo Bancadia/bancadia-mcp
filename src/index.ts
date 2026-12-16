@@ -9,7 +9,7 @@ import { createSession, validateSession, deleteSession, SESSION_HEADER } from '.
 import { newQueryMeta } from './lib/analytics'
 import { runTool, isKnownTool, failureMessage } from './lib/run-tool'
 import { SUPPORTED_PROTOCOL_VERSIONS, negotiateProtocolVersion } from './lib/mcp-protocol'
-import { etag } from 'hono/etag'
+import { etag, RETAINED_304_HEADERS } from 'hono/etag'
 import serverJson from '../server.json'
 import rest from './rest/router'
 import adminListings from './admin/app'
@@ -106,7 +106,8 @@ const SERVER_CARD_CORS = {
   'Access-Control-Expose-Headers': 'ETag',
 }
 app.options('/server-card', (c) => c.body(null, 204, SERVER_CARD_CORS))
-app.get('/server-card', etag(), (c) => {
+// A 304 keeps only etag's default headers; retain the CORS ones so browsers can revalidate cross-origin.
+app.get('/server-card', etag({ retainedHeaders: [...RETAINED_304_HEADERS, ...Object.keys(SERVER_CARD_CORS)] }), (c) => {
   const remote = serverJson.remotes[0]!
   const card = {
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',

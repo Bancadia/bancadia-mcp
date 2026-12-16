@@ -111,7 +111,7 @@ async function serve(
     return problem(
       c,
       404,
-      'No business checking listing with that listing_slug. List every slug with GET /v1/business-checking-listings (meta.matches_overview has each slug and name).'
+      'No business checking listing with that listing_slug. List every slug with GET /v1/business-checking-listings (when more listings match than the page returns, meta.matches_overview has each slug and name).'
     )
   const count = Array.isArray(shaped.data) ? shaped.data.length : 1
   // The DB clamps limit silently; meta.limit is the applied value, so say so when it differs from the request.
