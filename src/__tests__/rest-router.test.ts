@@ -51,6 +51,15 @@ beforeEach(() => {
 })
 
 describe('GET /v1/business-checking-listings', () => {
+  it('notes in meta.limit_capped when the requested limit was reduced, and only then', async () => {
+    setup({ data: { ...listData, limit: 20 } })
+    const capped = await (await call('/v1/business-checking-listings?limit=50')).json<{ meta: Record<string, unknown> }>()
+    expect(capped.meta.limit_capped).toEqual({ requested: 50, applied: 20 })
+    setup({ data: { ...listData, limit: 20 } })
+    const ok = await (await call('/v1/business-checking-listings?limit=20')).json<{ meta: Record<string, unknown> }>()
+    expect(ok.meta).not.toHaveProperty('limit_capped')
+  })
+
   it('returns the envelope, headers and tagged application_url (anonymous)', async () => {
     setup({ data: listData })
     const res = await call('/v1/business-checking-listings?monthly_fee_max=0', { headers: { 'CF-Connecting-IP': '1.2.3.4' } })
@@ -173,6 +182,9 @@ describe('GET /v1/business-checking-listings/:slug', () => {
     const res = await call('/v1/business-checking-listings/nope')
     expect(res.status).toBe(404)
     expect(res.headers.get('Content-Type')).toContain('application/problem+json')
+    const problem = await res.json<{ detail: string }>()
+    expect(problem.detail).toContain('GET /v1/business-checking-listings')
+    expect(problem.detail).toContain('matches_overview')
     expect(tables.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'ok', result_count: 0 }))
   })
 })

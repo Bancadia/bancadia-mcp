@@ -293,6 +293,7 @@ export function buildOpenApi() {
           total_matches: { type: 'integer', description: 'All listings matching the filters.' },
           returned: { type: 'integer' },
           limit: { type: 'integer', description: 'Effective page size after clamping (1-20).' },
+          limit_capped: { type: 'object', description: 'Only when the requested limit exceeded the maximum and was reduced.', properties: { requested: { type: 'integer' }, applied: { type: 'integer' } } },
           next_offset: { type: ['integer', 'null'], description: 'Offset of the next page, null on the last page.' },
           notes: { type: 'string' },
           hint: { type: 'string' },

@@ -2723,6 +2723,18 @@
                 "type": "integer",
                 "description": "Effective page size after clamping (1-20)."
               },
+              "limit_capped": {
+                "type": "object",
+                "description": "Only when the requested limit exceeded the maximum and was reduced.",
+                "properties": {
+                  "requested": {
+                    "type": "integer"
+                  },
+                  "applied": {
+                    "type": "integer"
+                  }
+                }
+              },
               "next_offset": {
                 "type": [
                   "integer",
