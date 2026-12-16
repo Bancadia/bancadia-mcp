@@ -120,4 +120,23 @@ describe('chatgpt surface is unchanged by the shared factory', () => {
     )
     expect(res.headers.get('Mcp-Session-Id')).toBeNull()
   })
+
+  it('an unknown tool is a JSON-RPC error over HTTP 200 that lists the real tools, and is logged', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { res, body } = await rpc('tools/call', { name: 'search', arguments: {} })
+    expect(res.status).toBe(200)
+    expect(body.error.code).toBe(-32602)
+    for (const t of TOOL_LIST) expect(body.error.message).toContain(t.name)
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: 'mcp_unknown', kind: 'tool', name: 'search', channel: 'claude' }))
+    warn.mockRestore()
+  })
+
+  it('an unknown method is a JSON-RPC error over HTTP 200, and is logged', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { res, body } = await rpc('prompts/list')
+    expect(res.status).toBe(200)
+    expect(body.error.code).toBe(-32601)
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: 'mcp_unknown', kind: 'method', name: 'prompts/list', channel: 'claude' }))
+    warn.mockRestore()
+  })
 })

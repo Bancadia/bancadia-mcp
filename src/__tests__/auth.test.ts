@@ -89,6 +89,23 @@ describe('auth middleware', () => {
     )
   })
 
+  it('answers an unknown tool with HTTP 200 and a JSON-RPC error that lists the real tools', async () => {
+    const { from } = mockAnalyticsTables(makeSupabaseChain())
+    vi.mocked(createSupabaseClient).mockReturnValue({ from, rpc } as unknown as ReturnType<typeof createSupabaseClient>)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const ctx = createExecutionContext()
+    const response = await app.fetch(post({ ...toolsCallBody, params: { name: 'search', arguments: {} } }), env, ctx)
+    await waitOnExecutionContext(ctx)
+    const body = (await response.json()) as { error: { code: number; message: string } }
+
+    expect(response.status).toBe(200)
+    expect(body.error.code).toBe(-32602)
+    expect(body.error.message).toContain('list_business_checking')
+    expect(warn).toHaveBeenCalledWith(JSON.stringify({ event: 'mcp_unknown', kind: 'tool', name: 'search', channel: 'mcp' }))
+    warn.mockRestore()
+  })
+
   it('treats an empty Authorization header as anonymous', async () => {
     const ctx = createExecutionContext()
     const response = await app.fetch(post(toolsCallBody, { Authorization: 'Bearer ' }), env, ctx)

@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import type { Env } from './types'
 import { TOOLS_V2 } from './lib/tools-v2'
+import { logUnknown } from './lib/surface'
 import { authenticate } from './lib/auth'
 import { rateLimit } from './lib/rate-limit'
 import { validateOrigin } from './lib/origin'
@@ -267,10 +268,14 @@ app.post('/', async (c) => {
       })
     }
 
-    return sendJsonRpc(c, id, { error: { code: -32601, message: `Unknown tool: ${name}` } }, 404)
+    logUnknown('tool', name, 'mcp')
+    return sendJsonRpc(c, id, {
+      error: { code: -32602, message: `Unknown tool: ${String(name).slice(0, 100)}. Available tools: ${TOOLS_V2.map((t) => t.name).join(', ')}.` },
+    })
   }
 
-  return sendJsonRpc(c, id, { error: { code: -32601, message: `Method not found: ${method}` } }, 404)
+  logUnknown('method', method, 'mcp')
+  return sendJsonRpc(c, id, { error: { code: -32601, message: `Method not found: ${String(method).slice(0, 100)}` } })
 })
 
 // Standalone SSE stream for server-initiated messages. No tool emits any
