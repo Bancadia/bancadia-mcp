@@ -9,6 +9,8 @@ import { createSession, validateSession, deleteSession, SESSION_HEADER } from '.
 import { newQueryMeta } from './lib/analytics'
 import { runTool, isKnownTool, failureMessage } from './lib/run-tool'
 import { SUPPORTED_PROTOCOL_VERSIONS, negotiateProtocolVersion } from './lib/mcp-protocol'
+import { etag } from 'hono/etag'
+import serverJson from '../server.json'
 import rest from './rest/router'
 import adminListings from './admin/app'
 import adminReviews from './admin/reviews'
@@ -94,6 +96,34 @@ app.get('/.well-known/mcp', (c) =>
     tools: TOOLS_V2.map((t) => ({ name: t.name, description: t.description })),
   })
 )
+
+// MCP Server Card (SEP-2127): <streamable-http-url>/server-card. Identity and the remote come from
+// server.json; no tools (the SEP leaves them out); the token is optional (server.json header isRequired false).
+const SERVER_CARD_CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET',
+  'Access-Control-Allow-Headers': 'Content-Type, If-None-Match',
+  'Access-Control-Expose-Headers': 'ETag',
+}
+app.options('/server-card', (c) => c.body(null, 204, SERVER_CARD_CORS))
+app.get('/server-card', etag(), (c) => {
+  const remote = serverJson.remotes[0]!
+  const card = {
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: serverJson.name,
+    title: serverJson.title,
+    description: serverJson.description,
+    version: SERVER_VERSION,
+    websiteUrl: 'https://bancadia.com',
+    repository: serverJson.repository,
+    remotes: [{ ...remote, supportedProtocolVersions: SUPPORTED_PROTOCOL_VERSIONS }],
+  }
+  return c.body(JSON.stringify(card), 200, {
+    ...SERVER_CARD_CORS,
+    'Content-Type': 'application/mcp-server-card+json',
+    'Cache-Control': 'public, max-age=3600',
+  })
+})
 
 // Story 6.1 + 6.2 + 6.3 + 6.4: JSON-RPC 2.0 / MCP Streamable HTTP endpoint
 app.post('/', async (c) => {
