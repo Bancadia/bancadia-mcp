@@ -107,9 +107,20 @@ async function serve(
   const r = await runTool(toolName, args, meta, c.env, c.executionCtx)
   if (r.status !== 'ok') return failure(c, r)
   const shaped = shape(r.results)
-  if (!shaped) return problem(c, 404, 'No business checking listing with that listing_slug.')
+  if (!shaped)
+    return problem(
+      c,
+      404,
+      'No business checking listing with that listing_slug. List every slug with GET /v1/business-checking-listings (when more listings match than the page returns, meta.matches_overview has each slug and name).'
+    )
   const count = Array.isArray(shaped.data) ? shaped.data.length : 1
-  return c.json({ data: shaped.data, meta: { count, request_id: meta.requestId, filters: args, ...shaped.extra } })
+  // The DB clamps limit silently; meta.limit is the applied value, so say so when it differs from the request.
+  const applied = shaped.extra?.limit
+  const limit_capped =
+    typeof args.limit === 'number' && typeof applied === 'number' && applied < args.limit
+      ? { requested: args.limit, applied }
+      : undefined
+  return c.json({ data: shaped.data, meta: { count, request_id: meta.requestId, filters: args, ...shaped.extra, limit_capped } })
 }
 
 // Everything in the payload except the array that became `data`.
