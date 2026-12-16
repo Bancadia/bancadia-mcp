@@ -677,3 +677,77 @@ describe('POST / creates a listing', () => {
     expect(m.rpc).toHaveBeenCalledWith('admin_create_listing', expect.objectContaining({ p_actor_id: TOKEN_ID, p_actor_label: 'token:v' }))
   })
 })
+
+describe('wire_international_outgoing tiers channel guard (standardization rule 21)', () => {
+  const WIRE = 'wire_international_outgoing'
+  const post = (b: unknown) => call(`/${LISTING}/fees`, { method: 'POST', body: json(b) })
+  const put = (b: unknown) => call(`/${LISTING}/fees/${ROW}`, { method: 'PUT', body: json(b) })
+  const tiers = (...channels: string[]) => channels.map((channel) => ({ channel, amount: 50 }))
+  const stored = (fee_type: string, t: unknown) => ({ tables: { business_deposit_fees: done({ fee_type, tiers: t }) }, rpc: done({ id: ROW }) })
+
+  it('POST accepts each allowed channel', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    for (const ch of ['online_usd', 'online_fx', 'branch']) {
+      expect((await post({ fee_type: WIRE, description: 'd', tiers: tiers(ch) })).status).toBe(201)
+    }
+    expect(m.rpc).toHaveBeenCalledTimes(3)
+  })
+
+  it.each(['usd', 'fx', 'online', 'swift', 'usd_wire', 'non_usd', 'local_network'])('POST rejects legacy channel %s with 422 naming the allowed values', async (bad) => {
+    const m = setup()
+    const res = await post({ fee_type: WIRE, description: 'd', tiers: tiers('online_usd', bad) })
+    expect(res.status).toBe(422)
+    const text = JSON.stringify(await res.json())
+    expect(text).toContain(`tiers[1].channel \\"${bad}\\" is not allowed`)
+    expect(text).toContain('online_usd, online_fx, branch')
+    expect(m.rpc).not.toHaveBeenCalled()
+  })
+
+  it('POST rejects a tier with no channel, and a non-array tiers', async () => {
+    setup()
+    expect((await post({ fee_type: WIRE, description: 'd', tiers: [{ amount: 50 }] })).status).toBe(422)
+    expect((await post({ fee_type: WIRE, description: 'd', tiers: { channel: 'online_usd' } })).status).toBe(422)
+  })
+
+  it('POST allows null or absent tiers, and leaves other fee types alone', async () => {
+    const m = setup({ rpc: done({ id: ROW }) })
+    expect((await post({ fee_type: WIRE, description: 'd' })).status).toBe(201)
+    expect((await post({ fee_type: WIRE, description: 'd', tiers: null })).status).toBe(201)
+    expect((await post({ fee_type: 'stop_payment', description: 'd', tiers: tiers('online', 'branch') })).status).toBe(201)
+    expect((await post({ fee_type: 'atm_foreign', description: 'd', tiers: tiers('domestic', 'international', 'standard') })).status).toBe(201)
+    expect(m.rpc).toHaveBeenCalledTimes(4)
+  })
+
+  it('PUT with only tiers is checked against the stored fee_type', async () => {
+    const m = setup(stored(WIRE, tiers('online_usd')))
+    expect((await put({ tiers: tiers('swift') })).status).toBe(422)
+    expect(m.rpc).not.toHaveBeenCalled()
+    expect((await put({ tiers: tiers('online_fx', 'branch') })).status).toBe(200)
+    expect(m.rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('PUT with only tiers on another fee type is not restricted', async () => {
+    setup(stored('stop_payment', null))
+    expect((await put({ tiers: tiers('online', 'branch') })).status).toBe(200)
+  })
+
+  it('PUT with fee_type and tiers together checks the new fee_type', async () => {
+    setup(stored('other', null))
+    expect((await put({ fee_type: WIRE, tiers: tiers('usd') })).status).toBe(422)
+    expect((await put({ fee_type: WIRE, tiers: tiers('online_usd') })).status).toBe(200)
+  })
+
+  it('PUT moving a row to wire_international_outgoing checks its stored tiers', async () => {
+    setup(stored('other', tiers('swift')))
+    expect((await put({ fee_type: WIRE })).status).toBe(422)
+    setup(stored('other', tiers('branch')))
+    expect((await put({ fee_type: WIRE })).status).toBe(200)
+  })
+
+  it('PUT of unrelated fields on a wire row with legacy channels is not blocked', async () => {
+    const m = setup(stored(WIRE, tiers('swift', 'usd')))
+    expect((await put({ amount: 50, description: 'd2' })).status).toBe(200)
+    expect((await put({ fee_type: WIRE, amount: 50 })).status).toBe(200) // fee_type unchanged: stored tiers untouched
+    expect(m.rpc).toHaveBeenCalledTimes(2)
+  })
+})

@@ -22,6 +22,24 @@ const json = z.json().nullable().optional()
 const limits = z.record(z.string(), z.union([num.nonnegative(), z.literal('unlimited')])).nullable().optional()
 type Shape<T> = Partial<Record<keyof T, z.ZodType>>
 
+// standardization-rules.md rule 21: wire_international_outgoing tiers carry one of these channels. Other fee types keep
+// their own channel names, so this is a guard in the API (the column is free-form JSON), not a schema change.
+export const WIRE_INTL_OUTGOING = 'wire_international_outgoing'
+export const WIRE_CHANNELS = ['online_usd', 'online_fx', 'branch'] as const
+
+/** Error text for a bad tiers value on a wire_international_outgoing fee, else null. */
+export function wireTiersError(feeType: unknown, tiers: unknown): string | null {
+  if (feeType !== WIRE_INTL_OUTGOING || tiers == null) return null
+  const allowed = `use one of: ${WIRE_CHANNELS.join(', ')}`
+  if (!Array.isArray(tiers)) return `tiers must be an array for ${WIRE_INTL_OUTGOING}; each entry's channel must be one of: ${WIRE_CHANNELS.join(', ')}`
+  const bad = tiers.flatMap((t, i) => {
+    const ch = t && typeof t === 'object' ? (t as Record<string, unknown>).channel : undefined
+    if ((WIRE_CHANNELS as readonly unknown[]).includes(ch)) return []
+    return [ch === undefined ? `tiers[${i}].channel is required for ${WIRE_INTL_OUTGOING}; ${allowed}` : `tiers[${i}].channel ${JSON.stringify(ch)} is not allowed for ${WIRE_INTL_OUTGOING}; ${allowed}`]
+  })
+  return bad.length ? bad.join('; ') : null
+}
+
 const feeShape = {
   fee_type: s,
   description: s,
@@ -30,7 +48,7 @@ const feeShape = {
   eligibility_criteria: sn,
   waiver_condition: sn,
   waivable: bool.optional(),
-  tiers: json,
+  tiers: json, // for wire_international_outgoing each entry's channel is checked by wireTiersError
   plan_tier_id: uuidN,
   source_url: sn,
   as_of: sn,
