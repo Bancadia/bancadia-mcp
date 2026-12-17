@@ -16,6 +16,8 @@ import { mcpOk, rest, affiliateKeys, K } from './v2-helpers'
 const strip = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'application_url' ? undefined : v)))
 // REST drops source links (see REST_DROP in src/handlers/v2.ts); MCP keeps them, so compare REST against MCP minus them.
 const noSources = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'application_url' || k === 'source_url' ? undefined : v)))
+const DROPPED = ['source_url', 'source_page', 'source', 'institution_logo_url', 'institution_support_email', 'is_verified', 'affiliate_disclosure']
+const noDropped = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (DROPPED.includes(k) ? undefined : v)))
 
 // Proves: the REST envelope for each v2 route (data as before, paging and extras in meta), parity with the MCP
 // tools, and that bad input is a 4xx problem+json carrying the DB's valid-values text (never a 500).
@@ -86,12 +88,13 @@ describe('v2 REST envelopes', () => {
       expect(Array.isArray(r.body.data)).toBe(true)
       expect(r.body.data.length).toBeGreaterThan(0)
       // REST is the full view: a superset of MCP (extra fields; features uncapped and untruncated).
-      const mcpRows = m.data.listings[0][section] as unknown[]
+      const mcpRows = noDropped(m.data.listings[0][section]) as unknown[]
+      expect(JSON.stringify(r.body.data)).not.toMatch(new RegExp(`"(${DROPPED.join('|')})":`))
       if (section === 'features') {
         expect(r.body.data.length).toBeGreaterThanOrEqual(mcpRows.length)
         for (const m of mcpRows as any[]) {
           const hit = (r.body.data as any[]).find((x) =>
-            x.category === m.category && x.plan === m.plan && x.source_url === m.source_url &&
+            x.category === m.category && x.plan === m.plan &&
             (x.description === m.description || (/(…|\.\.\.)$/.test(m.description) && x.description.startsWith(m.description.replace(/(…|\.\.\.)$/, '')))))
           expect(hit, `REST row for MCP feature ${m.description}`).toBeDefined()
         }
