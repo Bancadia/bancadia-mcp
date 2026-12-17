@@ -18,9 +18,9 @@ describe('verifierProblem', () => {
   it('flags a failed newest run with its error', () => {
     expect(verifierProblem([run('a', 'failed', 10, 'boom'), run('b', 'done', 24)], NOW).reason).toBe('last run failed: boom')
   })
-  it('flags no done run within 4.5 days, and no runs at all', () => {
-    expect(verifierProblem([run('a', 'done', 4.6 * 24)], NOW).reason).toBe(`no successful run since ${ago(4.6 * 24)}`)
-    expect(verifierProblem([run('a', 'done', 4.4 * 24)], NOW).reason).toBeNull()
+  it('flags no done run within 1.5 days, and no runs at all', () => {
+    expect(verifierProblem([run('a', 'done', 1.6 * 24)], NOW).reason).toBe(`no successful run since ${ago(1.6 * 24)}`)
+    expect(verifierProblem([run('a', 'done', 1.4 * 24)], NOW).reason).toBeNull()
     expect(verifierProblem([], NOW).reason).toBe('no successful run since ever')
   })
 })
