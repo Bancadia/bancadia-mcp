@@ -84,7 +84,15 @@ describe('v2 REST envelopes', () => {
       expect(r.body.data.length).toBeGreaterThan(0)
       // REST is the full view: a superset of MCP (extra fields; features uncapped and untruncated).
       const mcpRows = m.data.listings[0][section] as unknown[]
-      if (section === 'features') expect(r.body.data.length).toBeGreaterThanOrEqual(mcpRows.length)
+      if (section === 'features') {
+        expect(r.body.data.length).toBeGreaterThanOrEqual(mcpRows.length)
+        for (const m of mcpRows as any[]) {
+          const hit = (r.body.data as any[]).find((x) =>
+            x.category === m.category && x.plan === m.plan && x.source_url === m.source_url &&
+            (x.description === m.description || (/(…|\.\.\.)$/.test(m.description) && x.description.startsWith(m.description.replace(/(…|\.\.\.)$/, '')))))
+          expect(hit, `REST row for MCP feature ${m.description}`).toBeDefined()
+        }
+      }
       else {
         expect(r.body.data.length).toBe(mcpRows.length)
         mcpRows.forEach((row, i) => expect(r.body.data[i]).toMatchObject(row as object))

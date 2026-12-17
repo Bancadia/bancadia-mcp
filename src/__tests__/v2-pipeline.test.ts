@@ -111,6 +111,12 @@ describe('v2 argument to RPC mapping', () => {
     expect(db.rpc.mock.calls[0]).toEqual(['fees_by_type', { p_fee_types: ['cash_deposit'], p_slugs: ['x'], p_plan: 'Grow' }])
   })
 
+  it.each([{ full: true }, { p_full: true }, { p_max_features: 0 }])('MCP get_listing cannot enable full mode via %j', async (extra) => {
+    const db = setupDb({ get_listing_sections: { data: listingPayload() } })
+    await callMcp('get_listing', { slugs: ['a'], ...extra })
+    for (const call of db.rpc.mock.calls) expect(call[1]).toEqual({ p_slugs: ['a'] })
+  })
+
   it('get_listing, with and without sections', async () => {
     const db = setupDb({ get_listing_sections: { data: listingPayload() } })
     await callMcp('get_listing', { slugs: ['A', 'B'], sections: ['FEES'] })

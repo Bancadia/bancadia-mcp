@@ -102,7 +102,7 @@ const bankRow = { listing_slug: 'found-online-business-checking', institution_na
 const fact = { topic: 'fees', plan: 'all plans', snippet: 'One free cash deposit each month; after that a $2.00 fee ...', source_url: 'https://found.com/help/can-i-deposit-cash', as_of: '2026-11-09' }
 const feeRow = { fee_type: 'cash_deposit', plan: 'all plans', amount: 2, amount_status: 'set', fee_unit: 'per_transaction', description: 'Cash deposit fee' }
 const listingDetail = {
-  slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:1', 'features:1'],
+  slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:1', 'features:1'], features_shown: 1,
   summary: { institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', application_method: 'online', country: 'US', currency: 'USD', remote_deposit_capture: true, check_writing_available: false, is_verified: true, effective_date: '2026-11-01', target_industries: [], target_business_profiles: ['freelancer', 'sole_proprietor'] },
   tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true, source_url: 'https://found.com/pricing' }],
   fees: [{ ...feeRow, waivable: false, source_url: 'https://found.com/pricing', as_of: '2026-11-09' }],
@@ -290,6 +290,7 @@ export function buildOpenApi() {
             slug: { type: 'string' },
             application_url: { type: 'string' },
             detail_has: { type: 'array', items: { type: 'string' } },
+            features_shown: { type: 'integer', description: 'Number of features returned; on this API it always equals features.length (nothing is capped).' },
             summary: { type: 'object', additionalProperties: true },
             tiers: { type: 'array', items: { type: 'object', additionalProperties: true } },
             rates: arrayOf('Rate'),

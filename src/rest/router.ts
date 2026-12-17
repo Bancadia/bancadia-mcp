@@ -142,7 +142,7 @@ const list = (c: Ctx) =>
   serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
 
 // `-` is the wildcard segment ("across all listings"), never a slug.
-// REST default: everything we hold (MCP's default is summary, tiers, rates). An explicit `sections` narrows it.
+// REST default: everything we hold (the MCP get_listing tool's default is summary, tiers, rates). An explicit `sections` narrows it.
 const ALL_SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
 const single = (c: Ctx) =>
   c.req.param('listing_slug') === '-'
@@ -151,7 +151,7 @@ const single = (c: Ctx) =>
         c,
         'get_listing',
         { properties: { sections: schemaOf('get_listing').properties.sections } },
-        (a) => ({ slugs: [c.req.param('listing_slug')], sections: ALL_SECTIONS, ...a }),
+        (a) => ({ slugs: [c.req.param('listing_slug')], ...a, sections: (a.sections as string[] | undefined)?.length ? a.sections : ALL_SECTIONS }),
         (p) => (p.listings.length ? { data: p.listings[0] } : null),
         { full: true }
       )

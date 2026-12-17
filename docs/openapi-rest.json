@@ -931,6 +931,7 @@
                       "fees:1",
                       "features:1"
                     ],
+                    "features_shown": 1,
                     "summary": {
                       "institution_name": "Indie Technologies, Inc. dba Found",
                       "product_name": "Found Business Checking",
@@ -2258,6 +2259,7 @@
                       "fees:1",
                       "features:1"
                     ],
+                    "features_shown": 1,
                     "summary": {
                       "institution_name": "Indie Technologies, Inc. dba Found",
                       "product_name": "Found Business Checking",
@@ -2687,6 +2689,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "features_shown": {
+            "type": "integer",
+            "description": "Number of features returned; on this API it always equals features.length (nothing is capped)."
           },
           "summary": {
             "type": "object",

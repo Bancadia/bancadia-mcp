@@ -186,6 +186,19 @@ describe('GET /v1/business-checking-listings/:slug', () => {
     expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ALL, ...FULL }])
   })
 
+  it('an empty ?sections= means the default (all seven)', async () => {
+    const rpc = setup({ data: detailData })
+    await call('/v1/business-checking-listings/found-business-checking?sections=')
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ALL, ...FULL }])
+  })
+
+  it('a client cannot enable full mode: ?full=true is a 400 before the DB', async () => {
+    const rpc = setup({ data: detailData })
+    const res = await call('/v1/business-checking-listings/x?full=true')
+    expect(res.status).toBe(400)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('?sections=fees narrows the sections but stays full', async () => {
     const rpc = setup({ data: detailData })
     await call('/v1/business-checking-listings/found-business-checking?sections=fees')
