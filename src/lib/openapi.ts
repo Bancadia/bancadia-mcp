@@ -101,7 +101,13 @@ const meta0 = { count: 1, request_id: ID, filters: {} }
 const bankRow = { listing_slug: 'found-online-business-checking', institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', monthly_fee: 0, minimum_opening_deposit: 0, insurance_type: 'fdic', apy_max: 0.0125, apy_default: 0.0125, free_transactions_per_month: 0, rates: [{ apy: 0.0125, earned_in: 'checking' }], application_url: URL_EXAMPLE }
 const fact = { topic: 'fees', plan: 'all plans', snippet: 'One free cash deposit each month; after that a $2.00 fee ...', source_url: 'https://found.com/help/can-i-deposit-cash', as_of: '2026-11-09' }
 const feeRow = { fee_type: 'cash_deposit', plan: 'all plans', amount: 2, amount_status: 'set', fee_unit: 'per_transaction', description: 'Cash deposit fee' }
-const listingDetail = { slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:17'], tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true }], rates: [{ apy: 0.0125, earned_in: 'checking', source_url: 'https://found.com/pricing', as_of: '2026-11-09' }] }
+const listingDetail = {
+  slug: 'found-online-business-checking', application_url: URL_EXAMPLE, detail_has: ['tiers:1', 'rates:1', 'fees:1', 'features:1'],
+  summary: { institution_name: 'Indie Technologies, Inc. dba Found', product_name: 'Found Business Checking', application_method: 'online', country: 'US', currency: 'USD', remote_deposit_capture: true, check_writing_available: false, is_verified: true, effective_date: '2026-11-01', target_industries: [], target_business_profiles: ['freelancer', 'sole_proprietor'] },
+  tiers: [{ plan_name: 'Standard', monthly_fee: 0, is_default: true, source_url: 'https://found.com/pricing' }],
+  fees: [{ ...feeRow, waivable: false, source_url: 'https://found.com/pricing', as_of: '2026-11-09' }],
+  features: [{ description: 'Full, untruncated feature text ...', source_page: 'https://found.com/features', source: 'bank_website' }],
+  rates: [{ apy: 0.0125, earned_in: 'checking', source_url: 'https://found.com/pricing', as_of: '2026-11-09' }] }
 
 const L = '/business-checking-listings'
 const WILDCARD = 'Use - in place of {listing_slug} to read across all listings.'
@@ -115,7 +121,7 @@ const section = (route: string, title: string, key: string) => ({
   get: {
     operationId: `getBusinessCheckingListing${title}`,
     summary: `Get a listing's ${route}`,
-    description: `${key === 'rates' ? `Every interest rate on the listing. ${IS_UP_TO} ` : ''}Returns only the ${route} section of one listing (the same rows as get_listing sections=${key}). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
+    description: `${key === 'rates' ? `Every interest rate on the listing. ${IS_UP_TO} ` : ''}Returns only the ${route} section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
     tags: ['Business checking'],
     parameters: [slugParam],
     responses: {
@@ -146,9 +152,9 @@ export function buildOpenApi() {
   const single = {
     operationId: 'getBusinessCheckingListing',
     summary: 'Get one business checking listing',
-    description: `Detail on one listing by its listing_slug; choose sections (summary, tiers, rates, fees, features, promotions, limits; default summary, tiers, rates). ${TRACKED_LINK}`,
+    description: `Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable, source_url and as_of; tiers carry source_url; features carry source_page and source. Internal data is never returned: listing sources, tracker URLs and affiliate-tracking flags. ${TRACKED_LINK}`,
     tags: ['Business checking'],
-    parameters: [slugParam, ...parameters('get_listing', ['sections'])],
+    parameters: [slugParam, ...parameters('get_listing', ['sections']).map((p) => ({ ...p, description: 'Narrow the response to these sections: summary, tiers, rates, fees, features, promotions, limits (comma-separated). Default (omitted): all seven.' }))],
     responses: {
       '200': ok('The listing.', ref('DetailResponse'), { data: listingDetail, meta: meta0 }),
       ...errors,

@@ -12,7 +12,8 @@ const NOT_FILTERS = new Set(['fields', 'limit', 'offset'])
 const RENAME: Record<string, string> = { rank_industries: 'target_industries', rank_profiles: 'target_business_profiles' }
 
 // Undefined params are dropped by JSON serialization, so the DB defaults apply.
-export const V2_HANDLERS: Record<string, (args: Args, env: Env) => Promise<RpcResult>> = {
+export type HandlerOpts = { full?: boolean }
+export const V2_HANDLERS: Record<string, (args: Args, env: Env, opts?: HandlerOpts) => Promise<RpcResult>> = {
   list_business_checking: (a, env) =>
     rpc(env, 'list_business_checking', {
       p_filters: Object.fromEntries(Object.entries(a).filter(([k]) => !NOT_FILTERS.has(k)).map(([k, v]) => [RENAME[k] ?? k, v])),
@@ -25,5 +26,10 @@ export const V2_HANDLERS: Record<string, (args: Args, env: Env) => Promise<RpcRe
       p_query: a.query, p_slugs: a.slugs, p_topic: a.topic, p_per_bank: a.per_bank, p_max_banks: a.max_banks, p_max_chars: a.max_chars,
     }),
   fees_by_type: (a, env) => rpc(env, 'fees_by_type', { p_fee_types: a.fee_types, p_slugs: a.slugs, p_plan: a.plan }),
-  get_listing: (a, env) => rpc(env, 'get_listing_sections', { p_slugs: a.slugs, p_sections: a.sections, p_query: a.query }),
+  // opts.full is internal (REST only): no feature cap or truncation, plus the extra detail fields.
+  get_listing: (a, env, opts) =>
+    rpc(env, 'get_listing_sections', {
+      p_slugs: a.slugs, p_sections: a.sections, p_query: a.query,
+      ...(opts?.full ? { p_max_features: 0, p_feature_chars: 0, p_full: true } : {}),
+    }),
 }

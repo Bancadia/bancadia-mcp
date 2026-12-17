@@ -177,6 +177,21 @@ describe('GET /v1/business-checking-listings/:slug', () => {
     )
   })
 
+  const FULL = { p_max_features: 0, p_feature_chars: 0, p_full: true }
+  const ALL = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
+  it.each(['business-checking-listings', 'business-checking'])('/%s/:slug with no sections asks the DB for all seven, uncapped', async (base) => {
+    const rpc = setup({ data: detailData })
+    const res = await call(`/v1/${base}/found-business-checking`)
+    expect(res.status).toBe(200)
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ALL, ...FULL }])
+  })
+
+  it('?sections=fees narrows the sections but stays full', async () => {
+    const rpc = setup({ data: detailData })
+    await call('/v1/business-checking-listings/found-business-checking?sections=fees')
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ['fees'], ...FULL }])
+  })
+
   it('404 problem+json for an unknown slug', async () => {
     setup({ data: { listings: [], not_found: ['nope'], returned_ids: [] } })
     const res = await call('/v1/business-checking-listings/nope')
@@ -199,7 +214,7 @@ describe('sub-resources, wildcard and deprecated aliases', () => {
     const rpc = setup({ data: sectionData })
     const res = await call(`/v1/business-checking-listings/found-business-checking/${route}`)
     expect(res.status).toBe(200)
-    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: [section] }])
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: [section], p_max_features: 0, p_feature_chars: 0, p_full: true }])
     const body = await res.json<{ data: unknown[]; meta: { listing: { listing_slug: string; application_url: string }; count: number } }>()
     const rid = res.headers.get('X-Request-Id')!
     expect(body.meta.listing.listing_slug).toBe('found-business-checking')

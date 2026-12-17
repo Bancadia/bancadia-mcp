@@ -4,6 +4,7 @@ import type { Env } from '../types'
 import { authenticate } from '../lib/auth'
 import { rateLimit } from '../lib/rate-limit'
 import { recordQueryEvent, newQueryMeta, type QueryMeta } from '../lib/analytics'
+import type { HandlerOpts } from '../handlers/v2'
 import { runTool, failureMessage, type RunToolResult } from '../lib/run-tool'
 import { TOOLS_V2 } from '../lib/tools-v2'
 import { parseQueryParams } from './params'
@@ -87,7 +88,8 @@ async function serve(
   toolName: string,
   schema: { properties?: Record<string, { type?: string } | undefined> },
   toArgs: (parsed: Record<string, unknown>) => Record<string, unknown>,
-  shape: (payload: Payload) => { data: unknown; extra?: Record<string, unknown> } | null
+  shape: (payload: Payload) => { data: unknown; extra?: Record<string, unknown> } | null,
+  opts?: HandlerOpts
 ) {
   const g = await gate(c)
   if (g instanceof Response) return g
@@ -104,7 +106,7 @@ async function serve(
     return problem(c, 400, parsed.error)
   }
   const args = toArgs(parsed.args)
-  const r = await runTool(toolName, args, meta, c.env, c.executionCtx)
+  const r = await runTool(toolName, args, meta, c.env, c.executionCtx, opts)
   if (r.status !== 'ok') return failure(c, r)
   const shaped = shape(r.results)
   if (!shaped)
@@ -140,6 +142,8 @@ const list = (c: Ctx) =>
   serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
 
 // `-` is the wildcard segment ("across all listings"), never a slug.
+// REST default: everything we hold (MCP's default is summary, tiers, rates). An explicit `sections` narrows it.
+const ALL_SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
 const single = (c: Ctx) =>
   c.req.param('listing_slug') === '-'
     ? problem(c, 404, NOT_FOUND)
@@ -147,8 +151,9 @@ const single = (c: Ctx) =>
         c,
         'get_listing',
         { properties: { sections: schemaOf('get_listing').properties.sections } },
-        (a) => ({ slugs: [c.req.param('listing_slug')], ...a }),
-        (p) => (p.listings.length ? { data: p.listings[0] } : null)
+        (a) => ({ slugs: [c.req.param('listing_slug')], sections: ALL_SECTIONS, ...a }),
+        (p) => (p.listings.length ? { data: p.listings[0] } : null),
+        { full: true }
       )
 
 rest.get(`${L}/-/facts`, (c) =>
@@ -171,7 +176,8 @@ for (const [route, section] of Object.entries(SECTIONS)) {
             return l
               ? { data: l[section] ?? [], extra: { listing: { listing_slug: l.slug, application_url: l.application_url } } }
               : null
-          }
+          },
+          { full: true }
         ))
 }
 
