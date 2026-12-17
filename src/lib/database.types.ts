@@ -2388,6 +2388,7 @@ export type Database = {
       get_listing_sections: {
         Args: {
           p_feature_chars?: number
+          p_full?: boolean
           p_max_features?: number
           p_query?: string
           p_sections?: string[]

@@ -175,9 +175,38 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
       expect((data.tiers as unknown[]).length).toBe(tiers.data!.length)
       expect(data.detail_has).toEqual(expect.arrayContaining([`tiers:${tiers.data!.length}`]))
 
+      // REST is the full view: a superset of the MCP get_listing rows (extra fields, uncapped features).
       const m = await mcpOk('get_listing', { slugs: [slug], sections: ['tiers', 'fees', 'features'] })
-      const strip = (o: Record<string, unknown>) => ({ ...o, application_url: undefined })
-      expect(strip(data)).toEqual(strip(m.data.listings[0]))
+      expect((data.tiers as unknown[]).length).toBe((m.data.listings[0].tiers as unknown[]).length)
+    })
+
+    it('no sections returns everything uncapped: all sections, every feature in full, segment arrays, no internals', async () => {
+      const slug = KNOWN_SLUGS.bluevine
+      const res = await rest(`/business-checking-listings/${slug}`)
+      expect(res.status).toBe(200)
+      const text = await res.text()
+      const { data } = JSON.parse(text) as { data: Record<string, any> }
+      for (const k of ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']) {
+        if (data.detail_has.some((d: string) => d.startsWith(`${k}:`))) expect(data[k], k).toBeDefined()
+      }
+      expect(data.summary).toBeDefined()
+      expect(Array.isArray(data.summary.target_industries)).toBe(true)
+      expect(Array.isArray(data.summary.target_business_profiles)).toBe(true)
+      expect(text).not.toContain('features_truncated')
+
+      const id = await lookupListingIdBySlug(slug)
+      const feats = await db.from('business_deposit_account_features').select('id').eq('listing_id', id)
+      expect(data.features.length).toBe(feats.data!.length)
+      expect(data.detail_has).toContain(`features:${feats.data!.length}`)
+
+      // Uncapped equals the 0-cap RPC output: no description was cut.
+      const { data: raw } = await db.rpc('get_listing_sections', { p_slugs: [slug], p_sections: ['features'], p_max_features: 0, p_feature_chars: 0, p_full: true })
+      const rawDescs = (raw as any).listings[0].features.map((f: any) => f.description)
+      expect(data.features.map((f: any) => f.description)).toEqual(rawDescs)
+
+      for (const forbidden of ['tracker_url', 'is_affiliate_tracked', 'tsv', 'listing_status', 'custom_fields', 'listing_sources']) {
+        expect(text, forbidden).not.toContain(forbidden)
+      }
     })
 
     it('unknown slug is a 404 problem+json', async () => {

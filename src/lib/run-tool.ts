@@ -3,7 +3,7 @@ import { TOOLS_V2, V2_TOOL_NAMES } from './tools-v2'
 import { normalizeArgs, validateStates } from './normalize-args'
 import { mapDbError } from './db-errors'
 import { tagResponse } from './tag-response'
-import { V2_HANDLERS } from '../handlers/v2'
+import { V2_HANDLERS, type HandlerOpts } from '../handlers/v2'
 import { validateArgs } from './validate-args'
 import { recordQueryEvent, type QueryMeta } from './analytics'
 
@@ -31,7 +31,8 @@ export async function runTool(
   args: Record<string, unknown>,
   meta: QueryMeta,
   env: Env,
-  ctx: Pick<ExecutionContext, 'waitUntil'>
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
+  opts?: HandlerOpts
 ): Promise<RunToolResult> {
   const reject = (message: string): RunToolResult => {
     ctx.waitUntil(recordQueryEvent(env, meta, args, { status: 'invalid_args', errorMessage: message }))
@@ -52,7 +53,7 @@ export async function runTool(
   if (badState) return reject(badState)
 
   try {
-    const { data, error } = await V2_HANDLERS[name]!(norm, env)
+    const { data, error } = await V2_HANDLERS[name]!(norm, env, opts)
     if (error) {
       const m = mapDbError(error)
       if (m.kind === 'invalid_args') return reject(m.message)

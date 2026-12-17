@@ -72,7 +72,7 @@ describe('v2 REST envelopes', () => {
   })
 
   it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])(
-    'sub-route /%s: data is that section array (same rows as MCP get_listing), meta.listing names the bank',
+    'sub-route /%s: data is that section array (MCP get_listing rows plus the full detail), meta.listing names the bank',
     async (route, section) => {
       // first seeded listing that has rows in this section (promotions are sparse in the seed; relay has none)
       const all = await mcpOk('get_listing', { slugs: Object.values(K).slice(0, 4), sections: [section] })
@@ -82,7 +82,21 @@ describe('v2 REST envelopes', () => {
       expect(r.status).toBe(200)
       expect(Array.isArray(r.body.data)).toBe(true)
       expect(r.body.data.length).toBeGreaterThan(0)
-      expect(r.body.data).toEqual(m.data.listings[0][section])
+      // REST is the full view: a superset of MCP (extra fields; features uncapped and untruncated).
+      const mcpRows = m.data.listings[0][section] as unknown[]
+      if (section === 'features') {
+        expect(r.body.data.length).toBeGreaterThanOrEqual(mcpRows.length)
+        for (const m of mcpRows as any[]) {
+          const hit = (r.body.data as any[]).find((x) =>
+            x.category === m.category && x.plan === m.plan && x.source_url === m.source_url &&
+            (x.description === m.description || (/(…|\.\.\.)$/.test(m.description) && x.description.startsWith(m.description.replace(/(…|\.\.\.)$/, '')))))
+          expect(hit, `REST row for MCP feature ${m.description}`).toBeDefined()
+        }
+      }
+      else {
+        expect(r.body.data.length).toBe(mcpRows.length)
+        mcpRows.forEach((row, i) => expect(r.body.data[i]).toMatchObject(row as object))
+      }
       expect(r.body.meta).toMatchObject({ count: r.body.data.length, request_id: r.requestId, listing: { listing_slug: slug } })
       expect(strip(r.body.meta.listing)).toEqual({ listing_slug: slug })
     }
