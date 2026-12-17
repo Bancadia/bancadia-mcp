@@ -750,4 +750,40 @@ describe('wire_international_outgoing tiers channel guard (standardization rule 
     expect((await put({ fee_type: WIRE, amount: 50 })).status).toBe(200) // fee_type unchanged: stored tiers untouched
     expect(m.rpc).toHaveBeenCalledTimes(2)
   })
+
+  describe('wire_domestic_outgoing (online_usd and branch only)', () => {
+    const DOM = 'wire_domestic_outgoing'
+
+    it('POST accepts online_usd and branch', async () => {
+      const m = setup({ rpc: done({ id: ROW }) })
+      for (const ch of ['online_usd', 'branch']) expect((await post({ fee_type: DOM, description: 'd', tiers: tiers(ch) })).status).toBe(201)
+      expect(m.rpc).toHaveBeenCalledTimes(2)
+    })
+
+    it.each(['online_fx', 'usd', 'online', 'swift'])('POST rejects %s with 422 naming online_usd, branch', async (bad) => {
+      const m = setup()
+      const res = await post({ fee_type: DOM, description: 'd', tiers: tiers('online_usd', bad) })
+      expect(res.status).toBe(422)
+      const text = JSON.stringify(await res.json())
+      expect(text).toContain(`tiers[1].channel \\"${bad}\\" is not allowed for ${DOM}`)
+      expect(text).toContain('use one of: online_usd, branch')
+      expect(m.rpc).not.toHaveBeenCalled()
+    })
+
+    it('PUT with only tiers is checked against the stored domestic fee_type', async () => {
+      const m = setup(stored(DOM, tiers('online_usd')))
+      expect((await put({ tiers: tiers('online_fx') })).status).toBe(422)
+      expect(m.rpc).not.toHaveBeenCalled()
+      expect((await put({ tiers: tiers('online_usd', 'branch') })).status).toBe(200)
+    })
+
+    it('PUT moving a row to wire_domestic_outgoing checks its stored tiers, and unrelated edits are not blocked', async () => {
+      setup(stored('other', tiers('online_fx')))
+      expect((await put({ fee_type: DOM })).status).toBe(422)
+      setup(stored(WIRE, tiers('online_fx')))
+      expect((await put({ fee_type: DOM })).status).toBe(422)
+      setup(stored(DOM, tiers('online_fx')))
+      expect((await put({ amount: 15 })).status).toBe(200)
+    })
+  })
 })
