@@ -14,6 +14,8 @@ import { mcpOk, rest, affiliateKeys, K } from './v2-helpers'
 
 
 const strip = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'application_url' ? undefined : v)))
+// REST drops source links (see REST_DROP in src/handlers/v2.ts); MCP keeps them, so compare REST against MCP minus them.
+const noSources = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'application_url' || k === 'source_url' ? undefined : v)))
 
 // Proves: the REST envelope for each v2 route (data as before, paging and extras in meta), parity with the MCP
 // tools, and that bad input is a 4xx problem+json carrying the DB's valid-values text (never a 500).
@@ -58,7 +60,8 @@ describe('v2 REST envelopes', () => {
     const m = await mcpOk('search_facts', { query: 'barcode', slugs: [K.found, K.mercury, 'zzz'] })
     const r = await rest(`/business-checking-listings/-/facts?query=barcode&slugs=${K.found},${K.mercury},zzz`)
     expect(r.status).toBe(200)
-    expect(strip(r.body.data)).toEqual(strip(m.data.hits))
+    expect(noSources(r.body.data)).toEqual(noSources(m.data.hits))
+    expect(JSON.stringify(r.body.data)).not.toContain('source_url')
     expect(r.body.meta).toMatchObject({ count: m.data.hits.length, request_id: r.requestId, scanned: m.data.scanned, banks_matched: m.data.banks_matched, unknown_slugs: ['zzz'] })
     expect(strip(r.body.meta.no_match)).toEqual(strip(m.data.no_match))
   })
@@ -67,7 +70,7 @@ describe('v2 REST envelopes', () => {
     const m = await mcpOk('fees_by_type', { fee_types: ['cash_deposit'], slugs: [K.found, K.citibank] })
     const r = await rest(`/business-checking-listings/-/fees?fee_types=cash_deposit&slugs=${K.found},${K.citibank}`)
     expect(r.status).toBe(200)
-    expect(strip(r.body.data)).toEqual(strip(m.data))
+    expect(noSources(r.body.data)).toEqual(noSources(m.data))
     expect(r.body.meta).toMatchObject({ count: 2, request_id: r.requestId })
   })
 

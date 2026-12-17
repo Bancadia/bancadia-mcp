@@ -627,7 +627,6 @@
                           "topic": "fees",
                           "plan": "all plans",
                           "snippet": "One free cash deposit each month; after that a $2.00 fee ...",
-                          "source_url": "https://found.com/help/can-i-deposit-cash",
                           "as_of": "2026-11-09"
                         }
                       ]
@@ -858,7 +857,7 @@
       "get": {
         "operationId": "getBusinessCheckingListing",
         "summary": "Get one business checking listing",
-        "description": "Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable, source_url and as_of; tiers carry source_url; features carry source_page and source. Internal data is never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable and as_of. Source links and internal data are never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -940,7 +939,6 @@
                       "currency": "USD",
                       "remote_deposit_capture": true,
                       "check_writing_available": false,
-                      "is_verified": true,
                       "effective_date": "2026-11-01",
                       "target_industries": [],
                       "target_business_profiles": [
@@ -952,8 +950,7 @@
                       {
                         "plan_name": "Standard",
                         "monthly_fee": 0,
-                        "is_default": true,
-                        "source_url": "https://found.com/pricing"
+                        "is_default": true
                       }
                     ],
                     "fees": [
@@ -965,22 +962,18 @@
                         "fee_unit": "per_transaction",
                         "description": "Cash deposit fee",
                         "waivable": false,
-                        "source_url": "https://found.com/pricing",
                         "as_of": "2026-11-09"
                       }
                     ],
                     "features": [
                       {
-                        "description": "Full, untruncated feature text ...",
-                        "source_page": "https://found.com/features",
-                        "source": "bank_website"
+                        "description": "Full, untruncated feature text ..."
                       }
                     ],
                     "rates": [
                       {
                         "apy": 0.0125,
                         "earned_in": "checking",
-                        "source_url": "https://found.com/pricing",
                         "as_of": "2026-11-09"
                       }
                     ]
@@ -1059,7 +1052,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingFees",
         "summary": "Get a listing's fees",
-        "description": "Returns only the fees section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the fees section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1188,7 +1181,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingFeatures",
         "summary": "Get a listing's features",
-        "description": "Returns only the features section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the features section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1317,7 +1310,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingPromotions",
         "summary": "Get a listing's promotions",
-        "description": "Returns only the promotions section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the promotions section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1446,7 +1439,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingPlans",
         "summary": "Get a listing's plans",
-        "description": "Returns only the plans section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the plans section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1575,7 +1568,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingRates",
         "summary": "Get a listing's rates",
-        "description": "Every interest rate on the listing. `is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say \"up to\" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row's plan, balances and requirements; it can still change. Returns only the rates section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as source_url and as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Every interest rate on the listing. `is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say \"up to\" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row's plan, balances and requirements; it can still change. Returns only the rates section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2186,7 +2179,7 @@
       "get": {
         "operationId": "getBusinessCheckingAccount",
         "summary": "Get one business checking listing (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable, source_url and as_of; tiers carry source_url; features carry source_page and source. Internal data is never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable and as_of. Source links and internal data are never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2268,7 +2261,6 @@
                       "currency": "USD",
                       "remote_deposit_capture": true,
                       "check_writing_available": false,
-                      "is_verified": true,
                       "effective_date": "2026-11-01",
                       "target_industries": [],
                       "target_business_profiles": [
@@ -2280,8 +2272,7 @@
                       {
                         "plan_name": "Standard",
                         "monthly_fee": 0,
-                        "is_default": true,
-                        "source_url": "https://found.com/pricing"
+                        "is_default": true
                       }
                     ],
                     "fees": [
@@ -2293,22 +2284,18 @@
                         "fee_unit": "per_transaction",
                         "description": "Cash deposit fee",
                         "waivable": false,
-                        "source_url": "https://found.com/pricing",
                         "as_of": "2026-11-09"
                       }
                     ],
                     "features": [
                       {
-                        "description": "Full, untruncated feature text ...",
-                        "source_page": "https://found.com/features",
-                        "source": "bank_website"
+                        "description": "Full, untruncated feature text ..."
                       }
                     ],
                     "rates": [
                       {
                         "apy": 0.0125,
                         "earned_in": "checking",
-                        "source_url": "https://found.com/pricing",
                         "as_of": "2026-11-09"
                       }
                     ]
@@ -2396,7 +2383,7 @@
     "schemas": {
       "Rate": {
         "type": "object",
-        "description": "One interest rate or yield. Empty keys are omitted. source_url and as_of appear only on a single listing (the rates section), not in list rows.",
+        "description": "One interest rate or yield. Empty keys are omitted. as_of appears only on a single listing (the rates section), not in list rows.",
         "required": [
           "apy",
           "earned_in"
@@ -2437,9 +2424,6 @@
           "plan_waiver_condition": {
             "type": "string",
             "description": "How that plan's fee is waived."
-          },
-          "source_url": {
-            "type": "string"
           },
           "as_of": {
             "type": "string",
@@ -2613,9 +2597,6 @@
                 "snippet": {
                   "type": "string"
                 },
-                "source_url": {
-                  "type": "string"
-                },
                 "as_of": {
                   "type": "string"
                 }
@@ -2723,9 +2704,6 @@
                 "limits": {
                   "type": "object",
                   "additionalProperties": true
-                },
-                "source_url": {
-                  "type": "string"
                 },
                 "as_of": {
                   "type": "string"

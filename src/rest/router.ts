@@ -157,9 +157,9 @@ const single = (c: Ctx) =>
       )
 
 rest.get(`${L}/-/facts`, (c) =>
-  serve(c, 'search_facts', schemaOf('search_facts'), same, (p) => ({ data: p.hits, extra: without(p, 'hits') })))
+  serve(c, 'search_facts', schemaOf('search_facts'), same, (p) => ({ data: p.hits, extra: without(p, 'hits') }), { full: true }))
 rest.get(`${L}/-/fees`, (c) =>
-  serve(c, 'fees_by_type', schemaOf('fees_by_type'), same, (p) => ({ data: p })))
+  serve(c, 'fees_by_type', schemaOf('fees_by_type'), same, (p) => ({ data: p }), { full: true }))
 // Sub-resources take no query params; data is that section's array, meta.listing carries the tagged link.
 const SECTIONS = { fees: 'fees', features: 'features', promotions: 'promotions', plans: 'tiers', rates: 'rates' } as const
 for (const [route, section] of Object.entries(SECTIONS)) {
