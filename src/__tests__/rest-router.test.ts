@@ -16,7 +16,7 @@ vi.mock('../lib/supabase', () => ({ createSupabaseClient: vi.fn() }))
 
 import app from '../index'
 import { createSupabaseClient } from '../lib/supabase'
-import { mockRedis, mockAnalyticsTables, TEST_DEVELOPER_ID } from './helpers'
+import { mockRedis, mockAnalyticsTables, withSession, TEST_DEVELOPER_ID } from './helpers'
 
 const listing = { listing_slug: 'found-business-checking', application_url: '/go/found/business-checking', institution_name: 'Found' }
 const listData = {
@@ -312,5 +312,55 @@ describe('misc', () => {
     const body = await (await call('/.well-known/mcp')).json<Record<string, unknown>>()
     expect(body.rest_api).toBe('https://api.bancadia.com/v1')
     expect(body.openapi).toBe('https://api.bancadia.com/v1/openapi.json')
+  })
+})
+
+describe('REST full responses drop source and noise keys', () => {
+  const noisy = {
+    listings: [{
+      slug: 'found-business-checking', application_url: '/go/found/business-checking', detail_has: ['fees:1'],
+      summary: { product_name: 'Found', is_verified: true, verification_source: 'manual', affiliate_disclosure: 'x', institution_logo_url: 'u', institution_support_email: 'e' },
+      tiers: [{ plan_name: 'Standard', source_url: 'https://a' }],
+      fees: [{ fee_type: 'atm', as_of: '2026-11-09', source_url: 'https://a', note: 'see the source' }],
+      features: [{ description: 'd', source_page: 'https://a', source: 'bank_website' }],
+    }],
+    returned_ids: [{ id: 'l1', slug: 'found-business-checking', rank: 1 }],
+  }
+  const BAD = /source_url"|source_page|"source"|is_verified|affiliate_disclosure|institution_logo_url|institution_support_email/
+
+  it('strips them from the single listing, keeps as_of and verification_source', async () => {
+    setup({ data: noisy })
+    const text = await (await call('/v1/business-checking-listings/found-business-checking')).text()
+    expect(text).not.toMatch(BAD)
+    expect(text).toContain('"as_of":"2026-11-09"')
+    expect(text).toContain('"verification_source":"manual"')
+    expect(text).toContain('see the source')
+  })
+
+  it('strips them from a sub-resource', async () => {
+    setup({ data: noisy })
+    const text = await (await call('/v1/business-checking-listings/found-business-checking/features')).text()
+    expect(text).not.toMatch(BAD)
+  })
+
+  it('strips them from /-/facts and /-/fees', async () => {
+    setup({ data: { hits: [{ slug: 's', application_url: '/go/s/p', facts: [{ topic: 'fees', snippet: 'x', source_url: 'https://a', as_of: '2026-11-09' }] }], returned_ids: [] } })
+    const facts = await (await call('/v1/business-checking-listings/-/facts?query=cash')).text()
+    expect(facts).not.toMatch(BAD)
+    expect(facts).toContain('"as_of":"2026-11-09"')
+    setup({ data: { results: [{ slug: 's', application_url: '/go/s/p', fees: [{ fee_type: 'atm', source_url: 'https://a', as_of: '2026-11-09' }] }], returned_ids: [] } })
+    const fees = await (await call('/v1/business-checking-listings/-/fees?fee_types=atm')).text()
+    expect(fees).not.toMatch(BAD)
+  })
+
+  it('MCP get_listing is unchanged', async () => {
+    setup({ data: noisy })
+    const res = await call('/', {
+      method: 'POST', headers: withSession({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_listing', arguments: { slugs: ['found-business-checking'] } } }),
+    })
+    const text = await res.text()
+    expect(text).toContain('source_url')
+    expect(text).toContain('is_verified')
   })
 })
