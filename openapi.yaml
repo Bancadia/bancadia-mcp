@@ -113,46 +113,21 @@ info:
 
     Per the MCP spec, `tools/call` results are wrapped in a
     `content: [{ type: "text", text: "<json-string>" }]` block rather than
-    returned as native JSON — `text` is a JSON-encoded string that the client
-    must `JSON.parse()` to obtain the actual array of results
-    (see `BusinessCheckingResult`).
+    returned as native JSON. `text` is a JSON-encoded string that the client
+    must `JSON.parse()` to obtain the tool's result object.
 
     ## Available tools
 
-    Two tool profiles exist, chosen per session at `initialize` (header
-    `X-Bancadia-Profile: v2` or `?profile=v2`; default is the server's
-    `MCP_PROFILE`, currently `v2`). The `v2` profile exposes four
-    token-efficient tools instead of the two below: `list_business_checking`
+    Four token-efficient tools, returned by `tools/list`: `list_business_checking`
     (slim, paged rows with `total_matches`/`next_offset`), `search_facts`
     (full-text search of fee/feature details), `fees_by_type` (compare specific
-    fees) and `get_listing` (1-4 listings, chosen sections). Their schemas are
-    returned by `tools/list`; results are JSON text like the legacy tools, and
-    every bank row carries a tracked `application_url`. A tool name outside the
-    session's profile returns `-32601 Unknown tool`.
+    fees) and `get_listing` (1-4 listings, chosen sections). Results are JSON
+    text and every bank row carries a tracked `application_url`. Any other tool
+    name returns `-32601 Unknown tool`. The earlier `query_business_checking`
+    and `get_business_checking_listing` tools are retired, and so is the
+    session profile switch: a client that still sends `X-Bancadia-Profile` or
+    `?profile=` at `initialize` gets these four tools.
 
-    The `legacy` profile routes two tools:
-
-    - **`query_business_checking`** — broad, filterable list query over active
-      business checking listings. Returns every matching listing at a
-      moderate level of detail (see `BusinessCheckingResult`) — deliberately
-      excludes the two potentially-unbounded one-to-many fee/feature tables to
-      keep a multi-listing response bounded in size.
-    - **`get_business_checking_listing`** — point lookup for one listing by
-      its `listing_slug` (as returned by `query_business_checking`), for
-      follow-up questions that need more depth than the list tool provides.
-      Returns the same fields as `BusinessCheckingResult` plus
-      `general_fees` and `general_features` (see `BusinessCheckingDetailResult`).
-      Fees/features scoped to one plan tier (e.g. a Standard/Plus/Premier
-      ladder) are nested under that tier in `plan_tiers[]` instead of in the
-      general arrays. Empty array (not an error) if the slug doesn't match an
-      active listing.
-
-    Several other tool names (`query_hysa`, `query_personal_savings`,
-    `query_personal_checking`, `query_personal_cd`, `query_business_savings`,
-    `query_business_cd`) existed historically and are retained in
-    `bancadia-mcp`'s source for a future cleanup pass, but are not reachable —
-    calling any of them returns the `-32601 Unknown tool` error, and none
-    appear in `tools/list` or `/.well-known/mcp`.
 
 servers:
   - url: https://mcp.bancadia.com
@@ -214,32 +189,14 @@ paths:
                 endpoint: https://mcp.bancadia.com
                 tools_list: https://mcp.bancadia.com/
                 tools:
-                  - name: query_business_checking
-                    description: >-
-                      Query the Bancadia registry for business checking
-                      account products using compound filter criteria.
-                      Returns active, verified listings from financial
-                      institutions.
-                      Each result's application_url is a tracked Bancadia
-                      link: give it to the user exactly as returned, including
-                      its query string.
-                  - name: get_business_checking_listing
-                    description: >-
-                      Get full detail on one specific business checking
-                      listing, including gotcha fees (business_deposit_fees,
-                      e.g. overdraft, NSF, dormancy) and feature narrative
-                      (business_deposit_account_features) not returned by
-                      query_business_checking's broad list results.
-                      Fees/features that apply to only one plan tier (e.g. a
-                      Standard/Plus/Premier ladder) are nested under that tier
-                      in plan_tiers[].fees / plan_tiers[].features;
-                      tier-agnostic ones are in the top-level general_fees /
-                      general_features. Use this as a follow-up after
-                      query_business_checking to dig deeper on one listing the
-                      caller already identified by its listing_slug.
-                      Each result's application_url is a tracked Bancadia
-                      link: give it to the user exactly as returned, including
-                      its query string.
+                  - name: list_business_checking
+                    description: Compare US business checking accounts.
+                  - name: search_facts
+                    description: Full-text search of fee and feature details.
+                  - name: fees_by_type
+                    description: Compare specific fees across listings.
+                  - name: get_listing
+                    description: Detail on 1-4 listings, chosen sections.
 
   /:
     post:
@@ -295,30 +252,31 @@ paths:
                   id: 1
                   method: tools/list
               toolsCall:
-                summary: tools/call — query_business_checking
+                summary: tools/call — list_business_checking
                 value:
                   jsonrpc: "2.0"
                   id: 1
                   method: tools/call
                   params:
-                    name: query_business_checking
+                    name: list_business_checking
                     arguments:
                       monthly_fee_max: 0
                       rtp_supported: true
-                      rtp_network: both
                       accounting_integration_available: true
                       entity_types_accepted: [llc, s_corp]
                       available_states: [CA, NY]
               toolsCallDetail:
-                summary: tools/call — get_business_checking_listing
+                summary: tools/call — get_listing
                 value:
                   jsonrpc: "2.0"
                   id: 1
                   method: tools/call
                   params:
-                    name: get_business_checking_listing
+                    name: get_listing
                     arguments:
-                      listing_slug: found-business-checking
+                      slugs: [found-business-checking]
+                      sections: [summary, rates, fees]
+
       responses:
         "200":
           description: >-
@@ -358,75 +316,27 @@ paths:
                         name: Bancadia MCP
                         version: "2.0.0"
                 toolsList:
-                  summary: tools/list response
+                  summary: tools/list response (abridged, the live descriptions and schemas are longer)
                   value:
                     jsonrpc: "2.0"
                     id: 1
                     result:
                       tools:
-                        - name: query_business_checking
-                          description: >-
-                            Query the Bancadia registry for business checking
-                            account products using compound filter criteria.
-                            Returns active, verified listings from financial
-                            institutions.
-                          inputSchema:
-                            type: object
-                            properties:
-                              monthly_fee_max: { type: number, description: "Maximum monthly fee" }
-                              minimum_opening_deposit_max: { type: number, description: "Maximum minimum opening deposit" }
-                              entity_types_accepted:
-                                type: array
-                                items: { type: string }
-                                description: "Returns listings accepting all specified entity types (e.g. llc, s_corp)"
-                              available_states:
-                                type: array
-                                items: { type: string }
-                                description: "Returns listings available in all specified states"
-                              insurance_type:
-                                type: string
-                                enum: [fdic, ncua, uninsured]
-                                description: "Deposit insurance type"
-                              cash_deposit_available: { type: boolean, description: "Whether cash deposits are supported" }
-                              sub_accounts_supported: { type: boolean, description: "Whether sub-accounts are supported" }
-                              free_transactions_min: { type: number, description: "Minimum free transactions per month" }
-                              rtp_supported: { type: boolean, description: "Whether real-time payments (any rail) are supported at all" }
-                              rtp_network:
-                                type: string
-                                enum: [fednow, rtp_network, both, none]
-                                description: "Which real-time payment rail is supported"
-                              accounting_integration_available: { type: boolean, description: "Whether the account connects to any accounting software (e.g. QuickBooks, Xero)" }
-                              tax_integration_available: { type: boolean, description: "Whether the account connects to any tax-prep or tax-filing software/service" }
-                              expense_integration_available: { type: boolean, description: "Whether the account connects to any expense/spend-management software" }
-                              interest_bearing: { type: boolean, description: "Whether the account earns interest" }
-                              apy_min: { type: number, description: "Only return accounts whose best available rate (apy_max) is at least this value, as a decimal (e.g. 0.02 = 2%). This is the best rate the account can pay, not what a typical customer gets — many accounts pay less by default. Check apy_default in the results for the standard rate." }
-                            additionalProperties: false
-                        - name: get_business_checking_listing
-                          description: >-
-                            Get full detail on one specific business checking
-                            listing, including gotcha fees
-                            (business_deposit_fees, e.g. overdraft, NSF,
-                            dormancy) and feature narrative
-                            (business_deposit_account_features) not returned
-                            by query_business_checking's broad list results.
-                            Use this as a follow-up after
-                            query_business_checking to dig deeper on one
-                            listing the caller already identified by its
-                            listing_slug.
-                          inputSchema:
-                            type: object
-                            properties:
-                              listing_slug:
-                                type: string
-                                description: >-
-                                  The listing's stable public identifier, as
-                                  returned in query_business_checking results
-                                  (e.g. 'found-business-checking'). Do not use
-                                  an internal database id.
-                            required: [listing_slug]
-                            additionalProperties: false
+                        - name: list_business_checking
+                          description: Compare US business checking accounts.
+                          inputSchema: { type: object, properties: { monthly_fee_max: { type: number } } }
+                        - name: search_facts
+                          description: Full-text search of fee and feature details.
+                          inputSchema: { type: object, properties: { query: { type: string } } }
+                        - name: fees_by_type
+                          description: Compare specific fees across listings.
+                          inputSchema: { type: object, properties: { fee_types: { type: array, items: { type: string } } } }
+                        - name: get_listing
+                          description: Detail on 1-4 listings, chosen sections.
+                          inputSchema: { type: object, properties: { slugs: { type: array, items: { type: string } } } }
+
                 toolsCall:
-                  summary: tools/call response (query_business_checking) — content[0].text is a JSON-encoded string
+                  summary: tools/call response (list_business_checking), content[0].text is a JSON-encoded string
                   value:
                     jsonrpc: "2.0"
                     id: 1
@@ -434,34 +344,8 @@ paths:
                       content:
                         - type: text
                           text: >-
-                            [{"listing_slug":"example-bank-business-checking-pro","institution_name":"Example
-                            Bank","institution":{"display_name":"Example
-                            Bank","website_url":"https://examplebank.com","logo_url":"https://examplebank.com/logo.png","institution_type":"regional_bank","support_email":"support@examplebank.com"},"product_name":"Business
-                            Checking Pro","monthly_fee":0,"monthly_fee_waiver_condition":null,"minimum_opening_deposit":0,"entity_types_accepted":["llc","s_corp"],"available_states":["ALL"],"insurance_type":"fdic","free_transactions_per_month":100,"cash_deposit_available":true,"cash_deposit_fee_per_100":2.5,"monthly_cash_deposit_limit":5000,"sub_accounts_supported":true,"rtp_supported":true,"rtp_network":"both","accounting_integration_available":true,"tax_integration_available":false,"expense_integration_available":true,"interest_bearing":true,"apy_max":1.25,"apy_default":1.25,"apy_tiers":null,"outgoing_domestic_wire_fee":15,"incoming_domestic_wire_fee":0,"outgoing_international_wire_fee":45,"incoming_international_wire_fee":15,"multicurrency_support":false,"free_domestic_wires_per_month":2,"per_transaction_fee_after_limit":0.5,"atm_fee_reimbursement":true,"atm_fee_reimbursement_limit":10,"atm_network":"Allpoint","overdraft_protection_available":true,"overdraft_line_of_credit_available":false,"daily_debit_limit":5000,"ach_debit_block_available":true,"positive_pay_available":true,"remote_deposit_capture":true,"bill_pay_available":true,"check_writing_available":true,"corporate_card_available":true,"virtual_cards_available":true,"physical_debit_card_available":true,"plan_tiers":[{"plan_name":"Standard","monthly_fee":0,"monthly_fee_waiver_condition":null,"apy":1.25,"apy_max_balance_eligible":null,"apy_condition":null,"is_default":true,"sort_order":0}],"promotions":[{"bonus_amount":300,"condition_description":"Deposit
-                            $2,500 within 30
-                            days","minimum_deposit":2500,"expiry_date":null,"promo_url":"https://example.com/promo"}],"application_url":"https://bancadia.com/go/example-bank/business-checking-pro?src=mcp&qr=3f2b8c1e-6d4a-4f7e-9a51-2c8e0b7d9f13","last_modified":"2026-01-01T00:00:00Z","is_verified":true}]
-                toolsCallDetail:
-                  summary: tools/call response (get_business_checking_listing) — adds general_fees, general_features, and per-tier plan_tiers[].fees/features
-                  value:
-                    jsonrpc: "2.0"
-                    id: 1
-                    result:
-                      content:
-                        - type: text
-                          text: >-
-                            [{"listing_slug":"example-bank-business-checking-pro","institution_name":"Example
-                            Bank","institution":{"display_name":"Example
-                            Bank","website_url":"https://examplebank.com","logo_url":"https://examplebank.com/logo.png","institution_type":"regional_bank","support_email":"support@examplebank.com"},"product_name":"Business
-                            Checking
-                            Pro","monthly_fee":0,"monthly_fee_waiver_condition":null,"minimum_opening_deposit":0,"entity_types_accepted":["llc","s_corp"],"available_states":["ALL"],"insurance_type":"fdic","free_transactions_per_month":100,"cash_deposit_available":true,"cash_deposit_fee_per_100":2.5,"monthly_cash_deposit_limit":5000,"sub_accounts_supported":true,"rtp_supported":true,"rtp_network":"both","accounting_integration_available":true,"tax_integration_available":false,"expense_integration_available":true,"interest_bearing":true,"apy_max":1.75,"apy_default":1.25,"apy_tiers":null,"outgoing_domestic_wire_fee":15,"incoming_domestic_wire_fee":0,"outgoing_international_wire_fee":45,"incoming_international_wire_fee":15,"multicurrency_support":false,"free_domestic_wires_per_month":2,"per_transaction_fee_after_limit":0.5,"atm_fee_reimbursement":true,"atm_fee_reimbursement_limit":10,"atm_network":"Allpoint","overdraft_protection_available":true,"overdraft_line_of_credit_available":false,"daily_debit_limit":5000,"ach_debit_block_available":true,"positive_pay_available":true,"remote_deposit_capture":true,"bill_pay_available":true,"check_writing_available":true,"corporate_card_available":true,"virtual_cards_available":true,"physical_debit_card_available":true,"plan_tiers":[{"plan_name":"Standard","monthly_fee":0,"monthly_fee_waiver_condition":null,"apy":1.25,"apy_max_balance_eligible":null,"apy_condition":null,"is_default":true,"sort_order":0,"features":[],"fees":[]},{"plan_name":"Plus","monthly_fee":15,"monthly_fee_waiver_condition":"Waived
-                            with $10,000 average daily
-                            balance","apy":1.75,"apy_max_balance_eligible":null,"apy_condition":null,"is_default":false,"sort_order":1,"features":[{"category":"account_management","description":"Maximum
-                            number of sub-accounts included with this
-                            plan.","value":10}],"fees":[]}],"promotions":[{"bonus_amount":300,"condition_description":"Deposit
-                            $2,500 within 30
-                            days","minimum_deposit":2500,"expiry_date":null,"promo_url":"https://example.com/promo"}],"application_url":"https://bancadia.com/go/example-bank/business-checking-pro?src=mcp&qr=3f2b8c1e-6d4a-4f7e-9a51-2c8e0b7d9f13","last_modified":"2026-01-01T00:00:00Z","is_verified":true,"general_fees":[{"fee_type":"overdraft","amount":35,"amount_description":null,"eligibility_criteria":null,"tiers":null,"waivable":false,"waiver_condition":null}],"general_features":[{"category":"cash_handling","description":"Free
-                            cash deposits up to $2,000/mo","value":2000},{"category":"fraud_protection","description":"Instant
-                            card freeze","value":null}]}]
+                            {"rows":[{"listing_slug":"example-bank-business-checking-pro","institution_name":"Example Bank","product_name":"Business Checking Pro","monthly_fee":0,"apy_max":0.0125,"application_url":"https://bancadia.com/go/example-bank/business-checking-pro?src=mcp&qr=3f2b8c1e-6d4a-4f7e-9a51-2c8e0b7d9f13"}],"total_matches":1,"returned":1,"limit":7,"next_offset":null}
+
             text/event-stream:
               schema:
                 type: string
@@ -787,111 +671,13 @@ components:
         name:
           type: string
           description: >-
-            Only the tools of the session's profile are routed; any other value
-            returns the `-32601 Unknown tool` error. `legacy` profile:
-            query_business_checking, get_business_checking_listing. `v2`
-            profile: list_business_checking, search_facts, fees_by_type,
-            get_listing (arguments per `tools/list`).
-          enum: [query_business_checking, get_business_checking_listing, list_business_checking, search_facts, fees_by_type, get_listing]
+            One of the four tools; any other value returns the `-32601
+            Unknown tool` error. Arguments per `tools/list`.
+          enum: [list_business_checking, search_facts, fees_by_type, get_listing]
         arguments:
-          description: >-
-            Shape depends on `name` — `BusinessCheckingQueryArguments` for
-            `query_business_checking`, `GetBusinessCheckingListingArguments`
-            for `get_business_checking_listing`. Not expressed as a
-            discriminated `oneOf` here since both branches key off the
-            sibling `name` field rather than a property on `arguments`
-            itself.
-          oneOf:
-            - $ref: "#/components/schemas/BusinessCheckingQueryArguments"
-            - $ref: "#/components/schemas/GetBusinessCheckingListingArguments"
+          type: object
+          description: Shape depends on `name`; see the `inputSchema` returned by `tools/list`.
 
-    BusinessCheckingQueryArguments:
-      type: object
-      additionalProperties: false
-      description: >-
-        All filters are optional and combine with AND semantics. Array
-        filters (`entity_types_accepted`, `available_states`) require every
-        requested value to be present on a listing (not "any of").
-      properties:
-        monthly_fee_max:
-          type: number
-          description: Maximum monthly fee.
-        minimum_opening_deposit_max:
-          type: number
-          description: Maximum minimum opening deposit.
-        entity_types_accepted:
-          type: array
-          items:
-            type: string
-          description: >-
-            Returns listings accepting all specified entity types. Valid
-            values (from `entity_type_enum`): llc, s_corp, c_corp, sole_prop,
-            partnership, nonprofit. Not enforced server-side — unrecognized
-            values simply never match.
-        available_states:
-          type: array
-          items:
-            type: string
-          description: >-
-            Returns listings available in all specified states. A listing
-            whose `available_states` includes the literal value `ALL` always
-            matches, regardless of which states are requested.
-        insurance_type:
-          type: string
-          enum: [fdic, ncua, uninsured]
-          description: Deposit insurance type.
-        cash_deposit_available:
-          type: boolean
-          description: Whether cash deposits are supported.
-        sub_accounts_supported:
-          type: boolean
-          description: Whether sub-accounts are supported.
-        free_transactions_min:
-          type: number
-          description: Minimum free transactions per month.
-        rtp_supported:
-          type: boolean
-          description: Whether real-time payments (any rail) are supported at all.
-        rtp_network:
-          type: string
-          enum: [fednow, rtp_network, both, none]
-          description: Which real-time payment rail is supported.
-        accounting_integration_available:
-          type: boolean
-          description: >-
-            Whether the account connects to any accounting software (e.g.
-            QuickBooks, Xero). Category-level only — the specific product(s)
-            are not filterable.
-        tax_integration_available:
-          type: boolean
-          description: Whether the account connects to any tax-prep or tax-filing software/service.
-        expense_integration_available:
-          type: boolean
-          description: Whether the account connects to any expense/spend-management software.
-        interest_bearing:
-          type: boolean
-          description: Whether the account earns interest.
-        apy_min:
-          type: number
-          description: >-
-            Only return accounts whose best available rate (apy_max) is at
-            least this value, as a decimal (e.g. 0.02 = 2%). This is the
-            best rate the account can pay, not what a typical customer gets —
-            many accounts pay less by default. Check apy_default in the
-            results for the standard rate.
-
-    GetBusinessCheckingListingArguments:
-      type: object
-      additionalProperties: false
-      required: [listing_slug]
-      properties:
-        listing_slug:
-          type: string
-          description: >-
-            The listing's stable public identifier, as returned in
-            `query_business_checking` results (e.g.
-            `found-business-checking`). Not the internal database `id` — that
-            is deliberately never exposed in tool responses.
 
     Tool:
       type: object
@@ -1001,21 +787,12 @@ components:
                   text:
                     type: string
                     description: >-
-                      JSON-encoded string. `JSON.parse(text)` yields an array
-                      — of `BusinessCheckingResult` for
-                      `query_business_checking`, or of
-                      `BusinessCheckingDetailResult` (one element, or zero if
-                      the slug didn't match) for
-                      `get_business_checking_listing`. Empty array if nothing
-                      matched, or if the underlying query errored — errors are
-                      not surfaced to the caller.
+                      JSON-encoded string. `JSON.parse(text)` yields the
+                      tool's result object (rows, hits, results or listings,
+                      see `tools/list` and the REST OpenAPI document for the
+                      shapes). Failed calls are JSON-RPC errors, not empty
+                      results.
                     contentMediaType: application/json
-                    contentSchema:
-                      type: array
-                      items:
-                        oneOf:
-                          - $ref: "#/components/schemas/BusinessCheckingResult"
-                          - $ref: "#/components/schemas/BusinessCheckingDetailResult"
 
     JsonRpcErrorResponse:
       type: object
@@ -1037,522 +814,3 @@ components:
                 -32601: unknown tool or unrecognized method (HTTP 404)
             message:
               type: string
-
-    ApyTierRate:
-      type: object
-      required: [interest_rate, apy]
-      properties:
-        interest_rate: { type: number, description: "Decimal, e.g. 0.0130 = 1.30%" }
-        apy: { type: number, description: "Decimal, e.g. 0.0130 = 1.30%" }
-
-    ApyTiers:
-      type:
-        - object
-        - "null"
-      description: >-
-        Canonical balance-tiered rate schema (bancadia-db migration 037).
-        Only populated when `interest_bearing` is true and the rate varies by
-        balance; null for flat-rate or non-interest accounts. The flat
-        `apy_max` field always holds the best available rate for indexing,
-        independent of this structure; `apy_default` holds the bottom tier's
-        rate (the rate with no minimum balance beyond account opening).
-      properties:
-        effective_date:
-          type: string
-          format: date
-        relationship_condition:
-          type:
-            - string
-            - "null"
-          description: Qualifying criteria for the relationship rate, or null if none exists.
-        tiers:
-          type: array
-          items:
-            type: object
-            required: [min_balance, max_balance, standard]
-            properties:
-              min_balance:
-                type: integer
-                description: Whole-dollar amount.
-              max_balance:
-                type:
-                  - integer
-                  - "null"
-                description: Whole-dollar amount; null = no upper bound on this tier.
-              standard:
-                $ref: "#/components/schemas/ApyTierRate"
-              relationship:
-                allOf:
-                  - $ref: "#/components/schemas/ApyTierRate"
-                description: Omitted per-tier when the product has no relationship rate.
-
-    PlanTier:
-      type: object
-      description: >-
-        One row per paid subscription plan (e.g. a Bluevine-style
-        Standard/Plus/Premier ladder) whose pricing/APY differs from the
-        listing's flat default. Empty array for products with a single,
-        unconditional pricing tier.
-      required: [plan_name, monthly_fee, is_default, sort_order]
-      properties:
-        plan_name:
-          type: string
-        monthly_fee:
-          type: number
-        monthly_fee_waiver_condition:
-          type:
-            - string
-            - "null"
-        apy:
-          type:
-            - number
-            - "null"
-          description: APY on this plan, or null if this plan does not earn interest.
-        apy_max_balance_eligible:
-          type:
-            - number
-            - "null"
-          description: Maximum balance eligible to earn interest on this plan; null = no cap.
-        apy_condition:
-          type:
-            - string
-            - "null"
-          description: Activity/eligibility requirement to earn this plan's stated APY.
-        is_default:
-          type: boolean
-          description: >-
-            Marks the plan whose values seed the listing's flat `monthly_fee`
-            / `apy_default` fields. At most one true per listing.
-        sort_order:
-          type: integer
-          description: Display order, cheapest to priciest (0 = cheapest).
-        features:
-          type: array
-          items:
-            $ref: "#/components/schemas/Feature"
-          description: >-
-            Feature rows scoped to this plan tier only (business_deposit_account_features
-            rows whose plan_tier_id matches this tier) — e.g. a sub-account
-            limit or discount rate that differs per tier. Tier-agnostic
-            features are returned separately in general_features. Only present
-            when this PlanTier is returned by get_business_checking_listing;
-            absent from query_business_checking's plan_tiers.
-        fees:
-          type: array
-          items:
-            $ref: "#/components/schemas/AdditionalFee"
-          description: >-
-            Fee rows scoped to this plan tier only (business_deposit_fees rows
-            whose plan_tier_id matches this tier). Tier-agnostic fees are
-            returned separately in general_fees. Only present when this
-            PlanTier is returned by get_business_checking_listing; absent from
-            query_business_checking's plan_tiers.
-
-    Promotion:
-      type: object
-      description: One-to-many welcome/bonus offers for this listing. Empty array if none.
-      required: [bonus_amount, condition_description]
-      properties:
-        bonus_amount:
-          type: integer
-        condition_description:
-          type: string
-        minimum_deposit:
-          type:
-            - integer
-            - "null"
-        expiry_date:
-          type:
-            - string
-            - "null"
-          format: date
-        promo_url:
-          type:
-            - string
-            - "null"
-          format: uri
-
-    Institution:
-      type:
-        - object
-        - "null"
-      description: >-
-        Null only if the row's institution join unexpectedly failed to
-        resolve; every published listing has an institution. `institution_name`
-        (a sibling field on the result, not on this object) is kept as a
-        top-level flat field for backward compatibility with existing
-        clients — this object holds the rest of the institution's public
-        profile.
-      properties:
-        display_name:
-          type:
-            - string
-            - "null"
-        website_url:
-          type:
-            - string
-            - "null"
-          format: uri
-        logo_url:
-          type:
-            - string
-            - "null"
-          format: uri
-        institution_type:
-          type: string
-          enum: [national_bank, regional_bank, community_bank, credit_union, neobank, fintech]
-        support_email:
-          type:
-            - string
-            - "null"
-          format: email
-
-    AdditionalFee:
-      type: object
-      description: >-
-        One row from `business_deposit_fees`, only for `fee_type` values that
-        have no dedicated flat column on `BusinessCheckingResult` (e.g.
-        `overdraft`, `non_sufficient_funds`, `dormancy` — not
-        `wire_domestic_outgoing` etc., which are covered by
-        `outgoing_domestic_wire_fee` and friends). This split avoids the same
-        fee ever being represented twice by two sources that could disagree.
-        Only returned by `get_business_checking_listing`, either directly in
-        `general_fees` (rows with no `plan_tier_id`) or nested in
-        `plan_tiers[].fees` (rows scoped to one plan tier).
-      required: [fee_type, waivable]
-      properties:
-        fee_type:
-          type: string
-          enum:
-            - monthly_maintenance
-            - overdraft
-            - non_sufficient_funds
-            - account_opening
-            - account_closing
-            - minimum_balance
-            - excess_transaction
-            - atm_foreign
-            - paper_statement
-            - dormancy
-            - returned_item
-            - stop_payment
-            - card_replacement
-            - foreign_transaction
-            - other
-        amount:
-          type:
-            - number
-            - "null"
-          description: Flat dollar amount, or null if the fee varies (see amount_description/tiers).
-        amount_description:
-          type:
-            - string
-            - "null"
-          description: Free-text description for fees that aren't a flat number.
-        eligibility_criteria:
-          type:
-            - string
-            - "null"
-        tiers:
-          description: Tiered fee structure, shape varies by fee_type. Null if the fee is flat.
-          type:
-            - object
-            - array
-            - "null"
-        waivable:
-          type: boolean
-        waiver_condition:
-          type:
-            - string
-            - "null"
-
-    Feature:
-      type: object
-      description: >-
-        One row from `business_deposit_account_features` — narrative/marketing
-        feature callouts, richer than the raw booleans on
-        `BusinessCheckingResult`. Sorted by `sort_order` ascending. Only
-        returned by `get_business_checking_listing`, either directly in
-        `general_features` (rows with no `plan_tier_id`) or nested in
-        `plan_tiers[].features` (rows scoped to one plan tier).
-      required: [category, description]
-      properties:
-        category:
-          type: string
-          enum:
-            - payment_rails
-            - cash_handling
-            - cards_and_atm
-            - online_banking
-            - fraud_protection
-            - account_management
-            - platform_integrations
-            - other
-        description:
-          type: string
-        value:
-          type:
-            - number
-            - "null"
-          description: Quantified value for this feature (e.g. a limit or count), if applicable.
-
-    BusinessCheckingResult:
-      type: object
-      description: >-
-        One item of the array encoded in `ToolsCallResponse.result.content[0].text`
-        for `query_business_checking`. `get_business_checking_listing` returns
-        the same shape plus two more fields — see `BusinessCheckingDetailResult`.
-      required:
-        - listing_slug
-        - institution_name
-        - product_name
-        - monthly_fee
-        - minimum_opening_deposit
-        - entity_types_accepted
-        - available_states
-        - insurance_type
-        - plan_tiers
-        - promotions
-        - application_url
-        - last_modified
-        - is_verified
-      properties:
-        listing_slug:
-          type: string
-          description: >-
-            Stable public identifier for this listing. Pass this to
-            get_business_checking_listing for full detail on this one
-            listing. Not the internal database id.
-        institution_name:
-          type:
-            - string
-            - "null"
-        institution:
-          $ref: "#/components/schemas/Institution"
-        product_name:
-          type: string
-        monthly_fee:
-          type: number
-        monthly_fee_waiver_condition:
-          type:
-            - string
-            - "null"
-        minimum_opening_deposit:
-          type: number
-        entity_types_accepted:
-          type: array
-          items:
-            type: string
-            enum: [llc, s_corp, c_corp, sole_prop, partnership, nonprofit]
-        available_states:
-          type: array
-          items:
-            type: string
-          description: '`["ALL"]` indicates nationwide availability.'
-        insurance_type:
-          type: string
-          enum: [fdic, ncua, uninsured]
-        free_transactions_per_month:
-          type:
-            - integer
-            - "null"
-        cash_deposit_available:
-          type:
-            - boolean
-            - "null"
-        cash_deposit_fee_per_100:
-          type:
-            - number
-            - "null"
-          description: Fee charged per $100 deposited in cash, above monthly_cash_deposit_limit (if any).
-        monthly_cash_deposit_limit:
-          type:
-            - number
-            - "null"
-          description: Amount of cash deposits per month before cash_deposit_fee_per_100 applies. Null = no limit.
-        sub_accounts_supported:
-          type:
-            - boolean
-            - "null"
-        rtp_supported:
-          type:
-            - boolean
-            - "null"
-        rtp_network:
-          type:
-            - string
-            - "null"
-          enum: [fednow, rtp_network, both, none, null]
-          description: Null whenever rtp_supported is false.
-        accounting_integration_available:
-          type:
-            - boolean
-            - "null"
-        tax_integration_available:
-          type:
-            - boolean
-            - "null"
-        expense_integration_available:
-          type:
-            - boolean
-            - "null"
-        interest_bearing:
-          type:
-            - boolean
-            - "null"
-        apy_max:
-          type:
-            - number
-            - "null"
-          description: >-
-            Best available APY for indexing/search — mirrors the highest APY
-            across `plan_tiers` or `apy_tiers` if the product has multiple,
-            not necessarily what a customer gets by default.
-        apy_default:
-          type:
-            - number
-            - "null"
-          description: >-
-            APY earned under this account's default configuration: no
-            paid-plan upgrade, no minimum balance beyond account opening.
-            Independent of `apy_max`. A value of 0 or null here is compatible
-            with `interest_bearing` being true — real interest exists on this
-            product, just not without qualifying for it.
-        apy_tiers:
-          $ref: "#/components/schemas/ApyTiers"
-        outgoing_domestic_wire_fee:
-          type:
-            - number
-            - "null"
-        incoming_domestic_wire_fee:
-          type:
-            - number
-            - "null"
-        outgoing_international_wire_fee:
-          type:
-            - number
-            - "null"
-        incoming_international_wire_fee:
-          type:
-            - number
-            - "null"
-        multicurrency_support:
-          type:
-            - boolean
-            - "null"
-        free_domestic_wires_per_month:
-          type:
-            - number
-            - "null"
-        per_transaction_fee_after_limit:
-          type:
-            - number
-            - "null"
-          description: Fee per transaction once free_transactions_per_month is exceeded.
-        atm_fee_reimbursement:
-          type:
-            - boolean
-            - "null"
-        atm_fee_reimbursement_limit:
-          type:
-            - number
-            - "null"
-          description: Cap on reimbursed ATM fees. Null = unlimited (when atm_fee_reimbursement is true) or not applicable.
-        atm_network:
-          type:
-            - string
-            - "null"
-        overdraft_protection_available:
-          type:
-            - boolean
-            - "null"
-        overdraft_line_of_credit_available:
-          type:
-            - boolean
-            - "null"
-        daily_debit_limit:
-          type:
-            - number
-            - "null"
-        ach_debit_block_available:
-          type:
-            - boolean
-            - "null"
-        positive_pay_available:
-          type:
-            - boolean
-            - "null"
-        remote_deposit_capture:
-          type:
-            - boolean
-            - "null"
-        bill_pay_available:
-          type:
-            - boolean
-            - "null"
-        check_writing_available:
-          type:
-            - boolean
-            - "null"
-        corporate_card_available:
-          type:
-            - boolean
-            - "null"
-        virtual_cards_available:
-          type:
-            - boolean
-            - "null"
-        physical_debit_card_available:
-          type:
-            - boolean
-            - "null"
-        plan_tiers:
-          type: array
-          items:
-            $ref: "#/components/schemas/PlanTier"
-        promotions:
-          type: array
-          items:
-            $ref: "#/components/schemas/Promotion"
-        application_url:
-          type: string
-          format: uri
-          description: >-
-            Absolute Bancadia redirect link (`https://bancadia.com/go/...`) carrying
-            attribution query params `src=mcp` and `qr=<request_id>`, where
-            `request_id` is a UUID generated once per `tools/call` and shared by
-            every listing in that response. Existing params on the stored URL are
-            never overwritten. Pass `application_url` through to the end user
-            unmodified, including its query string.
-          example: https://bancadia.com/go/example-bank/business-checking-pro?src=mcp&qr=3f2b8c1e-6d4a-4f7e-9a51-2c8e0b7d9f13
-        last_modified:
-          type: string
-          format: date-time
-        is_verified:
-          type: boolean
-
-    BusinessCheckingDetailResult:
-      description: >-
-        The single-element (or empty) array item returned by
-        get_business_checking_listing. Same shape as BusinessCheckingResult
-        plus general_fees and general_features — the two one-to-many tables
-        deliberately excluded from the broad query_business_checking list
-        response to keep multi-listing payloads bounded — holding only the
-        rows with no plan_tier_id. Rows scoped to one plan tier are nested
-        instead in this result's plan_tiers[].fees / plan_tiers[].features
-        (see the PlanTier schema).
-      allOf:
-        - $ref: "#/components/schemas/BusinessCheckingResult"
-        - type: object
-          required: [general_fees, general_features]
-          properties:
-            general_fees:
-              type: array
-              items:
-                $ref: "#/components/schemas/AdditionalFee"
-              description: Fees with no plan_tier_id — apply account-wide, not to one specific plan tier.
-            general_features:
-              type: array
-              items:
-                $ref: "#/components/schemas/Feature"
-              description: Features with no plan_tier_id — apply account-wide, not to one specific plan tier.

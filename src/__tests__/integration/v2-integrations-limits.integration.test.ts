@@ -165,7 +165,13 @@ describe('v2 min_limits', () => {
     expect(above).toContain(K.mercury)
     expect(above).not.toContain(K.bluevine)
     expect(above).not.toContain(K.relay)
-    expect((await list({ min_limits: { sub_accounts: 101 } })).total_matches).toBe(0)
+    // above every stored number only "unlimited" listings match (it satisfies any threshold)
+    const act = new Set((await activeListings()).map((l) => l.id))
+    const { data: feats } = await db.from('business_deposit_account_features').select('listing_id, limits').not('limits', 'is', null)
+    const vals = (feats ?? []).filter((f) => act.has(f.listing_id)).map((f) => ({ id: f.listing_id, v: (f.limits as Record<string, unknown>)?.sub_accounts }))
+    const max = Math.max(0, ...vals.map((x) => x.v).filter((v): v is number => typeof v === 'number'))
+    const unlimited = new Set(vals.filter((x) => x.v === 'unlimited').map((x) => x.id))
+    expect((await list({ min_limits: { sub_accounts: max + 1 } })).total_matches).toBe(unlimited.size)
   })
 
   it('keys are case-insensitive and all keys must match', async () => {
@@ -184,11 +190,11 @@ describe('v2 min_limits', () => {
     }
   })
 
-  it('pinned: Ramp RTP send cap is 350000 (all plans); one dollar above excludes it', async () => {
-    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350000 } })
+  it('pinned: Ramp RTP send cap is 1000000 (all plans); one dollar above excludes it', async () => {
+    const d = await list({ min_limits: { per_transaction_rtp_send_limit_usd: 1000000 } })
     const ramp = d.rows.find((r: any) => r.listing_slug === 'ramp-business-checking')
-    expect(ramp.matched_limits[0]).toMatchObject({ key: 'per_transaction_rtp_send_limit_usd', value: 350000, unit: 'usd', plan: 'all plans' })
-    expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: 350001 } }))).not.toContain('ramp-business-checking')
+    expect(ramp.matched_limits[0]).toMatchObject({ key: 'per_transaction_rtp_send_limit_usd', value: 1000000, unit: 'usd', plan: 'all plans' })
+    expect(slugs(await list({ min_limits: { per_transaction_rtp_send_limit_usd: 1000001 } }))).not.toContain('ramp-business-checking')
   })
 
   it.each([

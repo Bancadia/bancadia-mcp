@@ -1,6 +1,5 @@
-// Twin of bancadia-app src/lib/verifier-health.ts (same thresholds); keep the two in step.
-// The verifier runs Mon/Thu; its longest gap is 4 days.
-const MAX_AGE_MS = 4.5 * 86_400_000
+// The verifier runs daily (11:00 UTC); 1.5 days tolerates one late run but not a missed day.
+const MAX_AGE_MS = 1.5 * 86_400_000
 const STUCK_MS = 2 * 3_600_000
 
 export type VerifierRun = { id: string; status: string; started_at: string; error: string | null }

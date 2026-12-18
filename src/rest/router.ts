@@ -4,6 +4,7 @@ import type { Env } from '../types'
 import { authenticate } from '../lib/auth'
 import { rateLimit } from '../lib/rate-limit'
 import { recordQueryEvent, newQueryMeta, type QueryMeta } from '../lib/analytics'
+import type { HandlerOpts } from '../handlers/v2'
 import { runTool, failureMessage, type RunToolResult } from '../lib/run-tool'
 import { TOOLS_V2 } from '../lib/tools-v2'
 import { parseQueryParams } from './params'
@@ -87,7 +88,8 @@ async function serve(
   toolName: string,
   schema: { properties?: Record<string, { type?: string } | undefined> },
   toArgs: (parsed: Record<string, unknown>) => Record<string, unknown>,
-  shape: (payload: Payload) => { data: unknown; extra?: Record<string, unknown> } | null
+  shape: (payload: Payload) => { data: unknown; extra?: Record<string, unknown> } | null,
+  opts?: HandlerOpts
 ) {
   const g = await gate(c)
   if (g instanceof Response) return g
@@ -104,12 +106,23 @@ async function serve(
     return problem(c, 400, parsed.error)
   }
   const args = toArgs(parsed.args)
-  const r = await runTool(toolName, args, meta, c.env, c.executionCtx)
+  const r = await runTool(toolName, args, meta, c.env, c.executionCtx, opts)
   if (r.status !== 'ok') return failure(c, r)
   const shaped = shape(r.results)
-  if (!shaped) return problem(c, 404, 'No business checking listing with that listing_slug.')
+  if (!shaped)
+    return problem(
+      c,
+      404,
+      'No business checking listing with that listing_slug. List every slug with GET /v1/business-checking-listings (when more listings match than the page returns, meta.matches_overview has each slug and name).'
+    )
   const count = Array.isArray(shaped.data) ? shaped.data.length : 1
-  return c.json({ data: shaped.data, meta: { count, request_id: meta.requestId, filters: args, ...shaped.extra } })
+  // The DB clamps limit silently; meta.limit is the applied value, so say so when it differs from the request.
+  const applied = shaped.extra?.limit
+  const limit_capped =
+    typeof args.limit === 'number' && typeof applied === 'number' && applied < args.limit
+      ? { requested: args.limit, applied }
+      : undefined
+  return c.json({ data: shaped.data, meta: { count, request_id: meta.requestId, filters: args, ...shaped.extra, limit_capped } })
 }
 
 // Everything in the payload except the array that became `data`.
@@ -121,10 +134,16 @@ const same = (a: Record<string, unknown>) => a
 const NOT_FOUND = 'Unknown endpoint. See https://api.bancadia.com/v1/openapi.json.'
 const L = '/business-checking-listings'
 
+// balance_usd is the old name of expected_balance_usd: still parsed, passed to the DB as sent, not advertised.
+const listSchema = schemaOf('list_business_checking')
+const listParams = { properties: { ...listSchema.properties, balance_usd: listSchema.properties.expected_balance_usd } }
+
 const list = (c: Ctx) =>
-  serve(c, 'list_business_checking', schemaOf('list_business_checking'), same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
+  serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
 
 // `-` is the wildcard segment ("across all listings"), never a slug.
+// REST default: everything we hold (the MCP get_listing tool's default is summary, tiers, rates). An explicit `sections` narrows it.
+const ALL_SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
 const single = (c: Ctx) =>
   c.req.param('listing_slug') === '-'
     ? problem(c, 404, NOT_FOUND)
@@ -132,16 +151,17 @@ const single = (c: Ctx) =>
         c,
         'get_listing',
         { properties: { sections: schemaOf('get_listing').properties.sections } },
-        (a) => ({ slugs: [c.req.param('listing_slug')], ...a }),
-        (p) => (p.listings.length ? { data: p.listings[0] } : null)
+        (a) => ({ slugs: [c.req.param('listing_slug')], ...a, sections: (a.sections as string[] | undefined)?.length ? a.sections : ALL_SECTIONS }),
+        (p) => (p.listings.length ? { data: p.listings[0] } : null),
+        { full: true }
       )
 
 rest.get(`${L}/-/facts`, (c) =>
-  serve(c, 'search_facts', schemaOf('search_facts'), same, (p) => ({ data: p.hits, extra: without(p, 'hits') })))
+  serve(c, 'search_facts', schemaOf('search_facts'), same, (p) => ({ data: p.hits, extra: without(p, 'hits') }), { full: true }))
 rest.get(`${L}/-/fees`, (c) =>
-  serve(c, 'fees_by_type', schemaOf('fees_by_type'), same, (p) => ({ data: p })))
+  serve(c, 'fees_by_type', schemaOf('fees_by_type'), same, (p) => ({ data: p }), { full: true }))
 // Sub-resources take no query params; data is that section's array, meta.listing carries the tagged link.
-const SECTIONS = { fees: 'fees', features: 'features', promotions: 'promotions', plans: 'tiers' } as const
+const SECTIONS = { fees: 'fees', features: 'features', promotions: 'promotions', plans: 'tiers', rates: 'rates' } as const
 for (const [route, section] of Object.entries(SECTIONS)) {
   rest.get(`${L}/:listing_slug/${route}`, (c) =>
     c.req.param('listing_slug') === '-'
@@ -156,7 +176,8 @@ for (const [route, section] of Object.entries(SECTIONS)) {
             return l
               ? { data: l[section] ?? [], extra: { listing: { listing_slug: l.slug, application_url: l.application_url } } }
               : null
-          }
+          },
+          { full: true }
         ))
 }
 

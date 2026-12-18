@@ -1,7 +1,6 @@
 import { createSupabaseClient } from './supabase'
 import type { Env } from '../types'
 import type { Json } from './database.types'
-import { profileOfTool } from './tools-v2'
 
 export type QueryMeta = {
   toolName: string
@@ -68,7 +67,7 @@ export async function recordQueryEvent(
       ...(meta.chatConversationId ? { chat_conversation_id: meta.chatConversationId } : {}),
       query_filters: args as Json,
       status: outcome.status,
-      profile: profileOfTool(meta.toolName),
+      profile: 'v2', // query_events.profile column predates the retirement of the legacy tools
       ...(outcome.status === 'ok' ? outcome.v2 : {}),
       result_count: outcome.status === 'ok' ? outcome.matches.length : null,
       error_message: outcome.status === 'ok' ? null : outcome.errorMessage.slice(0, MAX_ERROR_MESSAGE_LENGTH),

@@ -16,16 +16,30 @@ import { mcpOk, activeListings, defaultOrderSlugs, rpc, affiliateKeys, db } from
 const slugsOf = (rows: Array<{ listing_slug: string }>) => rows.map((r) => r.listing_slug)
 const list = (args: Record<string, unknown> = {}) => mcpOk('list_business_checking', args).then((r) => r.data)
 
-// Proves: sort precedence (hard filters, then client sort, then affiliate-tracked first, then fee, then id) is
-// visible in the order of results, without ever naming affiliate status in a response.
+// Proves: sort precedence (hard filters, then client sort, then fee, institution name, product name, id) is
+// visible in the order of results. The affiliate flag does not influence it and is never named in a response.
 describe('v2 ordering', () => {
-  it('without a client sort, affiliate-tracked listings come first, then monthly_fee ascending, then id', async () => {
+  it('without a client sort, listings are ordered by monthly_fee, then institution name, then product name, then id', async () => {
     const expected = await defaultOrderSlugs()
     const d = await list({ limit: 20 })
     expect(slugsOf(d.rows)).toEqual(expected)
-    const affiliates = (await activeListings()).filter((l) => l.is_affiliate_tracked)
-    expect(affiliates.length).toBeGreaterThan(0) // premise of this test
-    expect(slugsOf(d.rows).slice(0, affiliates.length).sort()).toEqual(affiliates.map((a) => a.listing_slug).sort())
+  })
+
+  it('affiliate-tracked listings get no ordering preference', async () => {
+    const all = await activeListings()
+    expect(all.some((l) => l.is_affiliate_tracked)).toBe(true) // premise of this test
+    const d = await list({ limit: 20 })
+    // an independent re-sort that ignores the flag must reproduce the returned order exactly
+    const resorted = [...all].sort(
+      (a, b) => a.monthly_fee - b.monthly_fee || a.institution_name.toLowerCase().localeCompare(b.institution_name.toLowerCase()) || a.product_name.toLowerCase().localeCompare(b.product_name.toLowerCase()) || a.id.localeCompare(b.id)
+    )
+    expect(slugsOf(d.rows)).toEqual(resorted.slice(0, d.rows.length).map((l) => l.listing_slug))
+    const firstAffiliate = d.rows.findIndex((r: any) => all.find((l) => l.listing_slug === r.listing_slug)!.is_affiliate_tracked)
+    const firstOther = d.rows.findIndex((r: any) => !all.find((l) => l.listing_slug === r.listing_slug)!.is_affiliate_tracked)
+    // not all affiliates first: a non-affiliate listing appears before at least one affiliate-tracked one
+    const lastAffiliate = d.rows.map((r: any) => all.find((l) => l.listing_slug === r.listing_slug)!.is_affiliate_tracked).lastIndexOf(true)
+    expect(firstOther).toBeLessThan(lastAffiliate)
+    expect(firstAffiliate).toBeGreaterThanOrEqual(0)
   })
 
   it('applies the same order after a hard filter (filters exclude, they do not reorder)', async () => {
@@ -34,7 +48,7 @@ describe('v2 ordering', () => {
     expect(slugsOf(d.rows)).toEqual(expected)
   })
 
-  it('a client sort beats affiliate order: apy_max_desc puts the highest apy_max first, ahead of the default order', async () => {
+  it('a client sort beats the default order: apy_max_desc puts the highest apy_max first', async () => {
     const { data: details } = await db.from('business_checking_details').select('listing_id, apy_max')
     const ids = new Map((await activeListings()).map((l) => [l.id, l]))
     const withApy = (details ?? []).filter((x) => ids.has(x.listing_id) && x.apy_max !== null)
@@ -48,7 +62,7 @@ describe('v2 ordering', () => {
     expect(vals.slice(present.length).every((v: unknown) => v === undefined)).toBe(true)
   })
 
-  it('a client sort beats affiliate order: monthly_fee_desc lists the $15 listings before the affiliate-tracked $0 ones', async () => {
+  it('a client sort beats the default order: monthly_fee_desc lists the paid listings before the $0 ones', async () => {
     const d = await list({ sort: 'monthly_fee_desc', fields: ['monthly_fee'], limit: 20 })
     const fees = d.rows.map((r: any) => r.monthly_fee)
     expect(fees).toEqual([...fees].sort((a: number, b: number) => b - a))

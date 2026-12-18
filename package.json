@@ -16,8 +16,7 @@
     "db:sync-from-dev": "node scripts/db/sync-from-dev.mjs",
     "db:fresh": "npm run db:sync-from-dev && npm run db:reset",
     "db:stop": "npx --no-install supabase --workdir \"${BANCADIA_DB_PATH:-../bancadia-db}\" stop",
-    "measure:tokens": "node scripts/measure-tokens.mjs",
-    "capture:goldens": "vitest run --config vitest.golden.config.mts"
+    "measure:tokens": "node scripts/measure-tokens.mjs"
   },
   "repository": {
     "type": "git",

@@ -111,6 +111,12 @@ describe('v2 argument to RPC mapping', () => {
     expect(db.rpc.mock.calls[0]).toEqual(['fees_by_type', { p_fee_types: ['cash_deposit'], p_slugs: ['x'], p_plan: 'Grow' }])
   })
 
+  it.each([{ full: true }, { p_full: true }, { p_max_features: 0 }])('MCP get_listing cannot enable full mode via %j', async (extra) => {
+    const db = setupDb({ get_listing_sections: { data: listingPayload() } })
+    await callMcp('get_listing', { slugs: ['a'], ...extra })
+    for (const call of db.rpc.mock.calls) expect(call[1]).toEqual({ p_slugs: ['a'] })
+  })
+
   it('get_listing, with and without sections', async () => {
     const db = setupDb({ get_listing_sections: { data: listingPayload() } })
     await callMcp('get_listing', { slugs: ['A', 'B'], sections: ['FEES'] })
@@ -119,6 +125,22 @@ describe('v2 argument to RPC mapping', () => {
     const p = db.rpc.mock.calls[1]![1] as Json
     expect(p.p_slugs).toEqual(['a'])
     expect(p.p_sections ?? undefined).toBeUndefined()
+  })
+
+  it('expected_balance_usd and its old name balance_usd reach the DB as sent, on /mcp and REST; limits is a plain field and section', async () => {
+    const db = setupDb({ list_business_checking: { data: listPayload() }, get_listing_sections: { data: listingPayload() } })
+    await callMcp('list_business_checking', { apy_min: 0.02, expected_balance_usd: 5000, fields: ['limits'] })
+    await callMcp('list_business_checking', { balance_usd: 5000 })
+    const rest = await callRest('/business-checking-listings?balance_usd=5000&apy_min=0.02')
+    expect(rest.status).toBe(200)
+    await callRest('/business-checking-listings?expected_balance_usd=5000')
+    const p = (i: number) => db.rpc.mock.calls[i]![1] as Json
+    expect(p(0)).toMatchObject({ p_filters: { apy_min: 0.02, expected_balance_usd: 5000 }, p_fields: ['limits'] })
+    expect(p(1).p_filters).toEqual({ balance_usd: 5000 })
+    expect(p(2).p_filters).toEqual({ balance_usd: 5000, apy_min: 0.02 })
+    expect(p(3).p_filters).toEqual({ expected_balance_usd: 5000 })
+    await callMcp('get_listing', { slugs: ['a'], sections: ['limits'] })
+    expect(db.rpc.mock.calls[4]![1]).toEqual({ p_slugs: ['a'], p_sections: ['limits'] })
   })
 
   it('REST query strings map the same way (integers, arrays, min_limits key:number pairs)', async () => {
@@ -356,19 +378,6 @@ describe('v2 logging from returned_ids', () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
     await callRest('/business-checking-listings?limit=2&offset=2')
     expect(db.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ channel: 'rest', profile: 'v2', session_id: null, offset: 2, total_matches: 5 }))
-  })
-
-  it('a legacy-profile call is logged with profile legacy', async () => {
-    // legacy path still uses table queries; give it an empty result
-    const chain: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'order', 'lte', 'gte']) chain[m] = vi.fn().mockReturnValue(chain)
-    chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve)
-    const { mockAnalyticsTables } = await import('./helpers')
-    const { createSupabaseClient } = await import('../lib/supabase')
-    const t = mockAnalyticsTables(chain)
-    vi.mocked(createSupabaseClient).mockReturnValue({ from: t.from } as never)
-    await callMcp('query_business_checking', {}, { profile: 'legacy' })
-    expect(t.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ tool_name: 'query_business_checking', profile: 'legacy' }))
   })
 })
 

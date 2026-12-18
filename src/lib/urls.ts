@@ -33,21 +33,3 @@ export function tagApplicationUrl(url: string, tags: ApplicationUrlTags): string
   }
   return changed ? parsed.toString() : url
 }
-
-// Single post-handler layer (called from index.ts for every tools/call
-// result) that turns stored relative application_url paths into absolute
-// URLs on the public host and then appends the attribution tags. Doing both
-// here, rather than in each handler's mapper, means every tool — including
-// any newly wired one — is host-prefixed and tagged identically.
-export function applyApplicationUrlHost<T extends object>(results: T[], tags: ApplicationUrlTags = {}): T[] {
-  return results.map((row) => {
-    if ('application_url' in row) {
-      const value = (row as Record<string, unknown>).application_url
-      if (typeof value === 'string') {
-        const absolute = toAbsoluteApplicationUrl(value)
-        return { ...row, application_url: absolute ? tagApplicationUrl(absolute, tags) : absolute }
-      }
-    }
-    return row
-  })
-}

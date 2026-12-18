@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.17"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -121,12 +121,11 @@ export type Database = {
           ach_debit_block_available: boolean
           apy_default: number | null
           apy_max: number | null
-          apy_tiers: Json | null
           atm_fee_reimbursement: boolean
           atm_fee_reimbursement_limit: number | null
           atm_network: string | null
           bill_pay_available: boolean
-          cash_deposit_available: boolean
+          cash_deposit_available: boolean | null
           cash_deposit_fee_per_100: number | null
           check_writing_available: boolean
           corporate_card_available: boolean
@@ -149,7 +148,7 @@ export type Database = {
           positive_pay_available: boolean
           remote_deposit_capture: boolean
           rtp_network: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported: boolean
+          rtp_supported: boolean | null
           savings_buckets_supported: boolean
           sub_accounts_supported: boolean
           tax_integration_available: boolean
@@ -161,12 +160,11 @@ export type Database = {
           ach_debit_block_available?: boolean
           apy_default?: number | null
           apy_max?: number | null
-          apy_tiers?: Json | null
           atm_fee_reimbursement?: boolean
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
           bill_pay_available?: boolean
-          cash_deposit_available?: boolean
+          cash_deposit_available?: boolean | null
           cash_deposit_fee_per_100?: number | null
           check_writing_available?: boolean
           corporate_card_available?: boolean
@@ -189,7 +187,7 @@ export type Database = {
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported?: boolean
+          rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
           sub_accounts_supported?: boolean
           tax_integration_available?: boolean
@@ -200,12 +198,11 @@ export type Database = {
           ach_debit_block_available?: boolean
           apy_default?: number | null
           apy_max?: number | null
-          apy_tiers?: Json | null
           atm_fee_reimbursement?: boolean
           atm_fee_reimbursement_limit?: number | null
           atm_network?: string | null
           bill_pay_available?: boolean
-          cash_deposit_available?: boolean
+          cash_deposit_available?: boolean | null
           cash_deposit_fee_per_100?: number | null
           check_writing_available?: boolean
           corporate_card_available?: boolean
@@ -228,7 +225,7 @@ export type Database = {
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
-          rtp_supported?: boolean
+          rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
           sub_accounts_supported?: boolean
           tax_integration_available?: boolean
@@ -637,9 +634,6 @@ export type Database = {
       }
       business_deposit_plan_tiers: {
         Row: {
-          apy: number | null
-          apy_condition: string | null
-          apy_max_balance_eligible: number | null
           created_at: string
           id: string
           is_default: boolean
@@ -653,9 +647,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          apy?: number | null
-          apy_condition?: string | null
-          apy_max_balance_eligible?: number | null
           created_at?: string
           id?: string
           is_default?: boolean
@@ -668,9 +659,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          apy?: number | null
-          apy_condition?: string | null
-          apy_max_balance_eligible?: number | null
           created_at?: string
           id?: string
           is_default?: boolean
@@ -2387,6 +2375,7 @@ export type Database = {
         }
         Returns: Json
       }
+      business_rates_derive: { Args: { p_listing: string }; Returns: undefined }
       fees_by_type: {
         Args: {
           p_fee_types: string[]
@@ -2399,6 +2388,7 @@ export type Database = {
       get_listing_sections: {
         Args: {
           p_feature_chars?: number
+          p_full?: boolean
           p_max_features?: number
           p_query?: string
           p_sections?: string[]
@@ -2452,7 +2442,20 @@ export type Database = {
         Args: { p_j: Json; p_label: string }
         Returns: string[]
       }
+      mcp_limit_scopes: {
+        Args: { p_listing: string }
+        Returns: {
+          as_of: string
+          lim: Json
+          plan_tier_id: string
+          source_url: string
+        }[]
+      }
       mcp_plan_tiers_json: { Args: { p_listing: string }; Returns: Json }
+      mcp_rates_json: {
+        Args: { p_ids?: string[]; p_listing: string; p_with_source: boolean }
+        Returns: Json
+      }
       mcp_resolve_integrations: {
         Args: { p_names: string[] }
         Returns: string[]

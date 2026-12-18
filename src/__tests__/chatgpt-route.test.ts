@@ -109,18 +109,28 @@ describe('chatgpt MCP surface', () => {
 
   it('tools/call: defaults limit to 5, always requests card fields, returns structuredContent, logs channel=chatgpt without a session', async () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
-    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { monthly_fee_max: 0, fields: ['apy_tiers'] } })
+    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { monthly_fee_max: 0, fields: ['rates'] } })
     const call = db.rpc.mock.calls[0]!
     expect(call[1].p_limit).toBe(5)
-    expect(call[1].p_fields).toEqual(expect.arrayContaining(['monthly_fee', 'last_verified', 'product_name', 'apy_tiers']))
+    expect(call[1].p_fields).toEqual(expect.arrayContaining(['monthly_fee', 'last_verified', 'product_name', 'rates']))
     expect(body.result.structuredContent.rows).toHaveLength(2)
     expect(body.result.structuredContent.hint).toBeUndefined()
     expect(body.result.structuredContent.rows[0].monthly_fee_display).toBeUndefined() // fixture row has no fee: nothing invented
     expect(body.result.structuredContent.rows[0].application_url).toMatch(/^https:\/\/bancadia\.com\/go\/.*[?&]src=chatgpt&/)
     expect(body.result.content[0].text).toMatch(/Do not list or restate the cards or write any links/)
-    expect(call[1].p_fields).toEqual(expect.arrayContaining(['apy_default', 'deposit_insurance_extended', 'cash_deposit_available', 'outgoing_domestic_wire_fee'])) // card + model-context fields
+    expect(call[1].p_fields).toEqual(expect.arrayContaining(['apy_default', 'rates', 'deposit_insurance_extended', 'cash_deposit_available', 'outgoing_domestic_wire_fee'])) // card + model-context fields
     expect(db.eventInsert.mock.calls[0]![0]).toMatchObject({ channel: 'chatgpt', session_id: null, tool_name: 'list_business_checking' })
     expect(db.eventInsert.mock.calls[0]![0]).not.toHaveProperty('chat_conversation_id')
+  })
+
+  it('tools/call: limits is a valid field but never forced into cards; balance_usd alias passes through', async () => {
+    const db = setupDb({ list_business_checking: { data: listPayload() } })
+    await rpc('tools/call', { name: 'list_business_checking', arguments: { fields: ['limits'], balance_usd: 5000 } })
+    await rpc('tools/call', { name: 'list_business_checking', arguments: { expected_balance_usd: 5000 } })
+    expect(db.rpc.mock.calls[0]![1].p_fields).toContain('limits')
+    expect(db.rpc.mock.calls[0]![1].p_filters).toEqual({ balance_usd: 5000 })
+    expect(db.rpc.mock.calls[1]![1].p_fields).not.toContain('limits')
+    expect(db.rpc.mock.calls[1]![1].p_filters).toEqual({ expected_balance_usd: 5000 })
   })
 
   it('tools/call: limit is clamped to 8', async () => {
@@ -157,13 +167,13 @@ describe('chatgpt MCP surface', () => {
     expect(t.description).toMatch(/ONLY values in the returned data/)
   })
 
-  it('get_listing: defaults to all five sections, passes slugs through (compare up to 4), strips links, logs get_listing', async () => {
+  it('get_listing: defaults to all seven sections (limits included), passes slugs through (compare up to 4), strips links, logs get_listing', async () => {
     const db = setupDb({ get_listing_sections: { data: listingPayload() } })
     const { body } = await rpc('tools/call', { name: 'get_listing', arguments: { slugs: ['a-bank', 'b-bank'] } })
     const [fn, args] = db.rpc.mock.calls[0]!
     expect(fn).toBe('get_listing_sections')
     expect(args.p_slugs).toEqual(['a-bank', 'b-bank'])
-    expect(args.p_sections).toEqual(['summary', 'tiers', 'fees', 'features', 'promotions'])
+    expect(args.p_sections).toEqual(['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits'])
     expect(body.result.structuredContent.listings[0].fees).toBeTruthy()
     expect(JSON.stringify(body.result)).not.toMatch(/application_url|bancadia\.com\/go/)
     expect(db.eventInsert.mock.calls[0]![0]).toMatchObject({ channel: 'chatgpt', session_id: null, tool_name: 'get_listing' })
@@ -275,10 +285,10 @@ describe('chatgpt MCP surface', () => {
 
   it('search: *_display names are never requested as columns, so the model asking for them cannot fail the call', async () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
-    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { fields: ['monthly_fee_display', 'apy_display', 'apy_tiers'] } })
+    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { fields: ['monthly_fee_display', 'apy_display', 'rates'] } })
     expect(db.rpc).toHaveBeenCalledTimes(1)
     const sent = db.rpc.mock.calls[0]![1].p_fields
-    expect(sent).toContain('apy_tiers')
+    expect(sent).toContain('rates')
     expect(sent.filter((f: string) => f.endsWith('_display'))).toEqual([])
     expect(body.result.isError).toBeUndefined()
   })
@@ -286,11 +296,11 @@ describe('chatgpt MCP surface', () => {
   it('search: when v2 rejects unknown field names (filters or invented columns), they are dropped and the call retried once', async () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
     db.rpc.mockResolvedValueOnce({ data: null, error: { code: '22023', message: 'Unknown field: integrations, integrations_any. Valid fields: institution_name, product_name' } })
-    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { fields: ['integrations', 'integrations_any', 'apy_tiers'] } })
+    const { body } = await rpc('tools/call', { name: 'list_business_checking', arguments: { fields: ['integrations', 'integrations_any', 'rates'] } })
     expect(db.rpc).toHaveBeenCalledTimes(2)
     const [first, second] = db.rpc.mock.calls.map((c) => c[1].p_fields as string[])
-    expect(first).toEqual(expect.arrayContaining(['integrations', 'integrations_any', 'apy_tiers']))
-    expect(second).toContain('apy_tiers') // valid extras are kept
+    expect(first).toEqual(expect.arrayContaining(['integrations', 'integrations_any', 'rates']))
+    expect(second).toContain('rates') // valid extras are kept
     expect(second).not.toContain('integrations')
     expect(second).not.toContain('integrations_any')
     expect(body.result.isError).toBeUndefined()

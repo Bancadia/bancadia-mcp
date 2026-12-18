@@ -16,6 +16,7 @@ const numN = num.nullable().optional()
 const int = z.number().int()
 const intN = int.nullable().optional()
 const bool = z.boolean()
+const boolN = bool.nullable() // null = unknown
 const uuidN = z.uuid().nullable().optional()
 const json = z.json().nullable().optional()
 // Keys are checked by the database against limit_key_vocab (22023 -> 422). A write replaces the whole object.
@@ -99,9 +100,6 @@ const planTierShape = {
   sort_order: int.optional(),
   monthly_fee: num.optional(),
   monthly_fee_waiver_condition: sn,
-  apy: numN,
-  apy_max_balance_eligible: intN,
-  apy_condition: sn,
   source_url: sn,
   is_default: bool.optional(),
 } satisfies Shape<TablesInsert<'business_deposit_plan_tiers'>>
@@ -133,7 +131,7 @@ const sourceShape = {
   is_active: bool.optional(),
   found_on_url: sn,
   link_text: sn,
-  freshness_strategy: z.enum(['parent_link', 'in_place', 'manual_monthly']).nullable().optional(),
+  freshness_strategy: z.enum(['parent_link', 'in_place', 'manual_weekly']).nullable().optional(),
   browser_recipe: z.record(z.string(), z.json()).nullable().optional(),
   last_manual_check_at: z.iso.datetime({ offset: true }).nullable().optional(),
 } satisfies Shape<TablesInsert<'listing_sources'>>
@@ -209,14 +207,13 @@ const checkingShape = {
   outgoing_international_wire_fee: numN,
   incoming_domestic_wire_fee: num,
   incoming_international_wire_fee: numN,
-  cash_deposit_available: bool,
+  cash_deposit_available: boolN,
   cash_deposit_fee_per_100: numN,
   monthly_cash_deposit_limit: intN,
   interest_bearing: bool,
   apy_max: numN,
   apy_default: numN,
-  apy_tiers: json,
-  rtp_supported: bool,
+  rtp_supported: boolN,
   rtp_network: sn,
   accounting_integration_available: bool,
   tax_integration_available: bool,
@@ -249,18 +246,22 @@ export const detailsSchema = z.strictObject({
 // existing institution (institution_id) or a new one (institution). The DB allowlist is the second guard.
 export const createListingSchema = z.strictObject({
   institution_id: z.uuid().optional(),
+  // The institution's part of listing_slug (e.g. 'brex' of 'brex-business-account'); not stored on its own.
+  institution_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   institution: z.strictObject({
     name: s, institution_type: s, display_name: sn, website_url: sn, support_email: sn, logo_url: sn,
   } satisfies Shape<TablesInsert<'institutions'>>).optional(),
-  // application_url is built by the handler (/go/<listing_slug>), never sent by the client
+  // application_url is built by the handler (/go/<institution_slug>/<rest of listing_slug>), never sent by the client
   account: z.strictObject(accountShape).omit({ application_url: true }).partial()
     .required({ product_name: true, insurance_type: true, entity_types_accepted: true })
-    // tracker_url is write-only: the /go/<listing_slug> redirect target, never selected or returned (117)
+    // tracker_url is write-only: the /go/ redirect target, never selected or returned (117)
     .extend({ listing_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), tracker_url: z.url({ protocol: /^https$/ }) }),
   // apy_* default to 0 in the DB (118); create takes no null, PUT /details still can
   checking: z.strictObject(checkingShape).partial().extend({ apy_max: num.optional(), apy_default: num.optional() }).optional(),
 }).refine((b) => (b.institution_id === undefined) !== (b.institution === undefined), {
   message: 'pass exactly one of institution_id or institution',
+}).refine((b) => b.account.listing_slug.startsWith(`${b.institution_slug}-`), {
+  path: ['institution_slug'], message: 'listing_slug must be <institution_slug>-<product>',
 })
 export const INSTITUTION_COLUMNS = ['id', 'name', 'display_name', 'institution_type', 'website_url', 'support_email', 'logo_url']
 

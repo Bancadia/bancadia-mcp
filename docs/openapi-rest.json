@@ -37,7 +37,7 @@
       "get": {
         "operationId": "listBusinessCheckingListings",
         "summary": "List business checking listings",
-        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -268,6 +268,15 @@
             }
           },
           {
+            "name": "expected_balance_usd",
+            "in": "query",
+            "required": false,
+            "description": "The balance the customer expects to keep in this account, in USD (e.g. 50000). Rates that need a higher minimum balance are not counted and not returned.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "integrations_any",
             "in": "query",
             "required": false,
@@ -299,7 +308,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -336,7 +345,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc",
+            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc. When sort is omitted, results are ordered by monthly fee (lowest first), then institution name A-Z, then product name A-Z.",
             "schema": {
               "type": "string"
             }
@@ -345,7 +354,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, last_modified, last_verified, is_verified",
+            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
             "schema": {
               "type": "array",
               "items": {
@@ -420,6 +429,12 @@
                       "apy_max": 0.0125,
                       "apy_default": 0.0125,
                       "free_transactions_per_month": 0,
+                      "rates": [
+                        {
+                          "apy": 0.0125,
+                          "earned_in": "checking"
+                        }
+                      ],
                       "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000"
                     }
                   ],
@@ -612,7 +627,6 @@
                           "topic": "fees",
                           "plan": "all plans",
                           "snippet": "One free cash deposit each month; after that a $2.00 fee ...",
-                          "source_url": "https://found.com/help/can-i-deposit-cash",
                           "as_of": "2026-11-09"
                         }
                       ]
@@ -843,7 +857,7 @@
       "get": {
         "operationId": "getBusinessCheckingListing",
         "summary": "Get one business checking listing",
-        "description": "Detail on one listing by its listing_slug; choose sections (summary, tiers, fees, features, promotions). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable and as_of. Source links and internal data are never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -861,7 +875,7 @@
             "name": "sections",
             "in": "query",
             "required": false,
-            "description": "summary, tiers, fees, features, promotions. Default summary, tiers",
+            "description": "Narrow the response to these sections: summary, tiers, rates, fees, features, promotions, limits (comma-separated). Default (omitted): all seven.",
             "schema": {
               "type": "array",
               "items": {
@@ -912,13 +926,55 @@
                     "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000",
                     "detail_has": [
                       "tiers:1",
-                      "fees:17"
+                      "rates:1",
+                      "fees:1",
+                      "features:1"
                     ],
+                    "features_shown": 1,
+                    "summary": {
+                      "institution_name": "Indie Technologies, Inc. dba Found",
+                      "product_name": "Found Business Checking",
+                      "application_method": "online",
+                      "country": "US",
+                      "currency": "USD",
+                      "remote_deposit_capture": true,
+                      "check_writing_available": false,
+                      "effective_date": "2026-11-01",
+                      "target_industries": [],
+                      "target_business_profiles": [
+                        "freelancer",
+                        "sole_proprietor"
+                      ]
+                    },
                     "tiers": [
                       {
                         "plan_name": "Standard",
                         "monthly_fee": 0,
                         "is_default": true
+                      }
+                    ],
+                    "fees": [
+                      {
+                        "fee_type": "cash_deposit",
+                        "plan": "all plans",
+                        "amount": 2,
+                        "amount_status": "set",
+                        "fee_unit": "per_transaction",
+                        "description": "Cash deposit fee",
+                        "waivable": false,
+                        "as_of": "2026-11-09"
+                      }
+                    ],
+                    "features": [
+                      {
+                        "description": "Full, untruncated feature text ..."
+                      }
+                    ],
+                    "rates": [
+                      {
+                        "apy": 0.0125,
+                        "earned_in": "checking",
+                        "as_of": "2026-11-09"
                       }
                     ]
                   },
@@ -996,7 +1052,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingFees",
         "summary": "Get a listing's fees",
-        "description": "Returns only the fees section of one listing (the same rows as get_listing sections=fees). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the fees section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1125,7 +1181,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingFeatures",
         "summary": "Get a listing's features",
-        "description": "Returns only the features section of one listing (the same rows as get_listing sections=features). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the features section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1254,7 +1310,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingPromotions",
         "summary": "Get a listing's promotions",
-        "description": "Returns only the promotions section of one listing (the same rows as get_listing sections=promotions). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the promotions section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1383,7 +1439,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingPlans",
         "summary": "Get a listing's plans",
-        "description": "Returns only the plans section of one listing (the same rows as get_listing sections=tiers). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Returns only the plans section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1508,11 +1564,140 @@
         }
       }
     },
+    "/business-checking-listings/{listing_slug}/rates": {
+      "get": {
+        "operationId": "getBusinessCheckingListingRates",
+        "summary": "Get a listing's rates",
+        "description": "Every interest rate on the listing. `is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say \"up to\" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row's plan, balances and requirements; it can still change. Returns only the rates section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "tags": [
+          "Business checking"
+        ],
+        "parameters": [
+          {
+            "name": "listing_slug",
+            "in": "path",
+            "required": true,
+            "description": "The listing's stable public identifier, as returned by the list route. The literal - is not a slug (it is the all-listings wildcard).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing's rates.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Unique id for this request.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Limit": {
+                "description": "Requests allowed in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window resets.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionResponse"
+                },
+                "example": {
+                  "data": [],
+                  "meta": {
+                    "count": 0,
+                    "request_id": "00000000-0000-4000-8000-000000000000",
+                    "filters": {},
+                    "listing": {
+                      "listing_slug": "found-online-business-checking",
+                      "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad or unknown parameter. The detail lists the valid values.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "An Authorization header was sent but the token is invalid or revoked. Omit it to call anonymously.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No listing with that listing_slug.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or internal failure. Safe to retry.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/business-checking": {
       "get": {
         "operationId": "listBusinessCheckingAccounts",
         "summary": "List business checking listings (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1743,6 +1928,15 @@
             }
           },
           {
+            "name": "expected_balance_usd",
+            "in": "query",
+            "required": false,
+            "description": "The balance the customer expects to keep in this account, in USD (e.g. 50000). Rates that need a higher minimum balance are not counted and not returned.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "integrations_any",
             "in": "query",
             "required": false,
@@ -1774,7 +1968,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan: sub_accounts, monthly_free_{cash_deposit_usd|domestic_wire_count}, {daily|monthly}_{check_deposit|ach_send}_limit_usd etc; bad key lists all. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -1811,7 +2005,7 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc",
+            "description": "monthly_fee_asc, monthly_fee_desc, apy_max_desc, apy_default_desc, minimum_opening_deposit_asc, free_transactions_desc, product_name_asc. When sort is omitted, results are ordered by monthly fee (lowest first), then institution name A-Z, then product name A-Z.",
             "schema": {
               "type": "string"
             }
@@ -1820,7 +2014,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, last_modified, last_verified, is_verified",
+            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
             "schema": {
               "type": "array",
               "items": {
@@ -1895,6 +2089,12 @@
                       "apy_max": 0.0125,
                       "apy_default": 0.0125,
                       "free_transactions_per_month": 0,
+                      "rates": [
+                        {
+                          "apy": 0.0125,
+                          "earned_in": "checking"
+                        }
+                      ],
                       "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000"
                     }
                   ],
@@ -1979,7 +2179,7 @@
       "get": {
         "operationId": "getBusinessCheckingAccount",
         "summary": "Get one business checking listing (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Detail on one listing by its listing_slug; choose sections (summary, tiers, fees, features, promotions). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings/{listing_slug}. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Everything held for one listing, by its listing_slug. By default all seven sections are returned (summary, tiers, rates, fees, features, promotions, limits), uncapped: every feature in full (no count cap, no truncated descriptions, so features_truncated never appears). Pass sections to narrow the response. summary always carries target_industries and target_business_profiles (empty arrays when the listing is untagged) and every boolean the listing has on record: false means the bank says it is not offered, while an absent key means unknown. Null values are omitted. Fees also carry waivable and as_of. Source links and internal data are never returned: listing sources, tracker URLs and affiliate-tracking flags. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1997,7 +2197,7 @@
             "name": "sections",
             "in": "query",
             "required": false,
-            "description": "summary, tiers, fees, features, promotions. Default summary, tiers",
+            "description": "Narrow the response to these sections: summary, tiers, rates, fees, features, promotions, limits (comma-separated). Default (omitted): all seven.",
             "schema": {
               "type": "array",
               "items": {
@@ -2048,13 +2248,55 @@
                     "application_url": "https://bancadia.com/go/found/online-business-checking?src=rest&qr=00000000-0000-4000-8000-000000000000",
                     "detail_has": [
                       "tiers:1",
-                      "fees:17"
+                      "rates:1",
+                      "fees:1",
+                      "features:1"
                     ],
+                    "features_shown": 1,
+                    "summary": {
+                      "institution_name": "Indie Technologies, Inc. dba Found",
+                      "product_name": "Found Business Checking",
+                      "application_method": "online",
+                      "country": "US",
+                      "currency": "USD",
+                      "remote_deposit_capture": true,
+                      "check_writing_available": false,
+                      "effective_date": "2026-11-01",
+                      "target_industries": [],
+                      "target_business_profiles": [
+                        "freelancer",
+                        "sole_proprietor"
+                      ]
+                    },
                     "tiers": [
                       {
                         "plan_name": "Standard",
                         "monthly_fee": 0,
                         "is_default": true
+                      }
+                    ],
+                    "fees": [
+                      {
+                        "fee_type": "cash_deposit",
+                        "plan": "all plans",
+                        "amount": 2,
+                        "amount_status": "set",
+                        "fee_unit": "per_transaction",
+                        "description": "Cash deposit fee",
+                        "waivable": false,
+                        "as_of": "2026-11-09"
+                      }
+                    ],
+                    "features": [
+                      {
+                        "description": "Full, untruncated feature text ..."
+                      }
+                    ],
+                    "rates": [
+                      {
+                        "apy": 0.0125,
+                        "earned_in": "checking",
+                        "as_of": "2026-11-09"
                       }
                     ]
                   },
@@ -2139,6 +2381,56 @@
       }
     },
     "schemas": {
+      "Rate": {
+        "type": "object",
+        "description": "One interest rate or yield. Empty keys are omitted. as_of appears only on a single listing (the rates section), not in list rows.",
+        "required": [
+          "apy",
+          "earned_in"
+        ],
+        "properties": {
+          "apy": {
+            "type": "number",
+            "description": "Decimal (0.02 = 2%). For a fund, securities or a portfolio this is a yield, not an APY."
+          },
+          "earned_in": {
+            "type": "string",
+            "description": "Where it is earned: checking (the main balance), sub_account (inside checking), or a separate account opened alongside checking: savings, money_market_account, money_market_fund, cash_sweep, treasury_securities, certificate_of_deposit, investment_portfolio (value can fall)."
+          },
+          "plan": {
+            "type": "string",
+            "description": "Plan name. Absent = every plan."
+          },
+          "is_up_to": {
+            "type": "boolean",
+            "description": "`is_up_to: true` means `apy` is the most this rate pays, not what a customer is assured. They may earn less, and the bank does not publish what earns the full figure. Say \"up to\" when quoting it. It does not describe balance tiers: published tiers are separate rows. When the flag is absent, `apy` is the published rate for that row's plan, balances and requirements; it can still change."
+          },
+          "min_balance": {
+            "type": "number",
+            "description": "USD needed for this rate. Absent = no minimum."
+          },
+          "max_balance": {
+            "type": "number",
+            "description": "USD ceiling of this rate. Absent = no ceiling."
+          },
+          "requirements": {
+            "type": "string",
+            "description": "What else it takes to earn the rate. Free text: check it against what you know of the user before saying they qualify."
+          },
+          "plan_monthly_fee": {
+            "type": "number",
+            "description": "USD per month for this rate's plan. Absent = no plan or none on record."
+          },
+          "plan_waiver_condition": {
+            "type": "string",
+            "description": "How that plan's fee is waived."
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "BankRow": {
         "type": "object",
         "description": "A listing row. Slim: null, false, empty and missing values are omitted. Columns depend on the fields parameter; the default set is shown.",
@@ -2169,18 +2461,50 @@
           },
           "apy_max": {
             "type": "number",
-            "description": "Best rate the account can pay, as a decimal (0.02 = 2%)."
+            "description": "Highest rate in rates, wherever it is earned, as a decimal (0.02 = 2%). An is_up_to rate counts at its ceiling."
           },
           "apy_default": {
             "type": "number",
-            "description": "Standard rate, as a decimal."
+            "description": "Highest checking rate with no minimum balance, on the default plan or every plan, as a decimal. It may still have requirements."
           },
           "free_transactions_per_month": {
             "type": "integer"
           },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rate"
+            },
+            "description": "Rates that qualify, highest first: those below apy_min or needing more than expected_balance_usd are left out (rates_not_matched counts them). Absent = none on record, or none qualify (then rates_not_matched is set). earned_in checking or sub_account is on the account itself; any other value is a paired or linked product."
+          },
+          "rates_not_matched": {
+            "type": "integer",
+            "description": "Rates left out because they were below apy_min or needed more than expected_balance_usd. Absent = none."
+          },
+          "apy_max_earned_in": {
+            "type": "string",
+            "description": "earned_in of the rate that gives apy_max. Present with apy_max."
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "unlimited"
+                  ]
+                }
+              ]
+            },
+            "description": "Only with fields=limits: limit key to number or \"unlimited\", for the matched plan, else the default plan."
+          },
           "matched_plan": {
             "type": "object",
-            "description": "Present with monthly_fee_max, apy_min, an integrations filter or min_limits: the one plan that meets all of them (\"all plans\" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.",
+            "description": "Present with monthly_fee_max, apy_min, expected_balance_usd, an integrations filter or min_limits: the one plan that meets all of them (\"all plans\" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.",
             "required": [
               "plan",
               "monthly_fee"
@@ -2198,11 +2522,23 @@
               },
               "apy": {
                 "type": "number",
-                "description": "Present with apy_min: the best rate on this plan, paired savings or treasury included, as a decimal."
+                "description": "With apy_min or expected_balance_usd: the qualifying rate on this plan, on the account itself first, then the highest. A decimal; an is_up_to rate counts at its ceiling."
               },
-              "apy_condition": {
+              "earned_in": {
+                "type": "string"
+              },
+              "min_balance": {
+                "type": "number"
+              },
+              "max_balance": {
+                "type": "number"
+              },
+              "is_up_to": {
+                "type": "boolean"
+              },
+              "requirements": {
                 "type": "string",
-                "description": "With apy: what earning that rate requires (balance, subscription, activity), as stored for that rate; \"not on record\" when the data does not say. Absent when the rate is the listing's base rate (apy_default) and needs none."
+                "description": "Free text: check it against what you know of the user before saying they qualify."
               }
             }
           },
@@ -2259,9 +2595,6 @@
                   "type": "string"
                 },
                 "snippet": {
-                  "type": "string"
-                },
-                "source_url": {
                   "type": "string"
                 },
                 "as_of": {
@@ -2338,6 +2671,10 @@
               "type": "string"
             }
           },
+          "features_shown": {
+            "type": "integer",
+            "description": "Number of features returned; on this API it always equals features.length (nothing is capped)."
+          },
           "summary": {
             "type": "object",
             "additionalProperties": true
@@ -2347,6 +2684,31 @@
             "items": {
               "type": "object",
               "additionalProperties": true
+            }
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rate"
+            }
+          },
+          "limits": {
+            "type": "array",
+            "description": "One entry per plan scope; plan is \"all plans\" or a plan name.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan": {
+                  "type": "string"
+                },
+                "limits": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "as_of": {
+                  "type": "string"
+                }
+              }
             }
           },
           "fees": {
@@ -2420,6 +2782,18 @@
               "limit": {
                 "type": "integer",
                 "description": "Effective page size after clamping (1-20)."
+              },
+              "limit_capped": {
+                "type": "object",
+                "description": "Only when the requested limit exceeded the maximum and was reduced.",
+                "properties": {
+                  "requested": {
+                    "type": "integer"
+                  },
+                  "applied": {
+                    "type": "integer"
+                  }
+                }
               },
               "next_offset": {
                 "type": [

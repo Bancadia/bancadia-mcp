@@ -28,12 +28,18 @@ export type SurfaceOptions = {
   sessions: boolean
 }
 
+// A tool or method name a client asked for that this server does not have. Logged so we can see what hosts expect; read with `wrangler tail`.
+export function logUnknown(kind: 'tool' | 'method', name: unknown, channel: string): void {
+  console.warn(JSON.stringify({ event: 'mcp_unknown', kind, name: String(name).slice(0, 100), channel }))
+}
+
 const DATA_CALL_TEXT = (src: string) => `Answer using only fields in ${src}. Write no links and add no facts that are not in the data.`
 
 type Rpc = { jsonrpc: string; id?: unknown; method: string; params?: Record<string, unknown> }
 
 export function createSurface(opts: SurfaceOptions) {
   const surface = new Hono<{ Bindings: Env }>()
+  const toolNames = (opts.toolList as { name: string }[]).map((t) => t.name)
 
   surface.post('/mcp', async (c) => {
     if (!validateOrigin(c.req.raw, c.env)) return c.text('Forbidden', 403)
@@ -85,7 +91,10 @@ export function createSurface(opts: SurfaceOptions) {
       case 'tools/call': {
         const name = String(params.name)
         const data = DATA_TOOLS[name]
-        if (name !== V2_LIST && !data) return err(-32601, `Unknown tool: ${name}`, 404)
+        if (name !== V2_LIST && !data) {
+          logUnknown('tool', name, opts.channel)
+          return err(-32602, `Unknown tool: ${name.slice(0, 100)}. Available tools: ${toolNames.join(', ')}.`)
+        }
 
         // shortcut: ChatGPT calls arrive from shared OpenAI IPs, so a per-IP key is effectively one global bucket; revisit before launch.
         const rl = await rateLimit(c.env, `${opts.channel}:ip:${c.req.header('CF-Connecting-IP') ?? 'unknown'}`, 'developer')
@@ -143,7 +152,8 @@ export function createSurface(opts: SurfaceOptions) {
         return reply(structured, `${n} of ${String(structured.total_matches)} matching accounts shown as cards. Do not list or restate the cards or write any links. Add analysis of what separates the options, using only fields in ${source}.`)
       }
       default:
-        return err(-32601, `Method not found: ${method}`, 404)
+        logUnknown('method', method, opts.channel)
+        return err(-32601, `Method not found: ${String(method).slice(0, 100)}`)
     }
   })
 

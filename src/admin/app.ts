@@ -70,7 +70,7 @@ const LISTING_EXISTS = 'Listing already exists.'
 admin.post('/', async (c) => {
   const parsed = await body(c, createListingSchema)
   if ('res' in parsed) return parsed.res
-  const { institution_id, institution, account, checking } = parsed.data
+  const { institution_id, institution_slug, institution, account, checking } = parsed.data
 
   // Friendly fast path only: two concurrent creates can both pass it, so the UNIQUE constraint is the real guard (23505 below).
   const taken = await db(c).from('business_deposit_accounts').select('id').eq('listing_slug', account.listing_slug).maybeSingle()
@@ -79,7 +79,7 @@ admin.post('/', async (c) => {
 
   const { data, error } = await db(c).rpc('admin_create_listing', {
     p_institution_id: institution_id ?? null, p_institution: (institution ?? null) as Json,
-    p_account: { ...account, application_url: `/go/${account.listing_slug}` } as Json, p_details: (checking ?? {}) as Json,
+    p_account: { ...account, application_url: `/go/${institution_slug}/${account.listing_slug.slice(institution_slug.length + 1)}` } as Json, p_details: (checking ?? {}) as Json,
     p_actor_id: c.get('actor').id, p_actor_label: c.get('actor').label,
   })
   // slug is the only UNIQUE these inserts can hit: every other key is a brand-new id

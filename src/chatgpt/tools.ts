@@ -11,7 +11,7 @@ export const MAX_LIMIT = 8
 export const CARD_FIELDS = [
   'institution_name', 'institution_display_name', 'product_name', 'monthly_fee',
   'minimum_opening_deposit', 'insurance_type', 'deposit_insurance_extended', 'deposit_insurance_extended_limit',
-  'apy_max', 'apy_default', 'last_verified',
+  'apy_max', 'apy_default', 'rates', 'last_verified',
 ]
 // Not on the card: gives the model something to say that the card can't. Without these it can only
 // restate the card. Requested (not defaulted) so false = not offered and null = not published.
@@ -29,18 +29,19 @@ const NOAUTH = [{ type: 'noauth' }]
 const GROUND =
   'GROUNDING: use ONLY values in the returned data; never state a rate, fee, limit, feature, promotion or eligibility rule that is not in it, never fill gaps from general knowledge, never mention banks that were not returned. ' +
   'An absent field means the data does not show it (not offered or not published): say so. Do not imply ranking or preference.'
-const UNITS = 'Fee amounts and deposits are US dollars, never percentages; apy values are fractions (0.033 = 3.3%); a *_condition value qualifies the value next to it.'
+const UNITS = 'Fee amounts and deposits are US dollars, never percentages; apy values are fractions (0.033 = 3.3%); a *_condition value qualifies the value next to it. In rates, is_up_to = apy is a ceiling, the customer may earn less; quote as "up to". Absent = published rate. A rate earned_in money_market_fund, treasury_securities or investment_portfolio is a yield: never call it APY.'
 
 const v2 = (name: string) => TOOLS_V2.find((t) => t.name === name)!
 // Links are not shown on this surface (the answer is prose), so drop v2 text that talks about them.
 const noLinks = (t: string) => t.replace(/ with application_url/g, '').replace(/\s*Give application_url[^.]*\./g, '')
 
 const SEARCH_TEXT =
-  'Search US business checking accounts by the customer\'s needs. The user sees a horizontally scrolling card for each returned row (name, fee, opening deposit, APY, insurance, Learn More button); you receive the same rows (up to ' + MAX_LIMIT + '). Tapping Learn More on a card sends you a message asking about that account. ' +
+  'Search US business checking accounts by the customer\'s needs. The user sees a horizontally scrolling card for each returned row (name, fee, opening deposit, APY or yield, insurance, Learn More button); you receive the same rows (up to ' + MAX_LIMIT + '). Tapping Learn More on a card sends you a message asking about that account. ' +
   'RESPONSE STYLE: never list or restate the cards, and never write or repeat application_url or any link. ' +
   'Write 2-4 sentences of analysis the cards cannot give: what actually separates these options in the returned fields (e.g. which pay APY and what unlocks it, extended deposit insurance, cash-deposit limits or fees, transaction limits, integrations), naming a bank only where a difference matters (never call any result top, best or leading). ' +
   'If the user stated their circumstances (entity type, state, industry, cash use, balance, priorities), say which results fit best and why in terms of those circumstances, citing the fields. ' +
   'When the ask is about who an account is built for (content creator, ecommerce seller, restaurant, startup, side hustle...), pass the matching rank_industries / rank_profiles values: they rank and never exclude, and an explicit sort comes first, so omit sort for a fit ask. Then say which returned accounts are tagged for that segment (target_industries / target_business_profiles) and which are not. ' +
+  'Rates: earned_in checking or sub_account is on the account itself; any other value is a paired or linked product, say so. requirements is free text: check it against what you know of the user before saying they qualify. A rate with plan_monthly_fee: say the plan price with it. rates holds only rates that pass apy_min and expected_balance_usd (rates_not_matched = count left out). apy_max_earned_in = where apy_max is earned; matched_plan = the plan and its qualifying rate; matched_limits and limits_not_on_record come with min_limits (the latter = left out only because a limit is not stored, not a no). With apy_min or expected_balance_usd, accounts whose qualifying rate is on the account itself rank first. `fields` may include limits (the matched plan\'s limits). ' +
   GROUND + ' If nothing matches, say so and suggest loosening filters. ' +
   'Units: when you mention a fee, deposit or APY, quote the row\'s monthly_fee_display / minimum_opening_deposit_display / apy_display / insurance_display strings. ' + UNITS + ' ' +
   '`fields` takes database column names only: the *_display strings are always included, and filter parameters (integrations_any, integrations_all, ...) are never fields. ' +
@@ -95,14 +96,14 @@ type DataTool = {
 }
 type Json = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
-const SECTIONS = ['summary', 'tiers', 'fees', 'features', 'promotions']
+const SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
 
 // Active business checking listing_slugs, shown to the model so a bank the user names cold can be fetched
 // without a list call first. A plain list in a description, not a schema enum: an enum is enforced by
 // validateArgs, so a listing missing here would be unreachable. integration/chatgpt-listing-slugs fails when
 // this list and the database differ, so adding a listing means updating it here too.
 export const LISTING_SLUGS = [
-  'bluevine-business-checking', 'citibank-streamlined-checking', 'found-online-business-checking',
+  'american-express-business-checking', 'bluevine-business-checking', 'brex-business-account', 'capital-one-business-checking', 'citibank-streamlined-checking', 'found-online-business-checking',
   'grasshopper-small-business-checking', 'highbeam-business-checking', 'jpmorgan-chase-bank-business-complete-checking',
   'karat-business-checking', 'lili-business-checking', 'mercury-business-banking', 'novo-business-checking',
   'ramp-business-checking', 'relay-business-checking', 'rho-business-checking',
@@ -119,7 +120,7 @@ export const DATA_TOOLS: Record<string, DataTool> = {
     title: 'Business checking account details',
     busy: ['Getting account details', 'Got account details'],
     intro:
-      'Full details (fees, features, plan tiers, promotions) for 1-4 business checking accounts by listing_slug from list_business_checking rows. For "learn more" about one account (for example after the user taps Learn More on a card) pass its single slug; to compare accounts the user named, pass up to 4.',
+      'Full details (rates, fees, features, limits, plan tiers, promotions) for 1-4 business checking accounts by listing_slug from list_business_checking rows. For "learn more" about one account (for example after the user taps Learn More on a card) pass its single slug; to compare accounts the user named, pass up to 4.',
     style:
       'RESPONSE STYLE: explain why this account would or would not suit THIS user\'s situation (entity type, state, industry, cash use, balance and priorities they stated earlier in the chat), tying specific fees, features, promotions and tiers from the returned data to that situation; lead with the fit, then the key costs and conditions. When comparing, say which fits their situation better and why. Be concrete, not a brochure, and never write any link. If their situation is unknown, say what the account suits and where it is weak, then ask what matters to them.',
     key: 'listings',
@@ -127,7 +128,7 @@ export const DATA_TOOLS: Record<string, DataTool> = {
     empty: 'No active listing found for those listing_slugs. Use listing_slugs from list_business_checking.',
     patch: (s) => {
       const t = slugsDesc(s, () => `1-4 listing_slugs. Known: ${LISTING_SLUGS.join(', ')}. A bank not in this list is not in the registry: say so, do not search for it.`)
-      return { ...t, properties: { ...t.properties, sections: { ...t.properties.sections, description: 'summary, tiers, fees, features, promotions. Omit for all five' } } }
+      return { ...t, properties: { ...t.properties, sections: { ...t.properties.sections, description: 'summary, tiers, rates, fees, features, promotions, limits. Omit for all seven' } } }
     },
   },
   search_facts: {

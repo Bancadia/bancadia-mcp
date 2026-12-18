@@ -16,7 +16,7 @@ vi.mock('../lib/supabase', () => ({ createSupabaseClient: vi.fn() }))
 
 import app from '../index'
 import { createSupabaseClient } from '../lib/supabase'
-import { mockRedis, mockAnalyticsTables, TEST_DEVELOPER_ID } from './helpers'
+import { mockRedis, mockAnalyticsTables, withSession, TEST_DEVELOPER_ID } from './helpers'
 
 const listing = { listing_slug: 'found-business-checking', application_url: '/go/found/business-checking', institution_name: 'Found' }
 const listData = {
@@ -51,6 +51,15 @@ beforeEach(() => {
 })
 
 describe('GET /v1/business-checking-listings', () => {
+  it('notes in meta.limit_capped when the requested limit was reduced, and only then', async () => {
+    setup({ data: { ...listData, limit: 20 } })
+    const capped = await (await call('/v1/business-checking-listings?limit=50')).json<{ meta: Record<string, unknown> }>()
+    expect(capped.meta.limit_capped).toEqual({ requested: 50, applied: 20 })
+    setup({ data: { ...listData, limit: 20 } })
+    const ok = await (await call('/v1/business-checking-listings?limit=20')).json<{ meta: Record<string, unknown> }>()
+    expect(ok.meta).not.toHaveProperty('limit_capped')
+  })
+
   it('returns the envelope, headers and tagged application_url (anonymous)', async () => {
     setup({ data: listData })
     const res = await call('/v1/business-checking-listings?monthly_fee_max=0', { headers: { 'CF-Connecting-IP': '1.2.3.4' } })
@@ -84,6 +93,15 @@ describe('GET /v1/business-checking-listings', () => {
         status: 'ok',
       })
     )
+  })
+
+  // Ranking and filtering (affiliate-first included) live in the DB function; the Worker must not reorder or drop filters.
+  it('keeps the DB order and forwards filters to the DB function', async () => {
+    const slugs = ['aff', 'plain']
+    const rpc = setup({ data: { ...listData, rows: slugs.map((s) => ({ listing_slug: s, application_url: `/go/${s}/checking` })), total_matches: 2, returned: 2 } })
+    const res = await call('/v1/business-checking-listings?monthly_fee_max=5')
+    expect((await res.json<{ data: { listing_slug: string }[] }>()).data.map((r) => r.listing_slug)).toEqual(slugs)
+    expect(rpc.mock.calls[0]![1]).toMatchObject({ p_filters: { monthly_fee_max: 5 } })
   })
 
   it('credits a valid token and rate limits by token', async () => {
@@ -159,11 +177,42 @@ describe('GET /v1/business-checking-listings/:slug', () => {
     )
   })
 
+  const FULL = { p_max_features: 0, p_feature_chars: 0, p_full: true }
+  const ALL = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions', 'limits']
+  it.each(['business-checking-listings', 'business-checking'])('/%s/:slug with no sections asks the DB for all seven, uncapped', async (base) => {
+    const rpc = setup({ data: detailData })
+    const res = await call(`/v1/${base}/found-business-checking`)
+    expect(res.status).toBe(200)
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ALL, ...FULL }])
+  })
+
+  it('an empty ?sections= means the default (all seven)', async () => {
+    const rpc = setup({ data: detailData })
+    await call('/v1/business-checking-listings/found-business-checking?sections=')
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ALL, ...FULL }])
+  })
+
+  it('a client cannot enable full mode: ?full=true is a 400 before the DB', async () => {
+    const rpc = setup({ data: detailData })
+    const res = await call('/v1/business-checking-listings/x?full=true')
+    expect(res.status).toBe(400)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('?sections=fees narrows the sections but stays full', async () => {
+    const rpc = setup({ data: detailData })
+    await call('/v1/business-checking-listings/found-business-checking?sections=fees')
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: ['fees'], ...FULL }])
+  })
+
   it('404 problem+json for an unknown slug', async () => {
     setup({ data: { listings: [], not_found: ['nope'], returned_ids: [] } })
     const res = await call('/v1/business-checking-listings/nope')
     expect(res.status).toBe(404)
     expect(res.headers.get('Content-Type')).toContain('application/problem+json')
+    const problem = await res.json<{ detail: string }>()
+    expect(problem.detail).toContain('GET /v1/business-checking-listings')
+    expect(problem.detail).toContain('matches_overview')
     expect(tables.eventInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'ok', result_count: 0 }))
   })
 })
@@ -174,11 +223,11 @@ describe('sub-resources, wildcard and deprecated aliases', () => {
     returned_ids: [{ id: 'l1', slug: 'found-business-checking', rank: 1 }],
   }
 
-  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers']])('/%s calls get_listing with sections [%s]', async (route, section) => {
+  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])('/%s calls get_listing with sections [%s]', async (route, section) => {
     const rpc = setup({ data: sectionData })
     const res = await call(`/v1/business-checking-listings/found-business-checking/${route}`)
     expect(res.status).toBe(200)
-    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: [section] }])
+    expect(rpc.mock.calls[0]).toEqual(['get_listing_sections', { p_slugs: ['found-business-checking'], p_sections: [section], p_max_features: 0, p_feature_chars: 0, p_full: true }])
     const body = await res.json<{ data: unknown[]; meta: { listing: { listing_slug: string; application_url: string }; count: number } }>()
     const rid = res.headers.get('X-Request-Id')!
     expect(body.meta.listing.listing_slug).toBe('found-business-checking')
@@ -263,5 +312,55 @@ describe('misc', () => {
     const body = await (await call('/.well-known/mcp')).json<Record<string, unknown>>()
     expect(body.rest_api).toBe('https://api.bancadia.com/v1')
     expect(body.openapi).toBe('https://api.bancadia.com/v1/openapi.json')
+  })
+})
+
+describe('REST full responses drop source and noise keys', () => {
+  const noisy = {
+    listings: [{
+      slug: 'found-business-checking', application_url: '/go/found/business-checking', detail_has: ['fees:1'],
+      summary: { product_name: 'Found', is_verified: true, verification_source: 'manual', affiliate_disclosure: 'x', institution_logo_url: 'u', institution_support_email: 'e' },
+      tiers: [{ plan_name: 'Standard', source_url: 'https://a' }],
+      fees: [{ fee_type: 'atm', as_of: '2026-11-09', source_url: 'https://a', note: 'see the source' }],
+      features: [{ description: 'd', source_page: 'https://a', source: 'bank_website' }],
+    }],
+    returned_ids: [{ id: 'l1', slug: 'found-business-checking', rank: 1 }],
+  }
+  const BAD = /source_url"|source_page|"source"|is_verified|affiliate_disclosure|institution_logo_url|institution_support_email/
+
+  it('strips them from the single listing, keeps as_of and verification_source', async () => {
+    setup({ data: noisy })
+    const text = await (await call('/v1/business-checking-listings/found-business-checking')).text()
+    expect(text).not.toMatch(BAD)
+    expect(text).toContain('"as_of":"2026-11-09"')
+    expect(text).toContain('"verification_source":"manual"')
+    expect(text).toContain('see the source')
+  })
+
+  it('strips them from a sub-resource', async () => {
+    setup({ data: noisy })
+    const text = await (await call('/v1/business-checking-listings/found-business-checking/features')).text()
+    expect(text).not.toMatch(BAD)
+  })
+
+  it('strips them from /-/facts and /-/fees', async () => {
+    setup({ data: { hits: [{ slug: 's', application_url: '/go/s/p', facts: [{ topic: 'fees', snippet: 'x', source_url: 'https://a', as_of: '2026-11-09' }] }], returned_ids: [] } })
+    const facts = await (await call('/v1/business-checking-listings/-/facts?query=cash')).text()
+    expect(facts).not.toMatch(BAD)
+    expect(facts).toContain('"as_of":"2026-11-09"')
+    setup({ data: { results: [{ slug: 's', application_url: '/go/s/p', fees: [{ fee_type: 'atm', source_url: 'https://a', as_of: '2026-11-09' }] }], returned_ids: [] } })
+    const fees = await (await call('/v1/business-checking-listings/-/fees?fee_types=atm')).text()
+    expect(fees).not.toMatch(BAD)
+  })
+
+  it('MCP get_listing is unchanged', async () => {
+    setup({ data: noisy })
+    const res = await call('/', {
+      method: 'POST', headers: withSession({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_listing', arguments: { slugs: ['found-business-checking'] } } }),
+    })
+    const text = await res.text()
+    expect(text).toContain('source_url')
+    expect(text).toContain('is_verified')
   })
 })

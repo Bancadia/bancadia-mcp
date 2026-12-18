@@ -16,14 +16,13 @@ export type McpResult =
   | { ok: true; data: Json; text: string; status: number }
   | { ok: false; code: number; message: string; status: number }
 
-// One MCP tools/call through the real app. `profile` is stored on the (mocked) session record,
-// exactly where the Worker is specified to read it (spec section 1).
+// One MCP tools/call through the real app.
 export async function mcp(
   name: string,
   args: Record<string, unknown> = {},
-  opts: { sessionId?: string; profile?: 'legacy' | 'v2'; envOverride?: Record<string, string> } = {}
+  opts: { sessionId?: string; envOverride?: Record<string, string> } = {}
 ): Promise<McpResult> {
-  mockRedis({ tokenValid: true, tokenDeveloperId: null, sessionProfile: opts.profile ?? 'v2' })
+  mockRedis({ tokenValid: true, tokenDeveloperId: null })
   const ctx = createExecutionContext()
   const res = await app.fetch(
     new Request('http://localhost/', {
@@ -79,14 +78,26 @@ export async function rpc(fn: string, args: Record<string, unknown>) {
   return data as Json
 }
 
+type Listing = {
+  id: string
+  listing_slug: string
+  monthly_fee: number
+  minimum_opening_deposit: number | null
+  is_affiliate_tracked: boolean
+  product_name: string
+  institution_name: string
+}
+
 export async function activeListings() {
   const { data, error } = await db
     .from('business_deposit_accounts')
-    .select('id, listing_slug, monthly_fee, minimum_opening_deposit, is_affiliate_tracked')
+    .select('id, listing_slug, monthly_fee, minimum_opening_deposit, is_affiliate_tracked, product_name, institutions(name)')
     .eq('listing_status', 'active')
     .eq('product_type', 'checking')
   if (error) throw new Error(error.message)
-  return data as Array<{ id: string; listing_slug: string; monthly_fee: number; minimum_opening_deposit: number | null; is_affiliate_tracked: boolean }>
+  return (data as unknown as Array<Omit<Listing, 'institution_name'> & { institutions: { name: string } }>).map(
+    ({ institutions, ...l }) => ({ ...l, institution_name: institutions.name })
+  )
 }
 
 // shortcut: tests of plan-aware matching (bancadia-db migration 121) skip on a database without it, because CI runs
@@ -98,17 +109,16 @@ export function planAware() {
   return planAwareProbe
 }
 
-// affiliate-tracked first, then monthly fee, then id (spec: DB sort precedence without sort/rank)
-export async function defaultOrderSlugs(filter: (l: Awaited<ReturnType<typeof activeListings>>[number]) => boolean = () => true) {
-  return (await activeListings())
-    .filter(filter)
-    .sort(
-      (a, b) =>
-        Number(b.is_affiliate_tracked) - Number(a.is_affiliate_tracked) ||
-        a.monthly_fee - b.monthly_fee ||
-        (a.id < b.id ? -1 : 1)
-    )
-    .map((l) => l.listing_slug)
+// monthly fee, then institution name, then product name (both lowercased), then id (spec: DB order without sort/rank).
+// The affiliate flag plays no part.
+const byDefaultOrder = (a: Listing, b: Listing) =>
+  a.monthly_fee - b.monthly_fee ||
+  (a.institution_name.toLowerCase() < b.institution_name.toLowerCase() ? -1 : a.institution_name.toLowerCase() > b.institution_name.toLowerCase() ? 1 : 0) ||
+  (a.product_name.toLowerCase() < b.product_name.toLowerCase() ? -1 : a.product_name.toLowerCase() > b.product_name.toLowerCase() ? 1 : 0) ||
+  (a.id < b.id ? -1 : 1)
+
+export async function defaultOrderSlugs(filter: (l: Listing) => boolean = () => true) {
+  return (await activeListings()).filter(filter).sort(byDefaultOrder).map((l) => l.listing_slug)
 }
 
 export async function eventsFor(sessionId: string) {

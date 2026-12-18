@@ -61,13 +61,6 @@ describe('v2 query_events columns', () => {
     expect(e.error_message).toMatch(/fdic/)
   })
 
-  it('a legacy call is logged with profile legacy', async () => {
-    const s = sid()
-    await mcpOk('query_business_checking', { monthly_fee_max: 0 }, { sessionId: s, profile: 'legacy' })
-    const [e] = await eventsFor(s)
-    expect(e).toMatchObject({ tool_name: 'query_business_checking', profile: 'legacy', status: 'ok' })
-  })
-
   it('REST list is logged channel rest, profile v2, request_id = X-Request-Id', async () => {
     const r = await rest('/business-checking-listings?limit=2&offset=1')
     const { data } = await db.from('query_events').select('*, query_match_events(listing_slug, result_rank)').eq('request_id', r.requestId)
@@ -79,7 +72,7 @@ describe('v2 query_events columns', () => {
 
 // Proves: REST sub-resource routes are logged as get_listing with the section, and record the one bank returned.
 describe('REST sub-route logging', () => {
-  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers']])('/%s -> get_listing sections [%s]', async (route, section) => {
+  it.each([['fees', 'fees'], ['features', 'features'], ['promotions', 'promotions'], ['plans', 'tiers'], ['rates', 'rates']])('/%s -> get_listing sections [%s]', async (route, section) => {
     const r = await rest(`/business-checking-listings/${K.relay}/${route}`)
     expect(r.status).toBe(200)
     const { data } = await db.from('query_events').select('*, query_match_events(listing_slug, result_rank)').eq('request_id', r.requestId)

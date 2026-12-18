@@ -16,9 +16,9 @@ import { mcpOk, mcpErr, mcp, rpc, deepKeys, db, activeListings, K } from './v2-h
 const list = (args: Record<string, unknown> = {}, opts: Parameters<typeof mcp>[2] = {}) =>
   mcpOk('list_business_checking', { limit: 20, ...args }, opts).then((r) => r.data)
 const slugs = (d: any) => d.rows.map((r: any) => r.listing_slug) as string[]
-const DEFAULTS = ['institution_name', 'product_name', 'monthly_fee', 'minimum_opening_deposit', 'insurance_type', 'apy_max', 'apy_default', 'free_transactions_per_month']
+const DEFAULTS = ['institution_name', 'product_name', 'monthly_fee', 'minimum_opening_deposit', 'insurance_type', 'apy_max', 'apy_default', 'free_transactions_per_month', 'rates']
 // Not selectable; appears automatically next to its parent when data exists.
-const AUTO = ['apy_max_condition', 'outgoing_domestic_wire_fee_note']
+const AUTO = ['outgoing_domestic_wire_fee_note', 'apy_max_earned_in', 'rates_not_matched'] // rates_not_matched / apy_max_earned_in: bancadia-db 127
 
 // Proves: `fields` selects columns (listing_slug and application_url always stay), default rows are slim, and
 // unit-bearing values like 0 survive slimming.
@@ -141,30 +141,13 @@ describe('v2 invalid values list the valid ones', () => {
   })
 })
 
-// Proves: rank_* never exclude, and the hard entity/state filters behave exactly like the legacy tool.
+// Proves: rank_* never exclude, and the hard entity/state filters behave as filters.
 describe('v2 filters', () => {
   it('rank_industries and rank_profiles never exclude, alone or with a hard filter', async () => {
     const hard = await list({ monthly_fee_max: 0 })
     const ranked = await list({ monthly_fee_max: 0, rank_industries: ['agriculture'], rank_profiles: ['vc_backed'] })
     expect(ranked.total_matches).toBe(hard.total_matches)
     expect(slugs(ranked).sort()).toEqual(slugs(hard).sort())
-  })
-
-  const parity: Array<[string, Record<string, unknown>]> = [
-    ['entity sole_prop', { entity_types_accepted: ['sole_prop'] }],
-    ['entity sole_prop + nonprofit (all-of)', { entity_types_accepted: ['sole_prop', 'nonprofit'] }],
-    ['entity llc + s_corp + c_corp', { entity_types_accepted: ['llc', 's_corp', 'c_corp'] }],
-    ['state NY', { available_states: ['NY'] }],
-    ['states NY + TX', { available_states: ['NY', 'TX'] }],
-    ["state 'ALL'", { available_states: ['ALL'] }],
-    // no monthly_fee_max: v2 judges it per plan and lets waivable plans pass, legacy reads the headline fee
-    ['opening deposit 0 + entity nonprofit + state CA', { minimum_opening_deposit_max: 0, entity_types_accepted: ['nonprofit'], available_states: ['CA'] }],
-  ]
-  it.each(parity)('same set as legacy query_business_checking: %s', async (_n, args) => {
-    const legacy = await mcpOk('query_business_checking', args, { profile: 'legacy' })
-    const v2 = await list(args)
-    expect(slugs(v2).sort()).toEqual(legacy.data.map((r: any) => r.listing_slug).sort())
-    expect(v2.total_matches).toBe(legacy.data.length)
   })
 
   it('entity_types_accepted is all-of against the table (cross-check)', async () => {

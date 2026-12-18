@@ -1,8 +1,8 @@
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import type { Env } from './types'
-import { getTools, getToolManifest } from './lib/tools'
-import { envProfile, resolveProfile, effectiveProfile, type Profile } from './lib/profile'
+import { TOOLS_V2 } from './lib/tools-v2'
+import { logUnknown } from './lib/surface'
 import { authenticate } from './lib/auth'
 import { rateLimit } from './lib/rate-limit'
 import { validateOrigin } from './lib/origin'
@@ -10,6 +10,8 @@ import { createSession, validateSession, deleteSession, SESSION_HEADER } from '.
 import { newQueryMeta } from './lib/analytics'
 import { runTool, isKnownTool, failureMessage } from './lib/run-tool'
 import { SUPPORTED_PROTOCOL_VERSIONS, negotiateProtocolVersion } from './lib/mcp-protocol'
+import { etag, RETAINED_304_HEADERS } from 'hono/etag'
+import serverJson from '../server.json'
 import rest from './rest/router'
 import adminListings from './admin/app'
 import adminReviews from './admin/reviews'
@@ -92,9 +94,38 @@ app.get('/.well-known/mcp', (c) =>
     tools_list: 'https://mcp.bancadia.com/',
     rest_api: 'https://api.bancadia.com/v1',
     openapi: 'https://api.bancadia.com/v1/openapi.json',
-    tools: getTools(envProfile(c.env)).map((t) => ({ name: t.name, description: t.description })),
+    tools: TOOLS_V2.map((t) => ({ name: t.name, description: t.description })),
   })
 )
+
+// MCP Server Card (SEP-2127): <streamable-http-url>/server-card. Identity and the remote come from
+// server.json; no tools (the SEP leaves them out); the token is optional (server.json header isRequired false).
+const SERVER_CARD_CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET',
+  'Access-Control-Allow-Headers': 'Content-Type, If-None-Match',
+  'Access-Control-Expose-Headers': 'ETag',
+}
+app.options('/server-card', (c) => c.body(null, 204, SERVER_CARD_CORS))
+// A 304 keeps only etag's default headers; retain the CORS ones so browsers can revalidate cross-origin.
+app.get('/server-card', etag({ retainedHeaders: [...RETAINED_304_HEADERS, ...Object.keys(SERVER_CARD_CORS)] }), (c) => {
+  const remote = serverJson.remotes[0]!
+  const card = {
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: serverJson.name,
+    title: serverJson.title,
+    description: serverJson.description,
+    version: SERVER_VERSION,
+    websiteUrl: 'https://bancadia.com',
+    repository: serverJson.repository,
+    remotes: [{ ...remote, supportedProtocolVersions: SUPPORTED_PROTOCOL_VERSIONS }],
+  }
+  return c.body(JSON.stringify(card), 200, {
+    ...SERVER_CARD_CORS,
+    'Content-Type': 'application/mcp-server-card+json',
+    'Cache-Control': 'public, max-age=3600',
+  })
+})
 
 // Story 6.1 + 6.2 + 6.3 + 6.4: JSON-RPC 2.0 / MCP Streamable HTTP endpoint
 app.post('/', async (c) => {
@@ -114,7 +145,6 @@ app.post('/', async (c) => {
   // Every method except `initialize` requires a previously-issued session.
   // Hoisted so `tools/call` below can attach it to query_events rows.
   let sessionId: string | undefined
-  let profile: Profile = envProfile(c.env)
   if (method !== 'initialize') {
     const session = await validateSession(c.req.raw, c.env, c.executionCtx)
     if (!session.ok) {
@@ -137,7 +167,6 @@ app.post('/', async (c) => {
       )
     }
     sessionId = session.sessionId
-    profile = effectiveProfile(session.record, c.env)
 
     const protocolHeader = c.req.header(PROTOCOL_VERSION_HEADER)
     if (protocolHeader && !SUPPORTED_PROTOCOL_VERSIONS.includes(protocolHeader)) {
@@ -166,7 +195,7 @@ app.post('/', async (c) => {
     const requested = (params as { protocolVersion?: string } | undefined)?.protocolVersion
     const protocolVersion = negotiateProtocolVersion(requested)
 
-    const sessionId = await createSession(c.env, protocolVersion, resolveProfile(c.req.raw, c.env))
+    const sessionId = await createSession(c.env, protocolVersion)
     c.header(SESSION_HEADER, sessionId)
 
     return sendJsonRpc(c, id, {
@@ -180,7 +209,7 @@ app.post('/', async (c) => {
 
   // tools/list — session required (checked above), no bearer auth required
   if (method === 'tools/list') {
-    return sendJsonRpc(c, id, { result: getToolManifest(profile) })
+    return sendJsonRpc(c, id, { result: { tools: TOOLS_V2 } })
   }
 
   // tools/call — session required (checked above), bearer token optional
@@ -222,7 +251,7 @@ app.post('/', async (c) => {
       arguments?: Record<string, unknown>
     }
 
-    if (isKnownTool(name, profile)) {
+    if (isKnownTool(name)) {
       // `requestId` is generated once per tools/call so the same id is both
       // logged as query_events.request_id (via meta) and appended as `qr` to
       // every returned application_url. `sessionId` is always set here:
@@ -239,10 +268,14 @@ app.post('/', async (c) => {
       })
     }
 
-    return sendJsonRpc(c, id, { error: { code: -32601, message: `Unknown tool: ${name}` } }, 404)
+    logUnknown('tool', name, 'mcp')
+    return sendJsonRpc(c, id, {
+      error: { code: -32602, message: `Unknown tool: ${String(name).slice(0, 100)}. Available tools: ${TOOLS_V2.map((t) => t.name).join(', ')}.` },
+    })
   }
 
-  return sendJsonRpc(c, id, { error: { code: -32601, message: `Method not found: ${method}` } }, 404)
+  logUnknown('method', method, 'mcp')
+  return sendJsonRpc(c, id, { error: { code: -32601, message: `Method not found: ${String(method).slice(0, 100)}` } })
 })
 
 // Standalone SSE stream for server-initiated messages. No tool emits any

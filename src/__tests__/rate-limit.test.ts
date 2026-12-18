@@ -30,6 +30,8 @@ import app from '../index'
 import { createSupabaseClient } from '../lib/supabase'
 import { mockRedis, withSession } from './helpers'
 
+const rpc = vi.fn().mockResolvedValue({ data: { rows: [], total_matches: 0, returned_ids: [] }, error: null })
+
 function post(body: object, headers: Record<string, string> = {}) {
   return new Request('http://localhost/', {
     method: 'POST',
@@ -42,7 +44,7 @@ const toolsCallBody = {
   jsonrpc: '2.0',
   id: 1,
   method: 'tools/call',
-  params: { name: 'query_business_checking', arguments: {} },
+  params: { name: 'list_business_checking', arguments: {} },
 }
 
 function makeSupabaseChain(
@@ -67,6 +69,7 @@ describe('rate limiting', () => {
 
     vi.mocked(createSupabaseClient).mockReturnValue({
       from: vi.fn().mockImplementation(() => makeSupabaseChain()),
+      rpc,
     } as unknown as ReturnType<typeof createSupabaseClient>)
 
     // Reset to within-limit default
