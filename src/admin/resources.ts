@@ -23,20 +23,30 @@ const json = z.json().nullable().optional()
 const limits = z.record(z.string(), z.union([num.nonnegative(), z.literal('unlimited')])).nullable().optional()
 type Shape<T> = Partial<Record<keyof T, z.ZodType>>
 
-// standardization-rules.md rule 21: wire_international_outgoing tiers carry one of these channels. Other fee types keep
-// their own channel names, so this is a guard in the API (the column is free-form JSON), not a schema change.
+// standardization-rules.md rule 21: outgoing wire tiers carry one of these channels (domestic has no FX leg). Other fee
+// types keep their own channel names, so this is a guard in the API (the column is free-form JSON), not a schema change.
 export const WIRE_INTL_OUTGOING = 'wire_international_outgoing'
+export const WIRE_DOMESTIC_OUTGOING = 'wire_domestic_outgoing'
 export const WIRE_CHANNELS = ['online_usd', 'online_fx', 'branch'] as const
+export const WIRE_DOMESTIC_CHANNELS = ['online_usd', 'branch'] as const
+const WIRE_CHANNELS_BY_FEE: Record<string, readonly string[]> = {
+  [WIRE_INTL_OUTGOING]: WIRE_CHANNELS,
+  [WIRE_DOMESTIC_OUTGOING]: WIRE_DOMESTIC_CHANNELS,
+}
+export const isGuardedWire = (feeType: unknown): boolean => typeof feeType === 'string' && feeType in WIRE_CHANNELS_BY_FEE
 
-/** Error text for a bad tiers value on a wire_international_outgoing fee, else null. */
+/** Error text for a bad tiers value on a wire_international_outgoing or wire_domestic_outgoing fee, else null. */
 export function wireTiersError(feeType: unknown, tiers: unknown): string | null {
-  if (feeType !== WIRE_INTL_OUTGOING || tiers == null) return null
-  const allowed = `use one of: ${WIRE_CHANNELS.join(', ')}`
-  if (!Array.isArray(tiers)) return `tiers must be an array for ${WIRE_INTL_OUTGOING}; each entry's channel must be one of: ${WIRE_CHANNELS.join(', ')}`
+  if (!isGuardedWire(feeType) || tiers == null) return null
+  const ft = feeType as string
+  const channels = WIRE_CHANNELS_BY_FEE[ft] ?? []
+  const list = channels.join(', ')
+  const allowed = `use one of: ${list}`
+  if (!Array.isArray(tiers)) return `tiers must be an array for ${ft}; each entry's channel must be one of: ${list}`
   const bad = tiers.flatMap((t, i) => {
     const ch = t && typeof t === 'object' ? (t as Record<string, unknown>).channel : undefined
-    if ((WIRE_CHANNELS as readonly unknown[]).includes(ch)) return []
-    return [ch === undefined ? `tiers[${i}].channel is required for ${WIRE_INTL_OUTGOING}; ${allowed}` : `tiers[${i}].channel ${JSON.stringify(ch)} is not allowed for ${WIRE_INTL_OUTGOING}; ${allowed}`]
+    if ((channels as readonly unknown[]).includes(ch)) return []
+    return [ch === undefined ? `tiers[${i}].channel is required for ${ft}; ${allowed}` : `tiers[${i}].channel ${JSON.stringify(ch)} is not allowed for ${ft}; ${allowed}`]
   })
   return bad.length ? bad.join('; ') : null
 }
@@ -49,7 +59,7 @@ const feeShape = {
   eligibility_criteria: sn,
   waiver_condition: sn,
   waivable: bool.optional(),
-  tiers: json, // for wire_international_outgoing each entry's channel is checked by wireTiersError
+  tiers: json, // for the outgoing wire fee types each entry's channel is checked by wireTiersError
   plan_tier_id: uuidN,
   source_url: sn,
   as_of: sn,

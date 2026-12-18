@@ -3,7 +3,7 @@ import type { Json } from '../lib/database.types'
 import { problem } from '../rest/problem'
 import { UUID, adminApp, db, dbFail, body, detailsExpectSchema, mutate, ok, updateDetails, type C } from './base'
 import {
-  ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INSTITUTION_COLUMNS, INTEGRATION_COLUMNS, RESOURCES, WIRE_INTL_OUTGOING, columnsOf, wireTiersError,
+  ACCOUNT_COLUMNS, CHECKING_COLUMNS, ENUM_RESOURCES, INSTITUTION_COLUMNS, INTEGRATION_COLUMNS, RESOURCES, columnsOf, isGuardedWire, wireTiersError,
   createListingSchema, createSchema, detailsSchema, enumValueSchema, limitKeySchema, integrationCreateSchema, integrationUpdateSchema, pick, updateSchema,
   type ResourceName,
 } from './resources'
@@ -249,7 +249,7 @@ for (const name of Object.keys(RESOURCES) as ResourceName[]) {
     const parsed = await bodyExpect(c, update)
     if ('res' in parsed) return parsed.res
     if (name === 'fees') {
-      // Only a body that sends tiers, or moves the row to wire_international_outgoing, is checked; other edits
+      // Only a body that sends tiers, or moves the row to an outgoing wire fee type, is checked; other edits
       // never touch legacy channel names already stored.
       const d = parsed.data as Record<string, unknown>
       if ('tiers' in d || 'fee_type' in d) {
@@ -258,7 +258,7 @@ for (const name of Object.keys(RESOURCES) as ResourceName[]) {
         const stored = row as { fee_type: string; tiers: unknown } | null
         if (stored) {
           const feeType = 'fee_type' in d ? d.fee_type : stored.fee_type
-          const becomesWire = feeType === WIRE_INTL_OUTGOING && stored.fee_type !== WIRE_INTL_OUTGOING
+          const becomesWire = isGuardedWire(feeType) && stored.fee_type !== feeType
           const bad = wireTiersError(feeType, 'tiers' in d ? d.tiers : becomesWire ? stored.tiers : null)
           if (bad) return problem(c, 422, bad)
         }
