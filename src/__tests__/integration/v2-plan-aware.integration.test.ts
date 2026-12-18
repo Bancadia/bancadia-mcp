@@ -156,7 +156,7 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
     expect(l.detail_has).toContain('rates:1')
     const r = await rest(`/business-checking-listings/${T}/rates`)
     expect(r.status).toBe(200)
-    expect(r.body.data).toEqual(l.rates)
+    expect(r.body.data).toEqual(l.rates.map(({ source_url, ...rest }: Record<string, unknown>) => rest)) // REST strips source_url
   })
 
   it('a listing without plans: waivable through its maintenance fee row passes, a fixed fee does not', async () => {
