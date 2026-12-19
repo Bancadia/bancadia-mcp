@@ -35,7 +35,14 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
   const TOP = { earned_in: 'checking', apy: 0.95, max_balance: 5_000_000, requirements: 'Keep $1M on deposit' }
   const FUND = { earned_in: 'money_market_fund', apy: 0.96, is_up_to: true, min_balance: 250_000, requirements: 'it fund terms' }
 
-  const list = async (args: Record<string, unknown>) => (await mcpOk('list_business_checking', { ...args, limit: 20 })).data
+  // The server caps a page at 20 and real listings can fill it, so collect every page: a throwaway row must not depend on how many real ones exist.
+  const list = async (args: Record<string, unknown>) => {
+    const first = (await mcpOk('list_business_checking', { ...args, limit: 20 })).data
+    for (let offset = 20; offset < first.total_matches; offset += 20) {
+      first.rows.push(...(await mcpOk('list_business_checking', { ...args, limit: 20, offset })).data.rows)
+    }
+    return first
+  }
   const row = (d: any, slug: string) => d.rows.find((r: any) => r.listing_slug === slug)
   const notOnRecord = (d: any, slug: string) => (d.limits_not_on_record ?? []).find((x: any) => x.slug === slug)
 

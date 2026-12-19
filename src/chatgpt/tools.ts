@@ -107,7 +107,7 @@ export const LISTING_SLUGS = [
   'grasshopper-small-business-checking', 'highbeam-business-checking', 'jpmorgan-chase-bank-business-complete-checking',
   'karat-business-checking', 'lili-business-checking', 'mercury-business-banking', 'novo-business-checking',
   'ramp-business-checking', 'relay-business-checking', 'rho-business-checking',
-  'wells-fargo-business-checking',
+  'bank-of-america-business-advantage-banking', 'wells-fargo-business-checking',
 ]
 
 const slugsDesc = (s: Json, describe: (v2: string) => string): Json => ({
