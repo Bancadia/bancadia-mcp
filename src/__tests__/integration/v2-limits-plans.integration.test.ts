@@ -55,9 +55,14 @@ describe.runIf(LOCAL)('min_limits across plans (local database, throwaway listin
     const features = await db.from('business_deposit_account_features').insert([
       { ...row, description: 'it daily on A', plan_tier_id: plan.A, limits: { [DAILY]: BIG } },
       { ...row, description: 'it monthly on B', plan_tier_id: plan.B, limits: { [MONTHLY]: BIG } },
+      { ...row, description: 'it logins on A', plan_tier_id: plan.A, limits: { user_logins: 'unlimited' } },
+      { ...row, description: 'it logins on B', plan_tier_id: plan.B, limits: { user_logins: 1 } },
       { ...row, description: 'it ach on every plan', limits: { [ACH]: 'unlimited', per_transaction_rtp_send_limit_usd: 5 } },
     ])
     if (features.error) throw features.error
+    // one flag true, the other left unknown (NULL)
+    const details = await db.from('business_checking_details').insert({ listing_id: id, multiple_user_logins_supported: true })
+    if (details.error) throw details.error
     // separate insert: an old-style writer sends no limits column at all
     const old = await db.from('business_deposit_account_features')
       .insert({ ...row, description: 'it old-style wires', plan_tier_id: plan.B, limit_key: WIRES, value: BIG })
@@ -107,6 +112,27 @@ describe.runIf(LOCAL)('min_limits across plans (local database, throwaway listin
     const miss = await rest(`/business-checking-listings?min_limits=${DAILY}:${BIG},weekly_check_deposit_limit_usd:1`)
     expect(miss.body.data).toEqual([])
     expect(miss.body.meta.limits_not_on_record.map((x: any) => x.slug)).toContain(slug)
+  })
+
+  it('user_logins: "unlimited" meets 5, a plan with 1 login does not meet 2', async () => {
+    expect(values(mine(await list({ user_logins: 5 })))).toEqual({ user_logins: ['unlimited', 'A'] })
+    expect(values(mine(await list({ [MONTHLY]: BIG, user_logins: 1 })))).toEqual({ [MONTHLY]: [BIG, 'B'], user_logins: [1, 'B'] })
+    expect(mine(await list({ [MONTHLY]: BIG, user_logins: 2 }))).toBeUndefined()
+    const hit = await rest(`/business-checking-listings?min_limits=user_logins:5,${DAILY}:${BIG}`)
+    expect(hit.body.data.map((r: any) => r.listing_slug)).toEqual([slug])
+    const miss = await rest(`/business-checking-listings?min_limits=user_logins:2,${MONTHLY}:${BIG}`)
+    expect(miss.body.data).toEqual([])
+  })
+
+  it('a true login filter matches true and excludes unknown, the same on MCP and REST', async () => {
+    for (const [filter, found] of [['multiple_user_logins_supported', true], ['role_based_permissions_supported', false]] as const) {
+      const args = { [filter]: true, min_limits: { [DAILY]: BIG } }
+      const d = (await mcpOk('list_business_checking', args)).data
+      expect(Boolean(mine(d))).toBe(found)
+      const r = await rest(`/business-checking-listings?${filter}=true&min_limits=${DAILY}:${BIG}`)
+      expect(r.body.data.map((x: any) => x.listing_slug)).toEqual(found ? [slug] : [])
+      if (!found) expect(d.excluded_by[filter]).toBeGreaterThan(0)
+    }
   })
 
   it('get_listing returns the stored limits, "unlimited" included', async () => {
