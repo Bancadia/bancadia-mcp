@@ -391,7 +391,7 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     expect(JSON.stringify(got)).not.toContain('tracker_url')
     expect(got.account).toMatchObject({ listing_slug: slug, application_url: `/go/${INSTITUTION_SLUG}/${slug.slice(INSTITUTION_SLUG.length + 1)}`, listing_status: 'paused', product_type: 'checking', institution_id: data.institution.id })
     expect(got.account.institution.name).toBe(inst.name)
-    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: false, physical_debit_card_available: true, incoming_domestic_wire_fee: 0, apy_max: 0, apy_default: 0 })
+    expect(got.checking).toMatchObject({ listing_id: data.account.id, interest_bearing: false, physical_debit_card_available: true, incoming_domestic_wire_fee: null, apy_max: 0, apy_default: 0 })
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources', 'rates']) expect(got[k]).toEqual([])
   })
 

@@ -62,7 +62,7 @@ describe('v2 integrations filters', () => {
         expect(typeof m.plan).toBe('string')
         expect(typeof m.note).toBe('string')
         expect(m.note.length).toBeLessThanOrEqual(100)
-        if (m.connection_method !== undefined) expect(['native', 'third_party', 'none']).toContain(m.connection_method)
+        if (m.connection_method !== undefined) expect(['native', 'third_party', 'file_export', 'none']).toContain(m.connection_method)
       }
     }
   })

@@ -130,7 +130,7 @@ describe.runIf(LOCAL)('min_limits across plans (local database, throwaway listin
       const d = (await mcpOk('list_business_checking', args)).data
       expect(Boolean(mine(d))).toBe(found)
       const r = await rest(`/business-checking-listings?${filter}=true&min_limits=${DAILY}:${BIG}`)
-      expect(r.body.data.map((x: any) => x.listing_slug)).toEqual(found ? [slug] : [])
+      expect(r.body.data.map((x: any) => x.listing_slug).includes(slug)).toBe(found) // real listings may match too
       if (!found) expect(d.excluded_by[filter]).toBeGreaterThan(0)
     }
   })
