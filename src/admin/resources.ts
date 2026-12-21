@@ -226,6 +226,8 @@ const checkingShape = {
   atm_network: sn,
   sub_accounts_supported: bool,
   savings_buckets_supported: bool,
+  multiple_user_logins_supported: boolN,
+  role_based_permissions_supported: boolN,
   check_writing_available: bool,
   bill_pay_available: bool,
   remote_deposit_capture: bool,

@@ -124,6 +124,24 @@
             }
           },
           {
+            "name": "multiple_user_logins_supported",
+            "in": "query",
+            "required": false,
+            "description": "A second person (employee, bookkeeper) can have their own login",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "role_based_permissions_supported",
+            "in": "query",
+            "required": false,
+            "description": "A user's actions can be limited (roles, or a separate credential to move money)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "rtp_supported",
             "in": "query",
             "required": false,
@@ -308,7 +326,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, user_logins (people with own login, owner included), debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -1784,6 +1802,24 @@
             }
           },
           {
+            "name": "multiple_user_logins_supported",
+            "in": "query",
+            "required": false,
+            "description": "A second person (employee, bookkeeper) can have their own login",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "role_based_permissions_supported",
+            "in": "query",
+            "required": false,
+            "description": "A user's actions can be limited (roles, or a separate credential to move money)",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "rtp_supported",
             "in": "query",
             "required": false,
@@ -1968,7 +2004,7 @@
             "name": "min_limits",
             "in": "query",
             "required": false,
-            "description": ">= n on one plan. Keys: sub_accounts, debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
+            "description": ">= n on one plan. Keys: sub_accounts, user_logins (people with own login, owner included), debit_card_issuance_count, monthly_free_cash_deposit_usd, monthly_free_domestic_wire_count, {daily|monthly}_{ach_pull|ach_receive|ach_send|domestic_wire_receive|domestic_wire_send|international_wire_receive|international_wire_send|cash_deposit|check_deposit}_limit_usd, daily_check_send_limit_count, monthly_check_send_limit_usd, daily_{atm_withdrawal|card_purchase}[_all_cards]_limit_usd, weekly_{cash|check}_deposit_limit_usd, per_transaction_{cash_deposit|check_send|domestic_wire_send|rtp_send|same_day_ach}_limit_usd. Comma-separated key:number pairs, e.g. sub_accounts:12,daily_check_deposit_limit_usd:5000.",
             "schema": {
               "type": "string"
             }
@@ -2470,6 +2506,28 @@
           "free_transactions_per_month": {
             "type": "integer"
           },
+          "sub_accounts_supported": {
+            "type": "boolean",
+            "description": "Separate sub-accounts that carry their own spend controls or permissions, cards or account numbers."
+          },
+          "savings_buckets_supported": {
+            "type": "boolean",
+            "description": "Earmark-only savings buckets (e.g. taxes, payroll) with no extra cards, controls or permissions."
+          },
+          "multiple_user_logins_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "A second person, such as an employee or bookkeeper, can have their own login. null = not on record."
+          },
+          "role_based_permissions_supported": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "What a user can do can be limited: preset or custom roles, or a separate credential required to move money. null = not on record."
+          },
           "rates": {
             "type": "array",
             "items": {
@@ -2500,7 +2558,7 @@
                 }
               ]
             },
-            "description": "Limit key to number or \"unlimited\", for the matched plan, else the default plan. plan_tiers[].limits has each plan."
+            "description": "Limit key to number or \"unlimited\" (user_logins = most people who can have their own login, the owner included), for the matched plan, else the default plan. plan_tiers[].limits has each plan."
           },
           "plan_tiers": {
             "type": "array",

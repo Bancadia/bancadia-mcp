@@ -139,6 +139,7 @@ export type Database = {
           listing_id: string
           monthly_cash_deposit_limit: number | null
           multicurrency_support: boolean
+          multiple_user_logins_supported: boolean | null
           outgoing_domestic_wire_fee: number | null
           outgoing_international_wire_fee: number | null
           overdraft_line_of_credit_available: boolean
@@ -147,6 +148,7 @@ export type Database = {
           physical_debit_card_available: boolean
           positive_pay_available: boolean
           remote_deposit_capture: boolean
+          role_based_permissions_supported: boolean | null
           rtp_network: Database["public"]["Enums"]["rtp_network_enum"] | null
           rtp_supported: boolean | null
           savings_buckets_supported: boolean
@@ -178,6 +180,7 @@ export type Database = {
           listing_id: string
           monthly_cash_deposit_limit?: number | null
           multicurrency_support?: boolean
+          multiple_user_logins_supported?: boolean | null
           outgoing_domestic_wire_fee?: number | null
           outgoing_international_wire_fee?: number | null
           overdraft_line_of_credit_available?: boolean
@@ -186,6 +189,7 @@ export type Database = {
           physical_debit_card_available?: boolean
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
+          role_based_permissions_supported?: boolean | null
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
           rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
@@ -216,6 +220,7 @@ export type Database = {
           listing_id?: string
           monthly_cash_deposit_limit?: number | null
           multicurrency_support?: boolean
+          multiple_user_logins_supported?: boolean | null
           outgoing_domestic_wire_fee?: number | null
           outgoing_international_wire_fee?: number | null
           overdraft_line_of_credit_available?: boolean
@@ -224,6 +229,7 @@ export type Database = {
           physical_debit_card_available?: boolean
           positive_pay_available?: boolean
           remote_deposit_capture?: boolean
+          role_based_permissions_supported?: boolean | null
           rtp_network?: Database["public"]["Enums"]["rtp_network_enum"] | null
           rtp_supported?: boolean | null
           savings_buckets_supported?: boolean
