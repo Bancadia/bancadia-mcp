@@ -20,6 +20,9 @@ export const isKnownTool = (name: string): boolean => V2_TOOL_NAMES.has(name)
 
 const LIST_NOTES =
   'Absent field = not offered or not published; true with no amount = offered, amount not published. Use fields to select more columns.'
+const REST_LIST_NOTES =
+  'null = not on record; false = not offered. Every column and fee row is returned by default; fields narrows it.'
+const REST_LIST_HINT = 'Full feature text is per listing: GET /v1/business-checking-listings/{listing_slug}.'
 const PROMO_NOTE = ' Promotions are recorded for only some banks; no promotion listed may mean not recorded.'
 const LIST_HINT = 'Free-text fee and feature details are searchable: call search_facts(query, slugs) or get_listing(slugs, sections).'
 
@@ -62,7 +65,7 @@ export async function runTool(
     const { returned_ids, ...rest } = data as Payload
     let payload: Payload = name === 'fees_by_type' ? rest.results : rest
     if (name === 'list_business_checking') {
-      payload = { ...payload, notes: norm.has_active_promotion === undefined ? LIST_NOTES : LIST_NOTES + PROMO_NOTE, ...(payload.rows.length > 0 ? { hint: LIST_HINT } : {}) }
+      payload = { ...payload, notes: (opts?.full ? REST_LIST_NOTES : LIST_NOTES) + (norm.has_active_promotion === undefined ? '' : PROMO_NOTE), ...(payload.rows.length > 0 ? { hint: opts?.full ? REST_LIST_HINT : LIST_HINT } : {}) }
     }
     payload = tagResponse(name, payload, { src: meta.channel, qr: meta.requestId })
 

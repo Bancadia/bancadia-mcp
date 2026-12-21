@@ -39,6 +39,13 @@ describe('v2 argument to RPC mapping', () => {
     ])
   })
 
+  it('only the REST list asks for the full dump (p_full)', async () => {
+    const db = setupDb({ list_business_checking: { data: listPayload() } })
+    await callMcp('list_business_checking', {})
+    await callRest('/business-checking-listings')
+    expect(db.rpc.mock.calls.map((c) => (c[1] as Json).p_full)).toEqual([undefined, true])
+  })
+
   it('has_active_promotion goes into p_filters under the same name (false is kept), and adds the notes caveat only when sent', async () => {
     const db = setupDb({ list_business_checking: { data: listPayload() } })
     const withFlag = await callMcp('list_business_checking', { has_active_promotion: false })

@@ -13,6 +13,11 @@ const ID = '00000000-0000-4000-8000-000000000000'
 const URL_EXAMPLE = `https://bancadia.com/go/found/online-business-checking?src=rest&qr=${ID}`
 
 // Query parameters are the tool's input properties (arrays comma separated; min_limits as key:number pairs).
+const REST_LIST_PARAMS: Record<string, string> = {
+  fields: 'Narrow the rows to these columns (plus listing_slug and application_url). Default (omitted): every column and fees. Columns: the list_business_checking fields and fees.',
+  limit: 'Rows per page. Default and maximum 200.',
+}
+
 function parameters(name: string, only?: string[]) {
   return Object.entries(toolSchema(name).properties)
     .filter(([k]) => !only || only.includes(k))
@@ -137,9 +142,9 @@ export function buildOpenApi() {
   const list = {
     operationId: 'listBusinessCheckingListings',
     summary: 'List business checking listings',
-    description: `Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). ${TRACKED_LINK}`,
+    description: `Find business checking accounts matching filter criteria. By default every match comes back with every column and every fee row (up to 200 rows; the effective limit is in meta.limit; page with offset and meta.next_offset). Plan information is in plan_tiers (each plan with its fee, waiver condition and limits), and in the plan of each rate and fee. Feature text is not in the list: use GET /business-checking-listings/{listing_slug}. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Narrow the columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). ${TRACKED_LINK}`,
     tags: ['Business checking'],
-    parameters: parameters('list_business_checking'),
+    parameters: parameters('list_business_checking').map((p) => ({ ...p, description: REST_LIST_PARAMS[p.name] ?? p.description })),
     responses: {
       '200': ok('Matching listings.', ref('ListResponse'), {
         data: [bankRow],
@@ -232,7 +237,7 @@ export function buildOpenApi() {
         Rate: rate,
         BankRow: {
           type: 'object',
-          description: 'A listing row. Slim: null, false, empty and missing values are omitted. Columns depend on the fields parameter; the default set is shown.',
+          description: 'A listing row. Every column is returned unless fields narrows it: null = not on record, false = not offered; empty lists and objects are omitted. The main columns are shown.',
           required: ['listing_slug', 'application_url'],
           additionalProperties: true,
           properties: {
@@ -248,7 +253,9 @@ export function buildOpenApi() {
             rates: { ...arrayOf('Rate'), description: 'Rates that qualify, highest first: those below apy_min or needing more than expected_balance_usd are left out (rates_not_matched counts them). Absent = none on record, or none qualify (then rates_not_matched is set). earned_in checking or sub_account is on the account itself; any other value is a paired or linked product.' },
             rates_not_matched: { type: 'integer', description: 'Rates left out because they were below apy_min or needed more than expected_balance_usd. Absent = none.' },
             apy_max_earned_in: { type: 'string', description: 'earned_in of the rate that gives apy_max. Present with apy_max.' },
-            limits: { type: 'object', additionalProperties: { oneOf: [{ type: 'number' }, { type: 'string', enum: ['unlimited'] }] }, description: 'Only with fields=limits: limit key to number or "unlimited", for the matched plan, else the default plan.' },
+            limits: { type: 'object', additionalProperties: { oneOf: [{ type: 'number' }, { type: 'string', enum: ['unlimited'] }] }, description: 'Limit key to number or "unlimited", for the matched plan, else the default plan. plan_tiers[].limits has each plan.' },
+            plan_tiers: { type: 'array', description: 'The plans, absent when the account has none: plan_name, monthly_fee, monthly_fee_waiver_condition, is_default and that plan\'s limits.', items: { type: 'object', additionalProperties: true } },
+            fees: { type: 'array', description: 'Every fee row, each with its plan ("all plans" or a plan name).', items: { type: 'object', additionalProperties: true } },
             matched_plan: {
               type: 'object',
               description: 'Present with monthly_fee_max, apy_min, expected_balance_usd, an integrations filter or min_limits: the one plan that meets all of them ("all plans" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.',
@@ -302,7 +309,7 @@ export function buildOpenApi() {
         ListResponse: envelope(arrayOf('BankRow'), meta({
           total_matches: { type: 'integer', description: 'All listings matching the filters.' },
           returned: { type: 'integer' },
-          limit: { type: 'integer', description: 'Effective page size after clamping (1-20).' },
+          limit: { type: 'integer', description: 'Effective page size after clamping (1-200).' },
           limit_capped: { type: 'object', description: 'Only when the requested limit exceeded the maximum and was reduced.', properties: { requested: { type: 'integer' }, applied: { type: 'integer' } } },
           next_offset: { type: ['integer', 'null'], description: 'Offset of the next page, null on the last page.' },
           notes: { type: 'string' },
