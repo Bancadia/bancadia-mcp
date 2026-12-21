@@ -10,6 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
+import manifest from '../../../docs/v2-tool-manifest.json'
 import { mcpOk, mcpErr, mcp, rpc, deepKeys, db, activeListings, K } from './v2-helpers'
 
 
@@ -35,6 +36,14 @@ describe('v2 fields and slim rows', () => {
       expect(row.application_url).toBeTruthy()
       for (const k of Object.keys(row)) expect(['listing_slug', 'application_url', 'apy_max', 'monthly_fee', ...AUTO]).toContain(k)
     }
+  })
+
+  it('every field the tool description advertises is accepted, and only those; fees stays REST only', async () => {
+    const description = manifest.tools.find((t) => t.name === 'list_business_checking')!.inputSchema.properties.fields!.description
+    const advertised = description.replace(/ \(flat[^)]*\)/, '').replace('Replaces the defaults (', '').replace('). Also: ', ', ').split(', ')
+    const err = await rpc('list_business_checking', { p_fields: ['nope'] }).catch((e: Error) => e.message)
+    expect((err as string).split('Valid fields: ')[1]!.split(', ').sort()).toEqual([...advertised].sort())
+    await expect(rpc('list_business_checking', { p_fields: ['fees'] })).rejects.toThrow('Unknown field: fees')
   })
 
   it('field names are case-insensitive', async () => {

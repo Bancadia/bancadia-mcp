@@ -22,20 +22,22 @@ const forRest = (r: RpcResult, opts?: HandlerOpts): RpcResult => (opts?.full ? {
 // Undefined params are dropped by JSON serialization, so the DB defaults apply.
 export type HandlerOpts = { full?: boolean }
 export const V2_HANDLERS: Record<string, (args: Args, env: Env, opts?: HandlerOpts) => Promise<RpcResult>> = {
-  list_business_checking: (a, env) =>
-    rpc(env, 'list_business_checking', {
+  list_business_checking: async (a, env, opts) =>
+    forRest(await rpc(env, 'list_business_checking', {
       p_filters: Object.fromEntries(Object.entries(a).filter(([k]) => !NOT_FILTERS.has(k)).map(([k, v]) => [RENAME[k] ?? k, v])),
       p_fields: a.fields,
       p_limit: a.limit,
       p_offset: a.offset,
-    }),
+      ...(opts?.full ? { p_full: true } : {}),
+    }), opts),
   search_facts: async (a, env, opts) =>
     forRest(await rpc(env, 'search_listing_facts', {
       p_query: a.query, p_slugs: a.slugs, p_topic: a.topic, p_per_bank: a.per_bank, p_max_banks: a.max_banks, p_max_chars: a.max_chars,
     }), opts),
   fees_by_type: async (a, env, opts) =>
     forRest(await rpc(env, 'fees_by_type', { p_fee_types: a.fee_types, p_slugs: a.slugs, p_plan: a.plan }), opts),
-  // opts.full is internal (REST only): every handler strips the noise keys; get_listing also lifts the feature cap and adds the detail fields.
+  // opts.full is internal (REST only): every handler strips the noise keys; the list returns every field, fees and up to 200 rows;
+  // get_listing lifts the feature cap and adds the detail fields.
   get_listing: async (a, env, opts) => {
     const r = await rpc(env, 'get_listing_sections', {
       p_slugs: a.slugs, p_sections: a.sections, p_query: a.query,

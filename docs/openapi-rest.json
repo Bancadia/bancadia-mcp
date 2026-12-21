@@ -37,7 +37,7 @@
       "get": {
         "operationId": "listBusinessCheckingListings",
         "summary": "List business checking listings",
-        "description": "Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Find business checking accounts matching filter criteria. By default every match comes back with every column and every fee row (up to 200 rows; the effective limit is in meta.limit; page with offset and meta.next_offset). Plan information is in plan_tiers (each plan with its fee, waiver condition and limits), and in the plan of each rate and fee. Feature text is not in the list: use GET /business-checking-listings/{listing_slug}. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Narrow the columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -354,7 +354,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
+            "description": "Narrow the rows to these columns (plus listing_slug and application_url). Default (omitted): every column and fees. Columns: the list_business_checking fields and fees.",
             "schema": {
               "type": "array",
               "items": {
@@ -368,7 +368,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Rows per page",
+            "description": "Rows per page. Default and maximum 200.",
             "schema": {
               "type": "integer"
             }
@@ -1697,7 +1697,7 @@
       "get": {
         "operationId": "listBusinessCheckingAccounts",
         "summary": "List business checking listings (deprecated alias)",
-        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. Returns up to limit rows (default 7, max 20, clamped; the effective limit is in meta.limit); page with offset and meta.next_offset. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Select more columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Deprecated: use GET /business-checking-listings. Behaves exactly like it and sends Deprecation: true and a successor-version Link header. Find business checking accounts matching filter criteria. By default every match comes back with every column and every fee row (up to 200 rows; the effective limit is in meta.limit; page with offset and meta.next_offset). Plan information is in plan_tiers (each plan with its fee, waiver condition and limits), and in the plan of each rate and fee. Feature text is not in the list: use GET /business-checking-listings/{listing_slug}. data is an array of rows; paging and extras (total_matches, matches_overview, excluded_by, possible_matches, limits_not_on_record) are in meta. Narrow the columns with fields. Array parameters are comma-separated. Unknown parameters return 400 (balance_usd is accepted as the old name of expected_balance_usd). Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2014,7 +2014,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Replaces the defaults (institution_name, product_name, monthly_fee, minimum_opening_deposit, insurance_type, apy_max, apy_default, free_transactions_per_month, rates). Also: institution_display_name, institution_website_url, institution_type, monthly_fee_waiver_condition, entity_types_accepted, available_states, target_industries, target_business_profiles, deposit_insurance_limit, deposit_insurance_extended, deposit_insurance_extended_limit, per_transaction_fee_after_limit, outgoing_domestic_wire_fee, free_domestic_wires_per_month, outgoing_international_wire_fee, incoming_domestic_wire_fee, incoming_international_wire_fee, cash_deposit_available, cash_deposit_fee_per_100, monthly_cash_deposit_limit, interest_bearing, apy_tiers, rtp_supported, rtp_network, physical_debit_card_available, virtual_cards_available, corporate_card_available, atm_fee_reimbursement, atm_fee_reimbursement_limit, atm_network, sub_accounts_supported, check_writing_available, bill_pay_available, remote_deposit_capture, positive_pay_available, overdraft_protection_available, overdraft_line_of_credit_available, ach_debit_block_available, multicurrency_support, daily_debit_limit, accounting_integration_available, tax_integration_available, expense_integration_available, plan_tiers, promotions, limits (flat {limit: number or \"unlimited\"} for the matched plan, else the default), last_modified, last_verified, is_verified",
+            "description": "Narrow the rows to these columns (plus listing_slug and application_url). Default (omitted): every column and fees. Columns: the list_business_checking fields and fees.",
             "schema": {
               "type": "array",
               "items": {
@@ -2028,7 +2028,7 @@
             "name": "limit",
             "in": "query",
             "required": false,
-            "description": "Rows per page",
+            "description": "Rows per page. Default and maximum 200.",
             "schema": {
               "type": "integer"
             }
@@ -2433,7 +2433,7 @@
       },
       "BankRow": {
         "type": "object",
-        "description": "A listing row. Slim: null, false, empty and missing values are omitted. Columns depend on the fields parameter; the default set is shown.",
+        "description": "A listing row. Every column is returned unless fields narrows it: null = not on record, false = not offered; empty lists and objects are omitted. The main columns are shown.",
         "required": [
           "listing_slug",
           "application_url"
@@ -2500,7 +2500,23 @@
                 }
               ]
             },
-            "description": "Only with fields=limits: limit key to number or \"unlimited\", for the matched plan, else the default plan."
+            "description": "Limit key to number or \"unlimited\", for the matched plan, else the default plan. plan_tiers[].limits has each plan."
+          },
+          "plan_tiers": {
+            "type": "array",
+            "description": "The plans, absent when the account has none: plan_name, monthly_fee, monthly_fee_waiver_condition, is_default and that plan's limits.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "fees": {
+            "type": "array",
+            "description": "Every fee row, each with its plan (\"all plans\" or a plan name).",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           },
           "matched_plan": {
             "type": "object",
@@ -2781,7 +2797,7 @@
               },
               "limit": {
                 "type": "integer",
-                "description": "Effective page size after clamping (1-20)."
+                "description": "Effective page size after clamping (1-200)."
               },
               "limit_capped": {
                 "type": "object",

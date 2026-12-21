@@ -90,20 +90,22 @@ describe('v2 list paging (MCP)', () => {
 // Proves: REST has the same paging semantics (default 7, max 20), with the data array unchanged in shape and the
 // paging info in meta (a deliberate breaking change from "return everything").
 describe('v2 list paging (REST parity)', () => {
-  it('returns data as an array of rows with total_matches/returned/limit/next_offset in meta; default limit 7', async () => {
+  it('returns data as an array of rows with total_matches/returned/limit/next_offset in meta; every match on one page by default', async () => {
     const r = await rest('/business-checking-listings')
     expect(r.status).toBe(200)
     expect(Array.isArray(r.body.data)).toBe(true)
-    expect(r.body.data).toHaveLength(7)
-    expect(r.body.meta).toMatchObject({ returned: 7, limit: 7, next_offset: 7, total_matches: (await activeListings()).length })
-    expect(r.body.meta.count).toBe(7)
+    const n = (await activeListings()).length
+    expect(r.body.data).toHaveLength(n)
+    expect(r.body.meta).toMatchObject({ returned: n, limit: 200, next_offset: null, total_matches: n })
+    expect(r.body.meta.count).toBe(n)
     expect(r.body.meta.request_id).toBe(r.requestId)
   })
 
-  it('clamps limit=50 to 20 in meta.limit', async () => {
-    const r = await rest('/business-checking-listings?limit=50')
+  it('clamps limit=1000 to 200 in meta.limit (MCP stops at 20)', async () => {
+    const r = await rest('/business-checking-listings?limit=1000')
     expect(r.status).toBe(200)
-    expect(r.body.meta.limit).toBe(20)
+    expect(r.body.meta.limit).toBe(200)
+    expect(r.body.meta.limit_capped).toEqual({ requested: 1000, applied: 200 })
   })
 
   it('page 2 over REST equals page 2 over MCP (same rows, same meta)', async () => {

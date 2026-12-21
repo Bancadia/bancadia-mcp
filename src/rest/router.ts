@@ -139,7 +139,7 @@ const listSchema = schemaOf('list_business_checking')
 const listParams = { properties: { ...listSchema.properties, balance_usd: listSchema.properties.expected_balance_usd } }
 
 const list = (c: Ctx) =>
-  serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }))
+  serve(c, 'list_business_checking', listParams, same, (p) => ({ data: p.rows, extra: without(p, 'rows') }), { full: true })
 
 // `-` is the wildcard segment ("across all listings"), never a slug.
 // REST default: everything we hold (the MCP get_listing tool's default is summary, tiers, rates). An explicit `sections` narrows it.

@@ -62,11 +62,10 @@ describe('REST OpenAPI (v2)', () => {
     }
   })
 
-  it('the list operation documents paging (limit default 7, max 20) and the meta fields', () => {
+  it('the list operation documents paging (limit default and max 200) and the meta fields', () => {
     const op = spec.paths['/business-checking-listings'].get
     expect(op.description).toMatch(/application_url/)
-    expect(op.description).toMatch(/\b7\b/)
-    expect(op.description).toMatch(/\b20\b/)
+    expect(op.description).toMatch(/\b200\b/)
     const text = JSON.stringify(spec.components.schemas)
     for (const k of ['total_matches', 'next_offset', 'returned', 'matches_overview']) expect(text).toContain(k)
     const example = op.responses['200'].content['application/json'].example

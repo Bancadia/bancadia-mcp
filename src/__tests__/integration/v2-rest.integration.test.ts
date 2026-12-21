@@ -30,9 +30,41 @@ describe('v2 REST envelopes', () => {
     expect(typeof r.body.meta.total_matches).toBe('number')
     expect(r.body.meta.next_offset).toBe(3)
     expect(typeof r.body.meta.notes).toBe('string')
-    expect(r.body.meta.hint).toContain('search_facts')
+    expect(r.body.meta.hint).toContain('/{listing_slug}')
     expect(r.body.meta.matches_overview).toHaveLength(r.body.meta.total_matches)
     expect(r.body.meta.excluded_by).toBeDefined()
+  })
+
+  it('list: a bare request returns every listing with every column, plan limits and fee rows, but no features', async () => {
+    const r = await rest('/business-checking-listings')
+    expect(r.status).toBe(200)
+    expect(r.body.data).toHaveLength(r.body.meta.total_matches)
+    expect(r.body.meta.next_offset).toBeNull()
+    for (const row of r.body.data) {
+      for (const k of ['monthly_fee_waiver_condition', 'daily_debit_limit', 'virtual_cards_available', 'fees']) expect(row).toHaveProperty(k)
+      expect(row).not.toHaveProperty('features')
+      expect(row).not.toHaveProperty('is_verified')
+    }
+    expect(JSON.stringify(r.body.data)).not.toContain('"source_url"')
+
+    // same fee rows as the single-listing route
+    const withPlans = r.body.data.find((x: any) => x.plan_tiers?.some((p: any) => p.limits))
+    expect(withPlans).toBeDefined()
+    const one = await rest(`/business-checking-listings/${withPlans.listing_slug}?sections=fees,limits`)
+    expect(withPlans.fees).toEqual(one.body.data.fees)
+    // a plan's limits = the all-plan limits overridden by its own
+    const scope = (name: string) => one.body.data.limits.find((l: any) => l.plan === name)?.limits ?? {}
+    for (const p of withPlans.plan_tiers) expect(p.limits ?? {}).toEqual({ ...scope('all plans'), ...scope(p.plan_name) })
+  })
+
+  it('list: fields narrows the dump, fees included', async () => {
+    const r = await rest('/business-checking-listings?fields=product_name,fees')
+    expect(Object.keys(r.body.data[0]).sort()).toEqual(['application_url', 'fees', 'listing_slug', 'product_name'])
+    const bare = await rest('/business-checking-listings?fields=product_name')
+    expect(bare.body.data[0]).not.toHaveProperty('fees')
+    const bad = await rest('/business-checking-listings?fields=nope')
+    expect(bad.status).toBe(400)
+    expect(bad.body.detail).toContain('fees')
   })
 
   it('list: meta.matches_overview is absent when everything fits on the page', async () => {
