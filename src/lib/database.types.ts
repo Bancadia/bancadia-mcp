@@ -133,7 +133,7 @@ export type Database = {
           expense_integration_available: boolean
           free_domestic_wires_per_month: number | null
           free_transactions_per_month: number | null
-          incoming_domestic_wire_fee: number
+          incoming_domestic_wire_fee: number | null
           incoming_international_wire_fee: number | null
           interest_bearing: boolean
           listing_id: string
@@ -174,7 +174,7 @@ export type Database = {
           expense_integration_available?: boolean
           free_domestic_wires_per_month?: number | null
           free_transactions_per_month?: number | null
-          incoming_domestic_wire_fee?: number
+          incoming_domestic_wire_fee?: number | null
           incoming_international_wire_fee?: number | null
           interest_bearing?: boolean
           listing_id: string
@@ -214,7 +214,7 @@ export type Database = {
           expense_integration_available?: boolean
           free_domestic_wires_per_month?: number | null
           free_transactions_per_month?: number | null
-          incoming_domestic_wire_fee?: number
+          incoming_domestic_wire_fee?: number | null
           incoming_international_wire_fee?: number | null
           interest_bearing?: boolean
           listing_id?: string

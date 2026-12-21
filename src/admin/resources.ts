@@ -205,7 +205,7 @@ const checkingShape = {
   outgoing_domestic_wire_fee: numN,
   free_domestic_wires_per_month: intN,
   outgoing_international_wire_fee: numN,
-  incoming_domestic_wire_fee: num,
+  incoming_domestic_wire_fee: numN,
   incoming_international_wire_fee: numN,
   cash_deposit_available: boolN,
   cash_deposit_fee_per_100: numN,
