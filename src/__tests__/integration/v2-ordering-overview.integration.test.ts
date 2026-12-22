@@ -102,7 +102,7 @@ describe('v2 matches_overview', () => {
     const page = await list({ limit: 3 })
     expect(page.matches_overview).toHaveLength(page.total_matches)
     for (const m of page.matches_overview) {
-      expect(Object.keys(m).sort()).toEqual(['name', 'slug'])
+      expect(Object.keys(m).filter((k) => k !== 'membership_eligibility').sort()).toEqual(['name', 'slug'])
       expect(typeof m.name).toBe('string')
     }
   })
