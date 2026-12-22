@@ -20,6 +20,7 @@ const name = `IT Credit Union ${slug}`
 
 describe.runIf(LOCAL)('membership_eligibility is returned wherever a listing is', () => {
   let institutionId = ''
+  const expected = new Map<string, string | undefined>()
   beforeAll(async () => {
     const inst = await db.from('institutions').insert({ name, institution_type: 'credit_union', membership_eligibility: TEXT }).select('id').single()
     if (inst.error) throw inst.error
@@ -31,13 +32,16 @@ describe.runIf(LOCAL)('membership_eligibility is returned wherever a listing is'
     if (acct.error) throw acct.error
     const fee = await db.from('business_deposit_fees').insert({ listing_id: acct.data.id, fee_type: 'other', description: 'zzmembership fee', amount: 1 })
     if (fee.error) throw fee.error
+    const all = await db.from('business_deposit_accounts').select('listing_slug, institutions(membership_eligibility)')
+    if (all.error) throw all.error
+    for (const r of all.data as Json[]) expected.set(r.listing_slug, r.institutions.membership_eligibility ?? undefined)
   })
   afterAll(async () => {
     await db.from('business_deposit_accounts').delete().eq('listing_slug', slug)
     await db.from('institutions').delete().eq('id', institutionId)
   })
 
-  // every object for the throwaway slug, at any depth, carries the text; no other listing has the key
+  // every object for the throwaway slug, at any depth, carries the text; every other listing matches its institution
   const check = (payload: Json) => {
     const found: Json[] = []
     const walk = (v: Json) => {
@@ -50,7 +54,7 @@ describe.runIf(LOCAL)('membership_eligibility is returned wherever a listing is'
     }
     walk(payload)
     expect(found.some((o) => (o.listing_slug ?? o.slug) === slug)).toBe(true)
-    for (const o of found) expect(o.membership_eligibility).toBe((o.listing_slug ?? o.slug) === slug ? TEXT : undefined)
+    for (const o of found) expect(o.membership_eligibility).toBe(expected.get(o.listing_slug ?? o.slug))
   }
 
   it('MCP tools', async () => {

@@ -68,7 +68,7 @@ describe('v2 fees_by_type', () => {
     const r = await mcpOk('fees_by_type', { fee_types: ['cash_deposit'] })
     expect(Array.isArray(r.data)).toBe(true)
     expect(r.text).not.toContain('returned_ids')
-    for (const b of r.data) expect(Object.keys(b).sort()).toEqual(['application_url', 'fees', 'name', 'slug'])
+    for (const b of r.data) expect(Object.keys(b).filter((k) => k !== 'membership_eligibility').sort()).toEqual(['application_url', 'fees', 'name', 'slug'])
   })
 
   it('unscoped: only banks that have a matching fee; scoped: every active requested bank', async () => {
