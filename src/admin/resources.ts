@@ -252,6 +252,7 @@ export const createListingSchema = z.strictObject({
   institution_slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   institution: z.strictObject({
     name: s, institution_type: s, display_name: sn, website_url: sn, support_email: sn, logo_url: sn,
+    membership_eligibility: sn, // who may join; NULL = no membership needed. Required by the DB for credit_union (138)
   } satisfies Shape<TablesInsert<'institutions'>>).optional(),
   // application_url is built by the handler (/go/<institution_slug>/<rest of listing_slug>), never sent by the client
   account: z.strictObject(accountShape).omit({ application_url: true }).partial()
@@ -265,7 +266,7 @@ export const createListingSchema = z.strictObject({
 }).refine((b) => b.account.listing_slug.startsWith(`${b.institution_slug}-`), {
   path: ['institution_slug'], message: 'listing_slug must be <institution_slug>-<product>',
 })
-export const INSTITUTION_COLUMNS = ['id', 'name', 'display_name', 'institution_type', 'website_url', 'support_email', 'logo_url']
+export const INSTITUTION_COLUMNS = ['id', 'name', 'display_name', 'institution_type', 'website_url', 'support_email', 'logo_url', 'membership_eligibility']
 
 // Read-only context shown beside the editable account fields.
 const ACCOUNT_READONLY = [

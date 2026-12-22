@@ -1271,6 +1271,7 @@ export type Database = {
           institution_type: Database["public"]["Enums"]["institution_type_enum"]
           is_active: boolean
           logo_url: string | null
+          membership_eligibility: string | null
           name: string
           support_email: string | null
           updated_at: string
@@ -1284,6 +1285,7 @@ export type Database = {
           institution_type: Database["public"]["Enums"]["institution_type_enum"]
           is_active?: boolean
           logo_url?: string | null
+          membership_eligibility?: string | null
           name: string
           support_email?: string | null
           updated_at?: string
@@ -1296,6 +1298,7 @@ export type Database = {
           institution_type?: Database["public"]["Enums"]["institution_type_enum"]
           is_active?: boolean
           logo_url?: string | null
+          membership_eligibility?: string | null
           name?: string
           support_email?: string | null
           updated_at?: string
@@ -2462,6 +2465,7 @@ export type Database = {
         Args: { p_ids?: string[]; p_listing: string; p_with_source: boolean }
         Returns: Json
       }
+      mcp_membership: { Args: { p_slug: string }; Returns: Json }
       mcp_resolve_integrations: {
         Args: { p_names: string[] }
         Returns: string[]

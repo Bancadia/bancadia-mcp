@@ -174,7 +174,7 @@ for (const [route, section] of Object.entries(SECTIONS)) {
           (p) => {
             const l = p.listings[0]
             return l
-              ? { data: l[section] ?? [], extra: { listing: { listing_slug: l.slug, application_url: l.application_url } } }
+              ? { data: l[section] ?? [], extra: { listing: { listing_slug: l.slug, application_url: l.application_url, membership_eligibility: l.membership_eligibility } } }
               : null
           },
           { full: true }

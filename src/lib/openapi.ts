@@ -60,6 +60,8 @@ const rate = {
   },
 }
 
+const membership = { type: 'string', description: 'Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending.' }
+
 const problemResponse = (description: string) => ({
   description,
   content: { 'application/problem+json': { schema: ref('Problem') } },
@@ -243,6 +245,7 @@ export function buildOpenApi() {
           properties: {
             listing_slug: { type: 'string', description: 'Stable public identifier.' },
             institution_name: { type: 'string' },
+            membership_eligibility: membership,
             product_name: { type: 'string' },
             monthly_fee: { type: 'number' },
             minimum_opening_deposit: { type: 'number' },
@@ -278,6 +281,7 @@ export function buildOpenApi() {
             slug: { type: 'string' },
             name: { type: 'string' },
             application_url: { type: 'string' },
+            membership_eligibility: membership,
             facts: { type: 'array', items: { type: 'object', additionalProperties: true, properties: { topic: { type: 'string' }, plan: { type: 'string' }, snippet: { type: 'string' }, as_of: { type: 'string' } } } },
           },
         },
@@ -288,6 +292,7 @@ export function buildOpenApi() {
             slug: { type: 'string' },
             name: { type: 'string' },
             application_url: { type: 'string' },
+            membership_eligibility: membership,
             fees: { type: 'array', items: { type: 'object', additionalProperties: true, properties: { fee_type: { type: 'string' }, plan: { type: 'string' }, amount: { type: 'number' }, fee_unit: { type: 'string' }, description: { type: 'string' } } } },
           },
         },
@@ -300,6 +305,7 @@ export function buildOpenApi() {
             slug: { type: 'string' },
             application_url: { type: 'string' },
             detail_has: { type: 'array', items: { type: 'string' } },
+            membership_eligibility: membership,
             features_shown: { type: 'integer', description: 'Number of features returned; on this API it always equals features.length (nothing is capped).' },
             summary: { type: 'object', additionalProperties: true },
             tiers: { type: 'array', items: { type: 'object', additionalProperties: true } },
@@ -331,7 +337,7 @@ export function buildOpenApi() {
         })),
         FeesResponse: envelope(arrayOf('FeeBank'), meta()),
         SectionResponse: envelope({ type: 'array', items: { type: 'object', additionalProperties: true } }, meta({
-          listing: { type: 'object', required: ['listing_slug', 'application_url'], properties: { listing_slug: { type: 'string' }, application_url: { type: 'string' } } },
+          listing: { type: 'object', required: ['listing_slug', 'application_url'], properties: { listing_slug: { type: 'string' }, application_url: { type: 'string' }, membership_eligibility: membership } },
         }, ['listing'])),
         DetailResponse: envelope(ref('Listing'), meta()),
         Problem: {

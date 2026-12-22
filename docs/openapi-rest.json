@@ -536,7 +536,7 @@
       "get": {
         "operationId": "searchBusinessCheckingFacts",
         "summary": "Search fee and feature details across all listings",
-        "description": "Full-text search of fee and feature details across banks (e.g. 'zelle'). Best snippets per bank with application_url. Terms are ANDed; 'or', \"quotes\", -exclude work; long queries with no hit fall back to any-term matching (relaxed: true). data is the hits array; scanned, banks_matched, no_match and unknown_slugs are in meta. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Full-text search of fee and feature details across banks (e.g. 'zelle'). Best snippets per bank with application_url. Terms are ANDed; 'or', \"quotes\", -exclude work; long queries with no hit fall back to any-term matching (relaxed: true). membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending. data is the hits array; scanned, banks_matched, no_match and unknown_slugs are in meta. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -716,7 +716,7 @@
       "get": {
         "operationId": "compareBusinessCheckingFees",
         "summary": "Compare specific fees across all listings",
-        "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). data is an array of banks. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending. data is an array of banks. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2483,6 +2483,10 @@
           "institution_name": {
             "type": "string"
           },
+          "membership_eligibility": {
+            "type": "string",
+            "description": "Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending."
+          },
           "product_name": {
             "type": "string"
           },
@@ -2656,6 +2660,10 @@
           "application_url": {
             "type": "string"
           },
+          "membership_eligibility": {
+            "type": "string",
+            "description": "Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending."
+          },
           "facts": {
             "type": "array",
             "items": {
@@ -2696,6 +2704,10 @@
           },
           "application_url": {
             "type": "string"
+          },
+          "membership_eligibility": {
+            "type": "string",
+            "description": "Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending."
           },
           "fees": {
             "type": "array",
@@ -2744,6 +2756,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "membership_eligibility": {
+            "type": "string",
+            "description": "Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending."
           },
           "features_shown": {
             "type": "integer",
@@ -3080,6 +3096,10 @@
                   },
                   "application_url": {
                     "type": "string"
+                  },
+                  "membership_eligibility": {
+                    "type": "string",
+                    "description": "Who may join the institution, free text. Present only when membership is required (e.g. a credit union): check the user qualifies before recommending."
                   }
                 }
               }
