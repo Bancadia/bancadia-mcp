@@ -395,6 +395,19 @@ describe.runIf(LOCAL)('POST /v1/listings creates a listing (local database)', ()
     for (const k of ['fees', 'features', 'plan_tiers', 'promotions', 'target_segments', 'sources', 'rates']) expect(got[k]).toEqual([])
   })
 
+  it('accepts and returns membership_eligibility; a credit union without it is a 422', async () => {
+    const inst = { ...nextInstitution(), institution_type: 'credit_union' }
+    const slug = nextSlug()
+    const bad = await create({ institution: inst, account: account(slug) })
+    expect(bad.status).toBe(422)
+    expect(await institutionsNamed(inst.name)).toHaveLength(0)
+    const res = await create({ institution: { ...inst, membership_eligibility: 'Members only.' }, account: account(slug) })
+    expect(res.status, await res.clone().text()).toBe(201)
+    const { data } = await j(res)
+    expect(data.institution.membership_eligibility).toBe('Members only.')
+    expect((await j(await api(`/${data.account.id}`))).data.account.institution.membership_eligibility).toBe('Members only.')
+  })
+
   it('a read-scope API token is a 403 and creates nothing', async () => {
     const slug = nextSlug()
     const inst = nextInstitution()
