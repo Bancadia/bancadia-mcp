@@ -5,7 +5,7 @@ type Row = Record<string, unknown>
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const usd = (n: number) => `$${Number(n.toFixed(2)).toLocaleString('en-US')}`
-const pct = (frac: number) => `${Number((frac * 100).toFixed(2))}%`
+const pct = (frac: number) => `${Number((frac * 100).toFixed(4))}%`
 
 const compactUsd = (n: number) => (n >= 1e6 ? `$${Number((n / 1e6).toFixed(1))}M` : usd(n))
 

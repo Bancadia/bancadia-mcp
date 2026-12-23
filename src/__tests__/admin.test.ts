@@ -465,14 +465,14 @@ describe('rates', () => {
     expect(m.rpc).not.toHaveBeenCalled()
   })
 
-  it('refuses an apy with more than 4 decimal places on create and update (the column would round it)', async () => {
+  it('refuses an apy with more than 6 decimal places on create and update (the column would round it)', async () => {
     const m = setup({ rpc: done({ id: ROW }) })
-    for (const apy of [0.0175, 0.0321, 0.0436, 0.0001, 0.9999]) {
+    for (const apy of [0.0175, 0.0321, 0.0436, 0.0001, 0.00005, 0.041234, 0.9999]) {
       expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json({ ...body, apy }) })).status, String(apy)).toBe(201)
     }
     m.rpc.mockClear()
-    expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json({ ...body, apy: 0.01755 }) })).status).toBe(422)
-    expect((await call(`/${LISTING}/rates/${ROW}`, { method: 'PUT', body: json({ apy: 0.00001 }) })).status).toBe(422)
+    expect((await call(`/${LISTING}/rates`, { method: 'POST', body: json({ ...body, apy: 0.0000015 }) })).status).toBe(422)
+    expect((await call(`/${LISTING}/rates/${ROW}`, { method: 'PUT', body: json({ apy: 0.0000001 }) })).status).toBe(422)
     expect(m.rpc).not.toHaveBeenCalled()
   })
 
