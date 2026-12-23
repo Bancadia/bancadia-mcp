@@ -108,7 +108,7 @@ const planTierShape = {
 const rateShape = {
   plan_tier_id: uuidN,
   earned_in: s,
-  apy: num.multipleOf(0.0001), // numeric(6,4) would round a finer value silently
+  apy: num.multipleOf(0.000001), // numeric(8,6) would round a finer value silently
   is_up_to: bool.optional(),
   min_balance: numN,
   max_balance: numN,

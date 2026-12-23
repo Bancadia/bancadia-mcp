@@ -17,6 +17,8 @@ describe('apyDisplay', () => {
 })
 
 describe('apyDisplay with rates', () => {
+  it('never rounds a small published rate', () => expect(apyDisplay(0.00005, 0.00005)).toBe('0.005% APY'))
+
   const row = (earned_in: string, apy: number, extra = {}) => ({ apy, earned_in, ...extra })
 
   it.each([
