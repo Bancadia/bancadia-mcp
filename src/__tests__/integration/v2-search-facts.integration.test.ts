@@ -31,7 +31,7 @@ describe('v2 search_facts', () => {
   it('max_banks caps hits but banks_matched reports the pre-cap count', async () => {
     const all = await search({ query: 'wire', max_banks: 20 })
     expect(all.banks_matched).toBeGreaterThan(2)
-    expect(all.hits).toHaveLength(all.banks_matched)
+    expect(all.hits).toHaveLength(Math.min(20, all.banks_matched))
     const two = await search({ query: 'wire', max_banks: 2 })
     expect(two.hits).toHaveLength(2)
     expect(two.banks_matched).toBe(all.banks_matched)

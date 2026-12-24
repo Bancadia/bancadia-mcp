@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, mcpErr, rest, db, activeListings, eventsFor, expectTaggedUrl, K } from './v2-helpers'
+import { mcpOk, mcpErr, rest, db, activeListings, eventsFor, listAll, expectTaggedUrl, K } from './v2-helpers'
 
 const list = (args: Record<string, unknown> = {}, opts: Parameters<typeof mcpOk>[2] = {}) =>
   mcpOk('list_business_checking', { limit: 20, ...args }, opts).then((r) => r.data)
@@ -60,9 +60,9 @@ describe('has_active_promotion (MCP)', () => {
   })
 
   it('combined with another filter equals the intersection', async () => {
-    const yes = slugsOf((await list({ has_active_promotion: true })).rows)
-    const fee0 = slugsOf((await list({ monthly_fee_max: 0 })).rows)
-    const both = await list({ has_active_promotion: true, monthly_fee_max: 0 })
+    const yes = slugsOf((await listAll({ has_active_promotion: true })).rows)
+    const fee0 = slugsOf((await listAll({ monthly_fee_max: 0 })).rows)
+    const both = await listAll({ has_active_promotion: true, monthly_fee_max: 0 })
     expect(slugsOf(both.rows).sort()).toEqual(yes.filter((s) => fee0.includes(s)).sort())
     expect(both.excluded_by.has_active_promotion).toBeGreaterThan(0)
   })

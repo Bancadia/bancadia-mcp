@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, rest, activeListings } from './v2-helpers'
+import { mcpOk, listAll, rest, activeListings } from './v2-helpers'
 
 
 const slugsOf = (rows: Array<{ listing_slug: string }>) => rows.map((r) => r.listing_slug)
@@ -30,12 +30,12 @@ describe('v2 list paging (MCP)', () => {
     expect(d.next_offset).toBe(7)
   })
 
-  it('accepts limit 20 (the maximum) and returns everything when fewer than 20 match', async () => {
+  it('accepts limit 20 (the maximum) and returns everything when 20 or fewer match', async () => {
     const total = (await activeListings()).length
     const d = await list({ limit: 20 })
     expect(d.limit).toBe(20)
     expect(d.returned).toBe(Math.min(20, total))
-    expect(d.next_offset).toBeNull()
+    expect(d.next_offset).toBe(total > 20 ? 20 : null)
   })
 
   it.each([21, 50, 1000])('clamps limit %i to 20 and reports the effective limit', async (limit) => {
@@ -60,7 +60,7 @@ describe('v2 list paging (MCP)', () => {
   })
 
   it('chains pages through next_offset: no gaps, no duplicates, same set as one unpaginated call', async () => {
-    const unpaginated = slugsOf((await list({ limit: 20 })).rows)
+    const unpaginated = slugsOf((await listAll()).rows)
     const seen: string[] = []
     let offset: number | null = 0
     let guard = 0

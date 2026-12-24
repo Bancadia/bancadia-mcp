@@ -68,7 +68,7 @@ describe('v2 REST envelopes', () => {
   })
 
   it('list: meta.matches_overview is absent when everything fits on the page', async () => {
-    const r = await rest('/business-checking-listings?limit=20')
+    const r = await rest('/business-checking-listings?limit=200')
     expect('matches_overview' in r.body.meta).toBe(false)
     expect(r.body.meta.next_offset).toBeNull()
   })
