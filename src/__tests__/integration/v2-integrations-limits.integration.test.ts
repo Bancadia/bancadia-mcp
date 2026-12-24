@@ -118,11 +118,12 @@ describe('v2 integrations filters', () => {
 describe('v2 min_limits', () => {
   async function bestFor(key: string) {
     const act = new Map((await activeListings()).map((l) => [l.id, l.listing_slug]))
-    const { data } = await db.from('business_deposit_account_features').select('listing_id, value, limit_key').eq('limit_key', key)
+    const { data } = await db.from('business_deposit_account_features').select('listing_id, value, limit_key, limits').not('limits', 'is', null)
     const best = new Map<string, number>()
     for (const f of data ?? []) {
       const s = act.get(f.listing_id)
-      if (s && f.value !== null) best.set(s, Math.max(best.get(s) ?? 0, Number(f.value)))
+      const v = (f.limits as Record<string, unknown>)[key]
+      if (s && typeof v === 'number') best.set(s, Math.max(best.get(s) ?? 0, v))
     }
     return best
   }

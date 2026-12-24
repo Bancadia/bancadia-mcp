@@ -349,7 +349,7 @@
             "name": "rank_profiles",
             "in": "query",
             "required": false,
-            "description": "RANK ONLY, never excludes (as rank_industries). Values: early_stage_startup, vc_backed, bootstrapped_solopreneur, established_smb, high_growth, side_hustle",
+            "description": "RANK ONLY, never excludes (as rank_industries). Values: early_stage_startup, vc_backed, bootstrapped_solopreneur, established_smb, high_growth, side_hustle, military_relationship",
             "schema": {
               "type": "array",
               "items": {
@@ -2027,7 +2027,7 @@
             "name": "rank_profiles",
             "in": "query",
             "required": false,
-            "description": "RANK ONLY, never excludes (as rank_industries). Values: early_stage_startup, vc_backed, bootstrapped_solopreneur, established_smb, high_growth, side_hustle",
+            "description": "RANK ONLY, never excludes (as rank_industries). Values: early_stage_startup, vc_backed, bootstrapped_solopreneur, established_smb, high_growth, side_hustle, military_relationship",
             "schema": {
               "type": "array",
               "items": {

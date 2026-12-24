@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase. Needs migration 079 applied.
 
-import { mcpOk, mcpErr, db, activeListings, expectTaggedUrl, K } from './v2-helpers'
+import { mcpOk, mcpErr, listAll, db, activeListings, expectTaggedUrl, K } from './v2-helpers'
 
 const list = (args: Record<string, unknown> = {}) => mcpOk('list_business_checking', { limit: 20, ...args }).then((r) => r.data)
 const slugsOf = (rows: Array<{ listing_slug: string }>) => rows.map((r) => r.listing_slug).sort()
@@ -30,7 +30,7 @@ describe('new boolean filters', () => {
   it.each(NEW_BOOLS)('%s=true matches the table, and the column is shown on rows', async (col) => {
     const det = await detailsBySlug()
     const expected = [...det].filter(([, d]) => d[col] === true).map(([s]) => s).sort()
-    const d = await list({ [col]: true, fields: [col] })
+    const d = await listAll({ [col]: true, fields: [col] })
     expect(slugsOf(d.rows)).toEqual(expected)
     for (const r of d.rows) expect(r[col]).toBe(true)
   })

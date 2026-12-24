@@ -71,6 +71,18 @@ export async function rest(path: string, headers: Record<string, string> = {}) {
   return { status: res.status, body, text, requestId: res.headers.get('X-Request-Id') ?? '', headers: res.headers }
 }
 
+// Every match of a list query: one page holds 20 rows at most, so follow next_offset.
+export async function listAll(args: Record<string, unknown> = {}) {
+  const first = (await mcpOk('list_business_checking', { ...args, limit: 20 })).data
+  const rows = [...first.rows]
+  for (let offset = first.next_offset; offset !== null; ) {
+    const page = (await mcpOk('list_business_checking', { ...args, limit: 20, offset })).data
+    rows.push(...page.rows)
+    offset = page.next_offset
+  }
+  return { ...first, rows }
+}
+
 // ---- direct DB (the DB functions and tables are the oracle) ----
 export async function rpc(fn: string, args: Record<string, unknown>) {
   const { data, error } = await db.rpc(fn as never, args as never)

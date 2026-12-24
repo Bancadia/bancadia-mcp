@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, activeListings, defaultOrderSlugs, rpc, affiliateKeys, db } from './v2-helpers'
+import { mcpOk, listAll, activeListings, defaultOrderSlugs, rpc, affiliateKeys, db } from './v2-helpers'
 
 
 const slugsOf = (rows: Array<{ listing_slug: string }>) => rows.map((r) => r.listing_slug)
@@ -21,7 +21,7 @@ const list = (args: Record<string, unknown> = {}) => mcpOk('list_business_checki
 describe('v2 ordering', () => {
   it('without a client sort, listings are ordered by monthly_fee, then institution name, then product name, then id', async () => {
     const expected = await defaultOrderSlugs()
-    const d = await list({ limit: 20 })
+    const d = await listAll()
     expect(slugsOf(d.rows)).toEqual(expected)
   })
 
@@ -81,7 +81,7 @@ describe('v2 ordering', () => {
 // absent when the page already contains every match.
 describe('v2 matches_overview', () => {
   it('is in unpaginated order: overview slugs equal the unpaginated row slugs', async () => {
-    const unpaginated = slugsOf((await list({ limit: 20 })).rows)
+    const unpaginated = slugsOf((await listAll()).rows)
     const page = await list({ limit: 3 })
     expect(page.matches_overview.map((m: any) => m.slug)).toEqual(unpaginated)
   })
@@ -108,7 +108,7 @@ describe('v2 matches_overview', () => {
   })
 
   it('is absent when everything was returned (limit 20 >= matches)', async () => {
-    const d = await list({ limit: 20 })
+    const d = await list({ has_active_promotion: true, limit: 20 })
     expect(d.total_matches).toBe(d.returned)
     expect('matches_overview' in d).toBe(false)
   })
