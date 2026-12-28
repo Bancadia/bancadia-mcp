@@ -65,10 +65,12 @@ export function mockRedis(options: MockRedisOptions = {}) {
 export function mockAnalyticsTables(queryChain: unknown) {
   const eventInsert = vi.fn().mockResolvedValue({ data: null, error: null })
   const matchInsert = vi.fn().mockResolvedValue({ data: null, error: null })
+  const requestInsert = vi.fn().mockResolvedValue({ data: null, error: null })
   const from = vi.fn().mockImplementation((table: string) => {
+    if (table === 'request_events') return { insert: requestInsert }
     if (table === 'query_events') return { insert: eventInsert }
     if (table === 'query_match_events') return { insert: matchInsert }
     return queryChain
   })
-  return { from, eventInsert, matchInsert }
+  return { from, eventInsert, matchInsert, requestInsert }
 }

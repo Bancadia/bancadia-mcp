@@ -43,6 +43,10 @@ export type QueryOutcome =
 
 const MAX_ERROR_MESSAGE_LENGTH = 1000
 
+// Bancadia's own tools and dev servers: serve them, but keep them out of traffic numbers.
+export const isInternalUserAgent = (userAgent: string | null | undefined): boolean =>
+  !!userAgent?.startsWith('bancadia-internal/')
+
 // Fire-and-forget: writes one query_events row for the call, then (for an 'ok'
 // call with results) one query_match_events row per returned listing. Callers
 // pass the result to ctx.waitUntil() rather than awaiting it directly, so this
@@ -54,8 +58,7 @@ export async function recordQueryEvent(
   args: Record<string, unknown>,
   outcome: QueryOutcome
 ): Promise<void> {
-  // Bancadia's own tools and dev servers: serve them, but keep them out of traffic numbers.
-  if (meta.userAgent?.startsWith('bancadia-internal/')) return
+  if (isInternalUserAgent(meta.userAgent)) return
 
   try {
     const supabase = createSupabaseClient(env)

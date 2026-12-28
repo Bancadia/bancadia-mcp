@@ -47,7 +47,9 @@ export function createSurface(opts: SurfaceOptions) {
     let body: Rpc
     try {
       body = await c.req.json<Rpc>()
+      c.set('eventBody', body)
     } catch {
+      c.set('eventRpcError', -32700)
       return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400)
     }
     const { id, method, params = {} } = body
@@ -56,8 +58,10 @@ export function createSurface(opts: SurfaceOptions) {
     const source = opts.inlineData ? 'the data below' : 'structuredContent'
     const reply = (structuredContent: Record<string, unknown>, text: string) =>
       ok({ structuredContent, content: [{ type: 'text', text: opts.inlineData ? `${text}\n${JSON.stringify(structuredContent)}` : text }] })
-    const err = (code: number, message: string, status: 200 | 400 | 404 | 429 = 200) =>
-      c.json({ jsonrpc: '2.0', id, error: { code, message } }, status)
+    const err = (code: number, message: string, status: 200 | 400 | 404 | 429 = 200) => {
+      c.set('eventRpcError', code)
+      return c.json({ jsonrpc: '2.0', id, error: { code, message } }, status)
+    }
 
     switch (method) {
       case 'initialize': {
@@ -114,12 +118,17 @@ export function createSurface(opts: SurfaceOptions) {
           } catch { /* Redis down: proceed without a session */ }
         }
 
-        const meta = (toolName: string) => newQueryMeta(c.req.raw, { toolName, developerId: null, channel: opts.channel, sessionId, chatConversationId })
+        const run = async (toolName: string, toolArgs: Record<string, unknown>) => {
+          const meta = newQueryMeta(c.req.raw, { toolName, developerId: null, channel: opts.channel, sessionId, chatConversationId })
+          const r = await runTool(toolName, toolArgs, meta, c.env, c.executionCtx)
+          c.set('eventRequestId', meta.requestId) // only now: a throw above writes no query_events row
+          return r
+        }
         const fail = (text: string) => ok({ isError: true, content: [{ type: 'text', text }] })
         const callArgs = (params.arguments as Record<string, unknown> | undefined) ?? {}
 
         if (data) {
-          const r = await runTool(name, { ...data.defaults, ...callArgs }, meta(name), c.env, c.executionCtx)
+          const r = await run(name, { ...data.defaults, ...callArgs })
           if (r.status !== 'ok') return fail(failureMessage(r))
           const shaped = shapeData(r.results)
           if (data.empty && !(shaped[data.key] as unknown[] | undefined)?.length) return fail(data.empty)
@@ -132,13 +141,13 @@ export function createSurface(opts: SurfaceOptions) {
         const asked = ((args.fields as string[] | undefined) ?? []).filter((f) => !f.endsWith('_display'))
         args.fields = [...new Set([...CARD_FIELDS, ...CONTEXT_FIELDS, ...asked])]
 
-        let r = await runTool(V2_LIST, args, meta(V2_LIST), c.env, c.executionCtx)
+        let r = await run(V2_LIST, args)
         if (r.status === 'invalid_args') {
           // v2 rejects the whole call on one unknown `fields` name (the model confuses filters or invented names for columns). Drop the names v2 lists and retry once.
           const bad = unknownFieldNames(r.message)
           if (bad.length) {
             args.fields = (args.fields as string[]).filter((f) => !bad.includes(f))
-            r = await runTool(V2_LIST, args, meta(V2_LIST), c.env, c.executionCtx)
+            r = await run(V2_LIST, args)
           }
         }
         if (r.status !== 'ok') return fail(failureMessage(r))
