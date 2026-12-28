@@ -54,6 +54,9 @@ export async function recordQueryEvent(
   args: Record<string, unknown>,
   outcome: QueryOutcome
 ): Promise<void> {
+  // Bancadia's own tools and dev servers: serve them, but keep them out of traffic numbers.
+  if (meta.userAgent?.startsWith('bancadia-internal/')) return
+
   try {
     const supabase = createSupabaseClient(env)
 

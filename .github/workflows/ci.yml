@@ -94,7 +94,7 @@ jobs:
       - name: Smoke test production
         run: |
           for i in 1 2 3 4 5; do
-            headers=$(curl -s -D - -o /dev/null -X POST https://mcp.bancadia.com/ \
+            headers=$(curl -s -D - -o /dev/null -A 'bancadia-internal/ci-smoke' -X POST https://mcp.bancadia.com/ \
               -H 'Content-Type: application/json' \
               -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' || true)
             if echo "$headers" | grep -q '^HTTP/[0-9.]* 200' && echo "$headers" | grep -qi '^mcp-session-id:'; then
