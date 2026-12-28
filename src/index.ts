@@ -18,6 +18,7 @@ import adminReviews from './admin/reviews'
 import chatgpt from './chatgpt/route'
 import claude from './claude/route'
 import { FAVICON_ICO, ICON_PNG_192 } from './lib/icons'
+import { requestEvents } from './lib/request-events'
 
 const app = new Hono<{ Bindings: Env }>()
 
@@ -47,6 +48,7 @@ function sendJsonRpc(
   status: JsonRpcStatus = 200
 ): Response | Promise<Response> {
   const body = { jsonrpc: '2.0', id, ...payload }
+  if ('error' in payload) c.set('eventRpcError', payload.error.code)
 
   if (status === 200 && (c.req.header('Accept') ?? '').includes('text/event-stream')) {
     return streamSSE(c, async (stream) => {
@@ -57,6 +59,9 @@ function sendJsonRpc(
 
   return c.json(body, status)
 }
+
+// Before every route, so refusals and unknown endpoints are logged too.
+app.use('*', requestEvents)
 
 // Admin listing API (admin credentials only; own CORS, no-store). Mounted before /v1 so the public router's
 // catch-all and wildcard CORS never see /v1/listings.
@@ -139,6 +144,7 @@ app.post('/', async (c) => {
     method: string
     params?: unknown
   }>()
+  c.set('eventBody', body)
   const { id, method, params } = body
   const isNotification = id === undefined
 
@@ -215,6 +221,7 @@ app.post('/', async (c) => {
   // tools/call — session required (checked above), bearer token optional
   if (method === 'tools/call') {
     const auth = await authenticate(c.req.raw, c.env, c.executionCtx)
+    c.set('eventAuth', auth.kind)
     if (auth.kind === 'invalid') {
       return sendJsonRpc(
         c,
@@ -258,6 +265,7 @@ app.post('/', async (c) => {
       // tools/call only runs after the session check above.
       const meta = newQueryMeta(c.req.raw, { toolName: name, developerId, channel: 'mcp', sessionId: sessionId as string })
       const r = await runTool(name, args, meta, c.env, c.executionCtx)
+      c.set('eventRequestId', meta.requestId) // only now: a throw above writes no query_events row
       if (r.status !== 'ok') {
         return sendJsonRpc(c, id, { error: { code: r.status === 'invalid_args' ? -32602 : -32603, message: failureMessage(r) } })
       }

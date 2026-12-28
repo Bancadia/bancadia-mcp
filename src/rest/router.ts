@@ -45,6 +45,7 @@ rest.onError((err, c) => {
 // Auth + rate limit for every data route. Returns a Response to short-circuit, else the developerId.
 async function gate(c: import('hono').Context<{ Bindings: Env; Variables: Vars }>) {
   const auth = await authenticate(c.req.raw, c.env, c.executionCtx)
+  c.set('eventAuth', auth.kind)
   // An invalid token still counts against the caller's IP bucket (brute-force guard).
   const key =
     auth.kind === 'developer' ? `token:${auth.tokenHash}` : `ip:${c.req.header('CF-Connecting-IP') ?? 'unknown'}`
@@ -103,10 +104,12 @@ async function serve(
         errorMessage: parsed.error,
       })
     )
+    c.set('eventRequestId', meta.requestId)
     return problem(c, 400, parsed.error)
   }
   const args = toArgs(parsed.args)
   const r = await runTool(toolName, args, meta, c.env, c.executionCtx, opts)
+  c.set('eventRequestId', meta.requestId) // only now: a throw above writes no query_events row
   if (r.status !== 'ok') return failure(c, r)
   const shaped = shape(r.results)
   if (!shaped)

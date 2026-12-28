@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 
+vi.mock('../lib/supabase', () => ({ createSupabaseClient: vi.fn() })) // no real request_events insert
 vi.mock('@upstash/redis', () => ({ Redis: vi.fn() }))
 
 import app from '../index'

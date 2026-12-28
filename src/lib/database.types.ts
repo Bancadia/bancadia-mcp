@@ -1946,6 +1946,76 @@ export type Database = {
           },
         ]
       }
+      request_events: {
+        Row: {
+          as_org: string | null
+          asn: number | null
+          auth: string | null
+          channel: string
+          client_name: string | null
+          client_version: string | null
+          country: string | null
+          created_at: string
+          http_method: string
+          id: string
+          path: string
+          protocol_version: string | null
+          request_id: string | null
+          rpc_error_code: number | null
+          rpc_method: string | null
+          session_id: string | null
+          status: number
+          tool_name: string | null
+          user_agent: string | null
+          verified_bot_category: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          as_org?: string | null
+          asn?: number | null
+          auth?: string | null
+          channel: string
+          client_name?: string | null
+          client_version?: string | null
+          country?: string | null
+          created_at?: string
+          http_method: string
+          id?: string
+          path: string
+          protocol_version?: string | null
+          request_id?: string | null
+          rpc_error_code?: number | null
+          rpc_method?: string | null
+          session_id?: string | null
+          status: number
+          tool_name?: string | null
+          user_agent?: string | null
+          verified_bot_category?: string | null
+        }
+        Update: {
+          as_org?: string | null
+          asn?: number | null
+          auth?: string | null
+          channel?: string
+          client_name?: string | null
+          client_version?: string | null
+          country?: string | null
+          created_at?: string
+          http_method?: string
+          id?: string
+          path?: string
+          protocol_version?: string | null
+          request_id?: string | null
+          rpc_error_code?: number | null
+          rpc_method?: string | null
+          session_id?: string | null
+          status?: number
+          tool_name?: string | null
+          user_agent?: string | null
+          verified_bot_category?: string | null
+        }
+        Relationships: []
+      }
       source_snapshots: {
         Row: {
           changed: boolean | null
