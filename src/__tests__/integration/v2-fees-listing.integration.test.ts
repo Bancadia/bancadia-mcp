@@ -38,7 +38,7 @@ describe('v2 fees_by_type', () => {
     const res = await fees({ fee_types: ['cash_deposit'], slugs: four })
     expect(bank(res, K.lili).fees[0]).toMatchObject({ amount: 0, amount_status: 'free' })
     const chase = bank(res, K.chase).fees[0]
-    expect(chase).toMatchObject({ amount: 0.3, fee_unit: 'percent', amount_status: 'set' })
+    expect(chase).toMatchObject({ amount: 0.3, fee_unit: 'per_100', amount_status: 'set' })
     expect(chase.free_allowance).toEqual({ amount: 5000, unit: 'usd', period: 'month' })
   })
 

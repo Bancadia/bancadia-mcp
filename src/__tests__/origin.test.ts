@@ -38,7 +38,8 @@ describe('Origin validation', () => {
       { Origin: 'https://bancadia.com' }
     )
     const ctx = createExecutionContext()
-    const response = await app.fetch(request, env, ctx)
+    // set here so a local .dev.vars override cannot change the result
+    const response = await app.fetch(request, { ...env, ALLOWED_ORIGINS: 'https://bancadia.com' }, ctx)
     await waitOnExecutionContext(ctx)
 
     expect(response.status).toBe(200)
