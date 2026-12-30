@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import type { Env } from '../types'
 import { createSupabaseClient } from './supabase'
-import { isInternalUserAgent } from './analytics'
+import { isInternalUserAgent, type Channel } from './analytics'
 import { SESSION_HEADER } from './session'
 import type { AuthResult } from './auth'
 
@@ -20,8 +20,7 @@ declare module 'hono' {
   }
 }
 
-type Channel = 'mcp' | 'chatgpt' | 'claude' | 'rest'
-const MCP_PATHS: Record<string, Channel> = { '/': 'mcp', '/chatgpt/mcp': 'chatgpt', '/claude/mcp': 'claude' }
+const MCP_PATHS: Record<string, Channel> = { '/': 'mcp', '/chatgpt/mcp': 'chatgpt', '/claude/mcp': 'claude', '/muse/mcp': 'muse' }
 
 function channelOf(method: string, path: string): Channel | undefined {
   if (method === 'POST' && Object.hasOwn(MCP_PATHS, path)) return MCP_PATHS[path]

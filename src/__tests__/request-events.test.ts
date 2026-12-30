@@ -80,6 +80,7 @@ describe('request_events', () => {
     ['/', 'mcp'],
     ['/chatgpt/mcp', 'chatgpt'],
     ['/claude/mcp', 'claude'],
+    ['/muse/mcp', 'muse'],
   ])('tools/call on %s shares request_id with query_events and keeps no arguments, IP or token', async (path, channel) => {
     const name = 'list_business_checking'
     await send(path, {
@@ -222,7 +223,7 @@ describe('request_events', () => {
     return { ctx, res: Promise.race([res, late]) }
   }
 
-  it.each(['/', '/chatgpt/mcp', '/claude/mcp'])('403 on %s does not wait for a body that never ends', async (path) => {
+  it.each(['/', '/chatgpt/mcp', '/claude/mcp', '/muse/mcp'])('403 on %s does not wait for a body that never ends', async (path) => {
     const body = new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode('{')) })
     const { res, ctx } = request(path, { method: 'POST', headers: { Origin: 'https://evil.example' }, body, duplex: 'half' } as RequestInit)
     expect((await res).status).toBe(403)

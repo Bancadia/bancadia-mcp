@@ -3,26 +3,28 @@ import type { Env } from '../types'
 import { runTool, failureMessage } from './run-tool'
 import { rateLimit } from './rate-limit'
 import { validateOrigin } from './origin'
-import { newQueryMeta } from './analytics'
+import { newQueryMeta, type Channel } from './analytics'
 import { negotiateProtocolVersion } from './mcp-protocol'
 import { createSession, getSession, touchSession, SESSION_HEADER } from './session'
-import { WIDGET_URI, WIDGET_MIME, widgetHtml } from '../chatgpt/widget'
+import { WIDGET_URI, WIDGET_MIME, widgetHtml, type WidgetHost } from '../chatgpt/widget'
 import { presentRow } from '../chatgpt/present'
 import {
   V2_LIST, DEFAULT_LIMIT, MAX_LIMIT, CARD_FIELDS, CONTEXT_FIELDS,
   DATA_TOOLS, shapeData, unknownFieldNames,
 } from '../chatgpt/tools'
 
-// Chatbot-host MCP surfaces (/chatgpt/mcp, /claude/mcp): MCP over plain JSON, noauth, read-only.
+// Chatbot-host MCP surfaces (/chatgpt/mcp, /claude/mcp, /muse/mcp): MCP over plain JSON, noauth, read-only.
 // Protocol and dispatch only: every tool runs through the shared runTool/V2_HANDLERS path, so query
 // logic, validation, link tagging and logging are not duplicated here (definitions are in ../chatgpt/tools).
 // The surfaces differ only by the options below.
 export type SurfaceOptions = {
-  channel: 'chatgpt' | 'claude' // query_events.channel, the application_url `src` tag and the rate-limit key prefix
+  channel: Exclude<Channel, 'mcp' | 'rest'> // query_events.channel, the application_url `src` tag and the rate-limit key prefix
   toolList: readonly unknown[]
   // ChatGPT hands the model structuredContent; Claude hands it only the text `content` block, so the
   // data has to be in the text too.
   inlineData: boolean
+  // Serve the MCP Apps widget. False: no resources, and the reply text must not assume the user sees cards.
+  widget: boolean
   // Issue an Mcp-Session-Id at initialize. Never required back: a missing, unknown or expired id logs
   // session_id NULL and the call proceeds (claude.ai is reported not to echo the header).
   sessions: boolean
@@ -34,6 +36,8 @@ export function logUnknown(kind: 'tool' | 'method', name: unknown, channel: stri
 }
 
 const DATA_CALL_TEXT = (src: string) => `Answer using only fields in ${src}. Write no links and add no facts that are not in the data.`
+// No widget: the reply is all the user sees, so it has to carry the accounts and their links.
+const TEXT_ONLY_CALL_TEXT = (src: string) => `Answer using only fields in ${src}. Add no facts that are not in the data, and write no link except an account's application_url.`
 
 type Rpc = { jsonrpc: string; id?: unknown; method: string; params?: Record<string, unknown> }
 
@@ -71,7 +75,7 @@ export function createSurface(opts: SurfaceOptions) {
         }
         return ok({
           protocolVersion: negotiateProtocolVersion(params.protocolVersion),
-          capabilities: { tools: {}, resources: {} },
+          capabilities: { tools: {}, ...(opts.widget && { resources: {} }) },
           serverInfo: { name: 'Bancadia', version: '0.1.0' },
         })
       }
@@ -80,14 +84,14 @@ export function createSurface(opts: SurfaceOptions) {
       case 'tools/list':
         return ok({ tools: opts.toolList })
       case 'resources/list':
-        return ok({ resources: [{ uri: WIDGET_URI, name: 'Business checking results', mimeType: WIDGET_MIME }] })
+        return ok({ resources: opts.widget ? [{ uri: WIDGET_URI, name: 'Business checking results', mimeType: WIDGET_MIME }] : [] })
       case 'resources/read': {
-        if (params.uri !== WIDGET_URI) return err(-32002, `Resource not found: ${String(params.uri)}`)
+        if (!opts.widget || params.uri !== WIDGET_URI) return err(-32002, `Resource not found: ${String(params.uri)}`)
         return ok({
           contents: [{
             uri: WIDGET_URI,
             mimeType: WIDGET_MIME,
-            text: widgetHtml(opts.channel),
+            text: widgetHtml(opts.channel as WidgetHost),
             _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } } },
           }],
         })
@@ -132,7 +136,7 @@ export function createSurface(opts: SurfaceOptions) {
           if (r.status !== 'ok') return fail(failureMessage(r))
           const shaped = shapeData(r.results)
           if (data.empty && !(shaped[data.key] as unknown[] | undefined)?.length) return fail(data.empty)
-          return reply(shaped, DATA_CALL_TEXT(source))
+          return reply(shaped, (opts.widget ? DATA_CALL_TEXT : TEXT_ONLY_CALL_TEXT)(source))
         }
 
         const args: Record<string, unknown> = { ...callArgs }
@@ -158,6 +162,8 @@ export function createSurface(opts: SurfaceOptions) {
           rows: (rest.rows as Record<string, unknown>[]).map(presentRow),
         }
         const n = structured.rows.length
+        const matched = `${n} of ${String(structured.total_matches)} matching accounts`
+        if (!opts.widget) return reply(structured, `${matched}. ${TEXT_ONLY_CALL_TEXT(source)}`)
         return reply(structured, `${n} of ${String(structured.total_matches)} matching accounts shown as cards. Do not list or restate the cards or write any links. Add analysis of what separates the options, using only fields in ${source}.`)
       }
       default:

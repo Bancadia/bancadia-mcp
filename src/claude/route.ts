@@ -8,4 +8,4 @@ const claudeTool = (t: (typeof TOOL_LIST)[number]) => ({
   _meta: Object.fromEntries(Object.entries(t._meta).filter(([k]) => !k.startsWith('openai/') && k !== 'securitySchemes')),
 })
 
-export default createSurface({ channel: 'claude', toolList: TOOL_LIST.map(claudeTool), inlineData: true, sessions: true })
+export default createSurface({ channel: 'claude', toolList: TOOL_LIST.map(claudeTool), inlineData: true, sessions: true, widget: true })
