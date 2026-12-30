@@ -66,7 +66,7 @@
     },
     {
       "name": "fees_by_type",
-      "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending.",
+      "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -80,7 +80,7 @@
     },
     {
       "name": "get_listing",
-      "description": "Detail on 1-4 listings. Pick sections; detail_has shows what else exists. Features are capped; search_facts is better for text. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending.",
+      "description": "Detail on 1-4 listings. Pick sections; detail_has shows what else exists. Features are capped; search_facts is better for text. foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending.",
       "inputSchema": {
         "type": "object",
         "properties": {

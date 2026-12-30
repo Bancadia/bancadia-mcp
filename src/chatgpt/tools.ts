@@ -1,4 +1,4 @@
-import { TOOLS_V2 } from '../lib/tools-v2'
+import { FX_FEE_DEFINITION, TOOLS_V2 } from '../lib/tools-v2'
 import { WIDGET_URI } from './widget'
 
 // ChatGPT-facing tool definitions. Nothing here queries data: every tool maps to a v2 tool run by the
@@ -122,7 +122,7 @@ export const DATA_TOOLS: Record<string, DataTool> = {
     title: 'Business checking account details',
     busy: ['Getting account details', 'Got account details'],
     intro:
-      'Full details (rates, fees, features, limits, plan tiers, promotions) for 1-4 business checking accounts by listing_slug from list_business_checking rows. For "learn more" about one account (for example after the user taps Learn More on a card) pass its single slug; to compare accounts the user named, pass up to 4. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending.',
+      'Full details (rates, fees, features, limits, plan tiers, promotions) for 1-4 business checking accounts by listing_slug from list_business_checking rows. For "learn more" about one account (for example after the user taps Learn More on a card) pass its single slug; to compare accounts the user named, pass up to 4. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending. ' + FX_FEE_DEFINITION,
     style:
       'RESPONSE STYLE: explain why this account would or would not suit THIS user\'s situation (entity type, state, industry, cash use, balance and priorities they stated earlier in the chat), tying specific fees, features, promotions and tiers from the returned data to that situation; lead with the fit, then the key costs and conditions. When comparing, say which fits their situation better and why. Be concrete, not a brochure, and never write any link. If their situation is unknown, say what the account suits and where it is weak, then ask what matters to them.',
     key: 'listings',

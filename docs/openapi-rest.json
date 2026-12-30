@@ -716,7 +716,7 @@
       "get": {
         "operationId": "compareBusinessCheckingFees",
         "summary": "Compare specific fees across all listings",
-        "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending. data is an array of banks. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "Compare specific fees across banks: each bank's fee rows (amount, unit, allowance, waiver, tiers). foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate. membership_eligibility = who may join (absent = no membership needed): check the user qualifies before recommending. data is an array of banks. Use - in place of {listing_slug} to read across all listings. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -1070,7 +1070,7 @@
       "get": {
         "operationId": "getBusinessCheckingListingFees",
         "summary": "Get a listing's fees",
-        "description": "Returns only the fees section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
+        "description": "foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate. Returns only the fees section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. Every bank row's application_url is a tracked Bancadia link: give it to the user exactly as returned, including its query string.",
         "tags": [
           "Business checking"
         ],
@@ -2574,7 +2574,7 @@
           },
           "fees": {
             "type": "array",
-            "description": "Every fee row, each with its plan (\"all plans\" or a plan name).",
+            "description": "Every fee row, each with its plan (\"all plans\" or a plan name). foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate.",
             "items": {
               "type": "object",
               "additionalProperties": true
@@ -2803,6 +2803,7 @@
           },
           "fees": {
             "type": "array",
+            "description": "foreign_transaction = what a USD-funded business pays on top of the converted amount (not part of the fee) for a card purchase in another currency, whatever the bank calls it (foreign transaction, currency conversion, FX mark-up). Percent; amount_status free = truly zero, not_published = charge mentioned, no rate.",
             "items": {
               "type": "object",
               "additionalProperties": true
