@@ -2666,6 +2666,7 @@ export type Database = {
         | "established_smb"
         | "high_growth"
         | "side_hustle"
+        | "international_finance_operations"
       traffic_source_enum:
         | "organic"
         | "llm"
@@ -2928,6 +2929,7 @@ export const Constants = {
         "established_smb",
         "high_growth",
         "side_hustle",
+        "international_finance_operations",
       ],
       traffic_source_enum: [
         "organic",

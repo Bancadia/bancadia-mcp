@@ -104,7 +104,7 @@ const SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions',
 // validateArgs, so a listing missing here would be unreachable. integration/chatgpt-listing-slugs fails when
 // this list and the database differ, so adding a listing means updating it here too.
 export const LISTING_SLUGS = [
-  'american-express-business-checking', 'arc-business-account', 'axos-business-checking', 'bank-of-america-business-advantage-banking', 'bluevine-business-checking', 'brex-business-account', 'capital-one-business-checking', 'citibank-streamlined-checking', 'found-online-business-checking',
+  'airwallex-business-account', 'american-express-business-checking', 'arc-business-account', 'axos-business-checking', 'bank-of-america-business-advantage-banking', 'bluevine-business-checking', 'brex-business-account', 'capital-one-business-checking', 'citibank-streamlined-checking', 'found-online-business-checking',
   'grasshopper-small-business-checking', 'highbeam-business-checking', 'jpmorgan-chase-bank-business-complete-checking',
   'karat-business-checking', 'lili-business-checking', 'mercury-business-banking', 'navy-federal-business-checking', 'novo-business-checking',
   'ramp-business-checking', 'relay-business-checking', 'rho-business-checking', 'us-bank-business-checking',

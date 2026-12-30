@@ -32,6 +32,7 @@ export const BUSINESS_PROFILE_DESCRIPTIONS: Partial<Record<TargetSegment, string
   established_smb: 'operating business with existing revenue/history',
   high_growth: 'rapidly scaling regardless of funding source',
   side_hustle: 'part-time/secondary business run alongside other work or a day job',
+  international_finance_operations: 'runs cross-border payments, FX or other global financial operations',
 }
 
 function buildEnumSchema(descriptions: Partial<Record<TargetSegment, string>>) {
