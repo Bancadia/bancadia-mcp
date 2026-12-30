@@ -17,4 +17,4 @@ console.log(`v2 tools/list: ${schemaChars} chars = ${approx(JSON.stringify(list)
 
 const call = await (await post({ method: 'tools/call', params: { name: 'list_business_checking', arguments: {} } }, h)).json()
 const text = call.result.content[0].text
-console.log(`default list (7 rows, tagged): ${text.length} chars = ${approx(text)} tokens (budget 5000)`)
+console.log(`default list (7 rows, tagged): ${text.length} chars = ${approx(text)} tokens (budget 7000)`)
