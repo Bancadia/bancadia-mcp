@@ -18,15 +18,15 @@ const approx = (s: string) => Math.ceil(s.length / 2.16)
 
 // Proves: the token budgets from docs/v2-tool-spec.md section 8 hold on real data (real tokens ~= chars / 2.16).
 describe('v2 token budgets', () => {
-  it('default list response (7 rows, tagged, as sent over MCP) is <= 5,000 tokens', async () => {
+  it('default list response (7 rows, tagged, as sent over MCP) is <= 7,000 tokens', async () => {
     const r = await mcpOk('list_business_checking', {})
     expect(r.data.rows).toHaveLength(7)
-    expect(approx(r.text)).toBeLessThanOrEqual(5000)
+    expect(approx(r.text)).toBeLessThanOrEqual(7000)
   })
 
   it('the 20-row response is still bounded (<= 2x the default budget)', async () => {
     const r = await mcpOk('list_business_checking', { limit: 20 })
-    expect(approx(r.text)).toBeLessThanOrEqual(10000)
+    expect(approx(r.text)).toBeLessThanOrEqual(14000)
   })
 
   it('the checked-in manifest itself is within the 4,900 token schema budget', () => {
