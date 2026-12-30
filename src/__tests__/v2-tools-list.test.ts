@@ -7,6 +7,7 @@ vi.mock('@upstash/redis', () => ({ Redis: vi.fn() }))
 import app from '../index'
 import { mockRedis, withSession } from './helpers'
 import v2Manifest from '../../docs/v2-tool-manifest.json'
+import { FX_FEE_DEFINITION } from '../lib/tools-v2'
 
 const V2_NAMES = ['list_business_checking', 'search_facts', 'fees_by_type', 'get_listing']
 
@@ -43,9 +44,14 @@ describe('v2 tools/list', () => {
     expect(body.result).toEqual(v2Manifest)
   })
 
-  it('schema budget: JSON.stringify(tools) <= 4,900 tokens (chars / 2.16)', async () => {
+  it('the fee-bearing tools carry the foreign_transaction definition', () => {
+    for (const name of ['fees_by_type', 'get_listing'])
+      expect(v2Manifest.tools.find((t) => t.name === name)!.description).toContain(FX_FEE_DEFINITION)
+  })
+
+  it('schema budget: JSON.stringify(tools) <= 5,300 tokens (chars / 2.16)', async () => {
     const body = await (await toolsList()).json<{ result: { tools: unknown[] } }>()
-    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(4900)
+    expect(Math.ceil(JSON.stringify(body.result.tools).length / 2.16)).toBeLessThanOrEqual(5300)
   })
 
   it('v2 list schema uses rank_industries/rank_profiles (RANK ONLY) and no target_* names', async () => {

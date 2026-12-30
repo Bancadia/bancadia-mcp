@@ -1,4 +1,4 @@
-import { TOOLS_V2 } from './tools-v2'
+import { FX_FEE_DEFINITION, TOOLS_V2 } from './tools-v2'
 
 type Schema = Record<string, unknown>
 type ToolSchema = { properties: Record<string, Schema>; required?: readonly string[] }
@@ -127,7 +127,7 @@ const section = (route: string, title: string, key: string) => ({
   get: {
     operationId: `getBusinessCheckingListing${title}`,
     summary: `Get a listing's ${route}`,
-    description: `${key === 'rates' ? `Every interest rate on the listing. ${IS_UP_TO} ` : ''}Returns only the ${route} section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
+    description: `${key === 'rates' ? `Every interest rate on the listing. ${IS_UP_TO} ` : key === 'fees' ? `${FX_FEE_DEFINITION} ` : ''}Returns only the ${route} section of one listing, complete and uncapped (the same rows as the full single-listing response; no truncation, and the extra detail fields such as as_of where held). Takes no query parameters. data is that section's array (empty when the listing has none); meta.listing carries listing_slug and its tracked application_url. ${TRACKED_LINK}`,
     tags: ['Business checking'],
     parameters: [slugParam],
     responses: {
@@ -262,7 +262,7 @@ export function buildOpenApi() {
             apy_max_earned_in: { type: 'string', description: 'earned_in of the rate that gives apy_max. Present with apy_max.' },
             limits: { type: 'object', additionalProperties: { oneOf: [{ type: 'number' }, { type: 'string', enum: ['unlimited'] }] }, description: 'Limit key to number or "unlimited" (user_logins = most people who can have their own login, the owner included), for the matched plan, else the default plan. plan_tiers[].limits has each plan.' },
             plan_tiers: { type: 'array', description: 'The plans, absent when the account has none: plan_name, monthly_fee, monthly_fee_waiver_condition, is_default and that plan\'s limits.', items: { type: 'object', additionalProperties: true } },
-            fees: { type: 'array', description: 'Every fee row, each with its plan ("all plans" or a plan name).', items: { type: 'object', additionalProperties: true } },
+            fees: { type: 'array', description: `Every fee row, each with its plan ("all plans" or a plan name). ${FX_FEE_DEFINITION}`, items: { type: 'object', additionalProperties: true } },
             matched_plan: {
               type: 'object',
               description: 'Present with monthly_fee_max, apy_min, expected_balance_usd, an integrations filter or min_limits: the one plan that meets all of them ("all plans" for a listing without plans). Outright matches are picked before waivable ones, then the cheapest. waiver_condition is present only when monthly_fee is over monthly_fee_max and the plan matched because the fee can be waived to $0; without a sort, those rows come after the outright ones.',
@@ -311,7 +311,7 @@ export function buildOpenApi() {
             tiers: { type: 'array', items: { type: 'object', additionalProperties: true } },
             rates: arrayOf('Rate'),
             limits: { type: 'array', description: 'One entry per plan scope; plan is "all plans" or a plan name.', items: { type: 'object', properties: { plan: { type: 'string' }, limits: { type: 'object', additionalProperties: true }, as_of: { type: 'string' } } } },
-            fees: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            fees: { type: 'array', description: FX_FEE_DEFINITION, items: { type: 'object', additionalProperties: true } },
             features: { type: 'array', items: { type: 'object', additionalProperties: true } },
             promotions: { type: 'array', items: { type: 'object', additionalProperties: true } },
           },
