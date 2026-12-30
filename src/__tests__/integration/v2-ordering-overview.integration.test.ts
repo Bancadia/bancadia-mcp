@@ -70,8 +70,8 @@ describe('v2 ordering', () => {
   })
 
   it('rank_industries/rank_profiles only reorder: they never change total_matches', async () => {
-    const base = await list({ limit: 20 })
-    const ranked = await list({ rank_industries: ['ecommerce'], rank_profiles: ['early_stage_startup'], limit: 20 })
+    const base = await listAll()
+    const ranked = await listAll({ rank_industries: ['ecommerce'], rank_profiles: ['early_stage_startup'] })
     expect(ranked.total_matches).toBe(base.total_matches)
     expect(slugsOf(ranked.rows).sort()).toEqual(slugsOf(base.rows).sort())
   })

@@ -199,7 +199,8 @@ describe.runIf(LOCAL)('plan-aware list_business_checking (local database, throwa
 
   it('an explicit sort wins over outright-first', async () => {
     const d = await list({ monthly_fee_max: 0, sort: 'monthly_fee_desc' })
-    expect(d.rows[0].listing_slug).toBe(Q) // $25, the highest fee, though it only passes once waived
+    // $25, the highest fee among the fixtures, though it only passes once waived (real listings are left out)
+    expect(d.rows.find((r: any) => r.listing_slug.startsWith('it-')).listing_slug).toBe(Q)
   })
 
   it('not on record with a price cap: only plans within the cap count', async () => {
