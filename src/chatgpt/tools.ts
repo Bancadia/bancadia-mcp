@@ -36,26 +36,28 @@ const v2 = (name: string) => TOOLS_V2.find((t) => t.name === name)!
 const noLinks = (t: string) => t.replace(/ with application_url/g, '').replace(/\s*Give application_url[^.]*\./g, '')
 
 // Only these sentences depend on whether the host renders the widget; the rest of the search text is shared.
-type SearchHostText = { intro: string; membership: string; paging: string }
+type SearchHostText = { intro: string; naming: string; membership: string; paging: string }
 const CARDS: SearchHostText = {
   intro:
     'The user sees a horizontally scrolling card for each returned row (name, fee, opening deposit, APY or yield, insurance, Learn More button); you receive the same rows (up to ' + MAX_LIMIT + '). Tapping Learn More on a card sends you a message asking about that account. ' +
     'RESPONSE STYLE: never list or restate the cards, and never write or repeat application_url or any link. ' +
     'Write 2-4 sentences of analysis the cards cannot give: ',
+  naming: 'naming a bank only where a difference matters ',
   membership: 'the cards do not show it, so ',
   paging: 'NEVER page on your own: each call draws another card widget under the first. ',
 }
 const TEXT_ONLY: SearchHostText = {
   intro:
     'The user sees only your reply, never the returned rows (up to ' + MAX_LIMIT + '). ' +
-    'RESPONSE STYLE: name each account worth considering with its key figures. To link one, give its application_url exactly as returned, and never write any other link. ' +
+    'RESPONSE STYLE: name each account worth considering with its key figures. For each account you recommend, give its application_url exactly as returned, and never write any other link. ' +
     'Then say ',
+  naming: '',
   membership: '',
   paging: '',
 }
 const searchText = (host: SearchHostText) =>
   'Search US business checking accounts by the customer\'s needs. ' + host.intro +
-  'what actually separates these options in the returned fields (e.g. which pay APY and what unlocks it, extended deposit insurance, cash-deposit limits or fees, transaction limits, integrations), naming a bank only where a difference matters (never call any result top, best or leading). ' +
+  'what actually separates these options in the returned fields (e.g. which pay APY and what unlocks it, extended deposit insurance, cash-deposit limits or fees, transaction limits, integrations), ' + host.naming + '(never call any result top, best or leading). ' +
   'If the user stated their circumstances (entity type, state, industry, cash use, balance, priorities), say which results fit best and why in terms of those circumstances, citing the fields. ' +
   'When the ask is about who an account is built for (content creator, ecommerce seller, restaurant, startup, side hustle...), pass the matching rank_industries / rank_profiles values: they rank and never exclude, and an explicit sort comes first, so omit sort for a fit ask. Then say which returned accounts are tagged for that segment (target_industries / target_business_profiles) and which are not. ' +
   'Rates: earned_in checking or sub_account is on the account itself; any other value is a paired or linked product, say so. requirements is free text: check it against what you know of the user before saying they qualify. A rate with plan_monthly_fee: say the plan price with it. rates holds only rates that pass apy_min and expected_balance_usd (rates_not_matched = count left out). apy_max_earned_in = where apy_max is earned; matched_plan = the plan and its qualifying rate; matched_limits and limits_not_on_record come with min_limits (the latter = left out only because a limit is not stored, not a no). With apy_min or expected_balance_usd, accounts whose qualifying rate is on the account itself rank first. `fields` may include limits (the matched plan\'s limits). ' +
@@ -187,10 +189,9 @@ function dataToolDescriptor(name: string, d: DataTool) {
 export const TOOL_LIST = [LIST_TOOL, ...Object.entries(DATA_TOOLS).map(([n, d]) => dataToolDescriptor(n, d))]
 
 // The same tools for a host with no widget (/muse/mcp): no _meta at all, and no wording that assumes cards.
-// Data tool results carry no links (shapeData), so a link there can only be the search row's application_url.
 const textOnly = (s: string) =>
   s.replace(' (for example after the user taps Learn More on a card)', '')
-    .replace(/(,? and|;) never write any link/, '$1 link an account only with the application_url from its list_business_checking row')
+    .replace(/(,? and|;) never write any link/, '$1 link an account only with its application_url exactly as returned')
 
 export const TEXT_ONLY_TOOL_LIST = TOOL_LIST.map(({ _meta, ...t }) => ({
   ...t,
@@ -202,9 +203,12 @@ const stripLinks = (x: unknown): unknown =>
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'application_url').map(([k, v]) => [k, stripLinks(v)]))
   : x
 
-// structuredContent must be an object (fees_by_type returns a bare array) and carries no links.
-export const shapeData = (results: object): Record<string, unknown> =>
-  stripLinks(Array.isArray(results) ? { results } : results) as Record<string, unknown>
+// structuredContent must be an object (fees_by_type returns a bare array). Links are dropped where the cards
+// carry them; a text-only host keeps them, or a get_listing answer would have nothing to link to.
+export const shapeData = (results: object, keepLinks = false): Record<string, unknown> => {
+  const shaped = Array.isArray(results) ? { results } : results
+  return (keepLinks ? shaped : stripLinks(shaped)) as Record<string, unknown>
+}
 
 // v2 rejects the whole call on one unknown `fields` name and the message lists every offender.
 export function unknownFieldNames(message: string): string[] {

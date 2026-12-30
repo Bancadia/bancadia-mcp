@@ -134,7 +134,7 @@ export function createSurface(opts: SurfaceOptions) {
         if (data) {
           const r = await run(name, { ...data.defaults, ...callArgs })
           if (r.status !== 'ok') return fail(failureMessage(r))
-          const shaped = shapeData(r.results)
+          const shaped = shapeData(r.results, !opts.widget)
           if (data.empty && !(shaped[data.key] as unknown[] | undefined)?.length) return fail(data.empty)
           return reply(shaped, (opts.widget ? DATA_CALL_TEXT : TEXT_ONLY_CALL_TEXT)(source))
         }

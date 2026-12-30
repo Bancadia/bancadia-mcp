@@ -89,10 +89,11 @@ describe('muse MCP surface', () => {
     expect(db.eventInsert.mock.calls[0]![0]).toMatchObject({ channel: 'muse', session_id: null })
   })
 
-  it('data tool call: data is in the text block', async () => {
+  it('data tool call: data and its src=muse link are in the text block', async () => {
     mockRedis({})
     setupDb({ get_listing_sections: { data: listingPayload() } })
     const { body } = await rpc('tools/call', { name: 'get_listing', arguments: { slugs: ['a-bank'] } })
     expect(JSON.parse(body.result.content[0].text.split('\n').slice(1).join('\n'))).toEqual(body.result.structuredContent)
+    expect(body.result.content[0].text).toMatch(/"application_url":"[^"]*[?&]src=muse&/)
   })
 })
