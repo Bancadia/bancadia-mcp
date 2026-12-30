@@ -35,21 +35,42 @@ const v2 = (name: string) => TOOLS_V2.find((t) => t.name === name)!
 // Links are not shown on this surface (the answer is prose), so drop v2 text that talks about them.
 const noLinks = (t: string) => t.replace(/ with application_url/g, '').replace(/\s*Give application_url[^.]*\./g, '')
 
-const SEARCH_TEXT =
-  'Search US business checking accounts by the customer\'s needs. The user sees a horizontally scrolling card for each returned row (name, fee, opening deposit, APY or yield, insurance, Learn More button); you receive the same rows (up to ' + MAX_LIMIT + '). Tapping Learn More on a card sends you a message asking about that account. ' +
-  'RESPONSE STYLE: never list or restate the cards, and never write or repeat application_url or any link. ' +
-  'Write 2-4 sentences of analysis the cards cannot give: what actually separates these options in the returned fields (e.g. which pay APY and what unlocks it, extended deposit insurance, cash-deposit limits or fees, transaction limits, integrations), naming a bank only where a difference matters (never call any result top, best or leading). ' +
+// Only these sentences depend on whether the host renders the widget; the rest of the search text is shared.
+type SearchHostText = { intro: string; naming: string; membership: string; paging: string }
+const CARDS: SearchHostText = {
+  intro:
+    'The user sees a horizontally scrolling card for each returned row (name, fee, opening deposit, APY or yield, insurance, Learn More button); you receive the same rows (up to ' + MAX_LIMIT + '). Tapping Learn More on a card sends you a message asking about that account. ' +
+    'RESPONSE STYLE: never list or restate the cards, and never write or repeat application_url or any link. ' +
+    'Write 2-4 sentences of analysis the cards cannot give: ',
+  naming: 'naming a bank only where a difference matters ',
+  membership: 'the cards do not show it, so ',
+  paging: 'NEVER page on your own: each call draws another card widget under the first. ',
+}
+const TEXT_ONLY: SearchHostText = {
+  intro:
+    'The user sees only your reply, never the returned rows (up to ' + MAX_LIMIT + '). ' +
+    'RESPONSE STYLE: name each account worth considering with its key figures. For each account you recommend, give its application_url exactly as returned, and never write any other link. ' +
+    'Then say ',
+  naming: '',
+  membership: '',
+  paging: '',
+}
+const searchText = (host: SearchHostText) =>
+  'Search US business checking accounts by the customer\'s needs. ' + host.intro +
+  'what actually separates these options in the returned fields (e.g. which pay APY and what unlocks it, extended deposit insurance, cash-deposit limits or fees, transaction limits, integrations), ' + host.naming + '(never call any result top, best or leading). ' +
   'If the user stated their circumstances (entity type, state, industry, cash use, balance, priorities), say which results fit best and why in terms of those circumstances, citing the fields. ' +
   'When the ask is about who an account is built for (content creator, ecommerce seller, restaurant, startup, side hustle...), pass the matching rank_industries / rank_profiles values: they rank and never exclude, and an explicit sort comes first, so omit sort for a fit ask. Then say which returned accounts are tagged for that segment (target_industries / target_business_profiles) and which are not. ' +
   'Rates: earned_in checking or sub_account is on the account itself; any other value is a paired or linked product, say so. requirements is free text: check it against what you know of the user before saying they qualify. A rate with plan_monthly_fee: say the plan price with it. rates holds only rates that pass apy_min and expected_balance_usd (rates_not_matched = count left out). apy_max_earned_in = where apy_max is earned; matched_plan = the plan and its qualifying rate; matched_limits and limits_not_on_record come with min_limits (the latter = left out only because a limit is not stored, not a no). With apy_min or expected_balance_usd, accounts whose qualifying rate is on the account itself rank first. `fields` may include limits (the matched plan\'s limits). ' +
-  'membership_eligibility on a row = who may join (absent = no membership needed): the cards do not show it, so always state it, and check the user qualifies before recommending that account. ' +
+  'membership_eligibility on a row = who may join (absent = no membership needed): ' + host.membership + 'always state it, and check the user qualifies before recommending that account. ' +
   GROUND + ' If nothing matches, say so and suggest loosening filters. ' +
   'Units: when you mention a fee, deposit or APY, quote the row\'s monthly_fee_display / minimum_opening_deposit_display / apy_display / insurance_display strings. ' + UNITS + ' ' +
   '`fields` takes database column names only: the *_display strings are always included, and filter parameters (integrations_any, integrations_all, ...) are never fields. ' +
   'For banks with built-in invoicing (AR), bill management (AP), tax planning or bookkeeping, meaning the bank\'s own software rather than a third-party tool, pass integrations_any ["native-ar", "native-ap", "native-tax-planning", "native-bookkeeping", "tap-to-pay"] (integrations_all for several). For banks that let a business accept card payments by tapping the customer\'s card to the business\'s own phone with no reader, pass integrations_any ["tap-to-pay"] (usually Stripe/Square-powered, standard processing fees); accounting_integration_available means third-party accounting sync only, never built-in tools. ' +
   'When the user asks to learn more about an account, call get_listing with that account\'s listing_slug in slugs; for a free-text lookup of a fee or feature across banks call search_facts; to compare specific fees across banks call fees_by_type. ' +
   'Omit `limit` unless the user asks for fewer or more results (default ' + DEFAULT_LIMIT + ', max ' + MAX_LIMIT + '). ' +
-  'NEVER page on your own: each call draws another card widget under the first. When total_matches exceeds the rows shown, matches_overview names every match, so mention the rest by name or fetch them with get_listing (up to 4 slugs per call). Use next_offset as offset only when the user asks to see more.'
+  host.paging + 'When total_matches exceeds the rows shown, matches_overview names every match, so mention the rest by name or fetch them with get_listing (up to 4 slugs per call). Use next_offset as offset only when the user asks to see more.'
+
+const SEARCH_TEXT = searchText(CARDS)
 
 const listBase = v2(V2_LIST)
 const LIST_TOOL = {
@@ -167,14 +188,27 @@ function dataToolDescriptor(name: string, d: DataTool) {
 
 export const TOOL_LIST = [LIST_TOOL, ...Object.entries(DATA_TOOLS).map(([n, d]) => dataToolDescriptor(n, d))]
 
+// The same tools for a host with no widget (/muse/mcp): no _meta at all, and no wording that assumes cards.
+const textOnly = (s: string) =>
+  s.replace(' (for example after the user taps Learn More on a card)', '')
+    .replace(/(,? and|;) never write any link/, '$1 link an account only with its application_url exactly as returned')
+
+export const TEXT_ONLY_TOOL_LIST = TOOL_LIST.map(({ _meta, ...t }) => ({
+  ...t,
+  description: t.name === V2_LIST ? searchText(TEXT_ONLY) : textOnly(t.description),
+}))
+
 const stripLinks = (x: unknown): unknown =>
   Array.isArray(x) ? x.map(stripLinks)
   : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'application_url').map(([k, v]) => [k, stripLinks(v)]))
   : x
 
-// structuredContent must be an object (fees_by_type returns a bare array) and carries no links.
-export const shapeData = (results: object): Record<string, unknown> =>
-  stripLinks(Array.isArray(results) ? { results } : results) as Record<string, unknown>
+// structuredContent must be an object (fees_by_type returns a bare array). Links are dropped where the cards
+// carry them; a text-only host keeps them, or a get_listing answer would have nothing to link to.
+export const shapeData = (results: object, keepLinks = false): Record<string, unknown> => {
+  const shaped = Array.isArray(results) ? { results } : results
+  return (keepLinks ? shaped : stripLinks(shaped)) as Record<string, unknown>
+}
 
 // v2 rejects the whole call on one unknown `fields` name and the message lists every offender.
 export function unknownFieldNames(message: string): string[] {

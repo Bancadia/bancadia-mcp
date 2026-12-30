@@ -17,6 +17,7 @@ import adminListings from './admin/app'
 import adminReviews from './admin/reviews'
 import chatgpt from './chatgpt/route'
 import claude from './claude/route'
+import muse from './muse/route'
 import { FAVICON_ICO, ICON_PNG_192 } from './lib/icons'
 import { requestEvents } from './lib/request-events'
 
@@ -75,6 +76,8 @@ app.route('/v1', rest)
 app.route('/chatgpt', chatgpt)
 // Claude connector: same tools plus data in the text block and an optional Mcp-Session-Id; see src/claude/
 app.route('/claude', claude)
+// Meta Muse connector: same tools with text-only wording and no widget; see src/muse/
+app.route('/muse', muse)
 
 // Site icon for favicon fetchers (the directory and Claude show the icon fetched from this host)
 const iconRoute = (body: Uint8Array, type: string) => () =>
