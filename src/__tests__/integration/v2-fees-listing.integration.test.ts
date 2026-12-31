@@ -10,7 +10,7 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, mcpErr, rpc, db, stripInternal, deepKeys, K } from './v2-helpers'
+import { mcpOk, mcpErr, rpc, db, stripInternal, deepKeys, K, listAll } from './v2-helpers'
 
 
 const fees = (args: Record<string, unknown>) => mcpOk('fees_by_type', args).then((r) => r.data as any[])
@@ -159,8 +159,8 @@ describe('v2 get_listing', () => {
     for (const p of promos) expect(p.expiry_date === undefined || p.expiry_date >= today).toBe(true)
     expect(d.listings[0].detail_has).toContain(`promotions:${visible.length}`)
     // same rule on list rows
-    const l = await mcpOk('list_business_checking', { fields: ['promotions'], limit: 20 })
-    const row = l.data.rows.find((r: any) => r.listing_slug === K.chase)
+    const l = await listAll({ fields: ['promotions'] })
+    const row = l.rows.find((r: any) => r.listing_slug === K.chase)
     expect(row.promotions).toHaveLength(visible.length)
   })
 

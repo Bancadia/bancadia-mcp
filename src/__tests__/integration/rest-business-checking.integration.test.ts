@@ -34,11 +34,23 @@ async function rest(path: string, headers: Record<string, string> = {}) {
   return response
 }
 
-// REST is v2: default page is 7, so ask for the max page (13 seeded listings fit) to compare full sets.
-const restList = async (query: string) => {
-  const res = await rest(`/business-checking-listings?${query ? `${query}&` : ''}limit=20`)
+// REST is v2: default page is 7, so ask for the max page and follow next_offset to compare full sets.
+const restPage = async (query: string, offset = 0) => {
+  const res = await rest(`/business-checking-listings?${query ? `${query}&` : ''}limit=20&offset=${offset}`)
   expect(res.status).toBe(200)
-  return res.json<RestBody>()
+  return res.json<RestBody & { meta: { next_offset: number | null } }>()
+}
+const restList = (query: string) => restPage(query)
+// Every match: more than 20 listings, so follow next_offset.
+const restListAll = async (query: string) => {
+  const first = await restPage(query)
+  const data = [...first.data]
+  for (let next = first.meta.next_offset; next != null; ) {
+    const more = await restPage(query, next)
+    data.push(...more.data)
+    next = more.meta.next_offset
+  }
+  return { ...first, data, meta: { ...first.meta, count: data.length } }
 }
 
 async function mcp(name: string, args: Record<string, unknown>, sessionId: string, headers: Record<string, string> = {}) {
@@ -86,7 +98,7 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
     for (const c of REST_FILTER_CASES) {
       it(c.name, async (ctx) => {
         if (c.planAware && !(await planAware())) ctx.skip()
-        const body = await restList(c.query)
+        const body = await restListAll(c.query)
         // rho is temporarily restricted to NY/TX but that only matters for available_states filters.
         expect(scoped(body.data).sort()).toEqual([...c.slugs].sort())
         expect(body.meta.count).toBe(body.data.length)
@@ -101,7 +113,7 @@ describe('REST /v1/business-checking -- real local Supabase', () => {
     const expected = (states: string[]) =>
       data!.filter((r) => states.every((s) => (r.available_states as string[]).some((a) => a === 'ALL' || a === s))).map((r) => r.listing_slug).sort()
     for (const q of [['CA'], ['NY'], ['NY', 'CA']]) {
-      expect(scoped((await restList(`available_states=${q.join(',')}`)).data).sort()).toEqual(expected(q))
+      expect(scoped((await restListAll(`available_states=${q.join(',')}`)).data).sort()).toEqual(expected(q))
     }
     // rho (NY/TX only) must be excluded whenever CA is requested
     expect(expected(['CA'])).not.toContain(STATE_SLUG)
