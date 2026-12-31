@@ -10,10 +10,10 @@ vi.mock('@upstash/ratelimit', () => {
 })
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
-import { mcpOk, mcpErr, rpc, db, activeListings, expectTaggedUrl, K, planAware } from './v2-helpers'
+import { mcpOk, mcpErr, rpc, db, activeListings, expectTaggedUrl, K, planAware, listAll } from './v2-helpers'
 
 
-const list = (args: Record<string, unknown> = {}) => mcpOk('list_business_checking', { limit: 20, ...args }).then((r) => r.data)
+const list = (args: Record<string, unknown> = {}) => listAll(args) // more than 20 listings: follow next_offset
 const slugs = (d: any) => d.rows.map((r: any) => r.listing_slug) as string[]
 
 // The join table is the oracle: listing slugs (active checking) that have a feature row tagged with `integration`.

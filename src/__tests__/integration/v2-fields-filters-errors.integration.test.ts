@@ -11,7 +11,7 @@ vi.mock('@upstash/ratelimit', () => {
 // No vi.mock('../../lib/supabase'): real local Supabase, like the sibling suites.
 
 import manifest from '../../../docs/v2-tool-manifest.json'
-import { mcpOk, mcpErr, mcp, rpc, deepKeys, db, activeListings, K } from './v2-helpers'
+import { mcpOk, mcpErr, mcp, rpc, deepKeys, db, activeListings, K, listAll } from './v2-helpers'
 
 
 const list = (args: Record<string, unknown> = {}, opts: Parameters<typeof mcp>[2] = {}) =>
@@ -153,8 +153,8 @@ describe('v2 invalid values list the valid ones', () => {
 // Proves: rank_* never exclude, and the hard entity/state filters behave as filters.
 describe('v2 filters', () => {
   it('rank_industries and rank_profiles never exclude, alone or with a hard filter', async () => {
-    const hard = await list({ monthly_fee_max: 0 })
-    const ranked = await list({ monthly_fee_max: 0, rank_industries: ['agriculture'], rank_profiles: ['vc_backed'] })
+    const hard = await listAll({ monthly_fee_max: 0 })
+    const ranked = await listAll({ monthly_fee_max: 0, rank_industries: ['agriculture'], rank_profiles: ['vc_backed'] })
     expect(ranked.total_matches).toBe(hard.total_matches)
     expect(slugs(ranked).sort()).toEqual(slugs(hard).sort())
   })
