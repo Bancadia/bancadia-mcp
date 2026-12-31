@@ -127,7 +127,7 @@ const SECTIONS = ['summary', 'tiers', 'rates', 'fees', 'features', 'promotions',
 export const LISTING_SLUGS = [
   'airwallex-business-account', 'american-express-business-checking', 'arc-business-account', 'axos-business-checking', 'bank-of-america-business-advantage-banking', 'bluevine-business-checking', 'brex-business-account', 'capital-one-business-checking', 'citibank-streamlined-checking', 'found-online-business-checking',
   'grasshopper-small-business-checking', 'highbeam-business-checking', 'jpmorgan-chase-bank-business-complete-checking',
-  'karat-business-checking', 'lili-business-checking', 'mercury-business-banking', 'navy-federal-business-checking', 'novo-business-checking', 'ofx-global-business-account',
+  'karat-business-checking', 'lili-business-checking', 'mercury-business-banking', 'navy-federal-business-checking', 'nbkc-business-account', 'novo-business-checking', 'ofx-global-business-account',
   'ramp-business-checking', 'relay-business-checking', 'rho-business-checking', 'us-bank-business-checking',
   'wells-fargo-business-checking', 'wintrust-business-checking',
 ]
